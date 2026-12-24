@@ -95,6 +95,10 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
         cache = {}
     if qty is not None and qty <= 0:
         raise ValueError("quantity must be positive")
+    if unknown := set(job) - {"pcb", "pcba"}:
+        raise ValueError(f"unknown job keys: {sorted(unknown)} (a job has the sections [pcb] and [pcba])")
+    if not any(job.values()):
+        raise ValueError("the job is empty: it needs a [pcb] section")
     pcb_d = dict(job.get("pcb", {}))
     a_d = dict(job.get("pcba", {}))
     design = a_d.get("design") or pcb_d.get("design")

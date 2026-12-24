@@ -43,10 +43,15 @@ class Quote:
 
 
 def _from_dict(cls, data: dict[str, Any]):
-    names = {f.name for f in fields(cls)}
-    unknown = set(data) - names
+    types = {f.name: f.type for f in fields(cls)}
+    unknown = set(data) - types.keys()
     if unknown:
         raise ValueError(f"unknown {cls.__name__} fields: {sorted(unknown)}")
+    for name, v in data.items():
+        if types[name] in ("int", "float") and (isinstance(v, bool) or not isinstance(v, (int, float))):
+            raise ValueError(f"{name} must be a number, not {v!r}")
+        if types[name] == "str" and not isinstance(v, str):
+            raise ValueError(f"{name} must be text, not {v!r}")
     return cls(**data)
 
 
@@ -124,9 +129,16 @@ class PcbSpec:
     def from_dict(cls, d: dict[str, Any]) -> "PcbSpec":
         d = dict(d)
         if "size" in d:  # "80x60"
-            w, h = str(d.pop("size")).lower().split("x")
-            d["width_mm"], d["height_mm"] = float(w), float(h)
+            size = d.pop("size")
+            try:
+                d["width_mm"], d["height_mm"] = (float(v) for v in str(size).lower().split("x"))
+            except ValueError:
+                raise ValueError(f"size must look like 80x60 (mm), not {size!r}") from None
         s = _from_dict(cls, d)
+        s.finish = s.finish.lower()
+        for name in ("width_mm", "height_mm", "qty", "panel_x", "panel_y", "designs"):
+            if not getattr(s, name) > 0:
+                raise ValueError(f"{name} must be positive, not {getattr(s, name)}")
         if s.panel not in ("none", "jlc", "customer"):
             raise ValueError(f"panel must be none | jlc | customer, not {s.panel!r}")
         if s.rails not in ("none", "x", "y", "both"):

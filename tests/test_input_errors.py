@@ -1,0 +1,104 @@
+"""Bad input ends in one clear message, on the command line and from the local server."""
+import io
+import json
+import socket
+import threading
+import time
+import zipfile
+from base64 import b64encode
+from http.client import HTTPConnection
+
+import pytest
+
+from jlcq import cli, params, reports
+from jlcq.jobs import _job_quotes
+from jlcq.model import PcbSpec
+from jlcq.web import serve
+
+
+def encrypted_zip():
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as z:
+        z.writestr("board.gtl", "x")
+    raw = bytearray(raw.getvalue())
+    raw[6] |= 1                                    # the "encrypted" flag, in both headers
+    raw[raw.find(b"PK\x01\x02") + 8] |= 1
+    return bytes(raw)
+
+
+def test_setting_needs_a_value():
+    with pytest.raises(SystemExit, match="expected KEY=VAL, got edge_plating"):
+        cli.main(["pcb", "-s", "edge_plating"])
+
+
+def test_user_mistakes_end_in_one_error_line(tmp_path):
+    locked = tmp_path / "locked.zip"
+    locked.write_bytes(encrypted_zip())
+    with pytest.raises(SystemExit, match="error: .*password"):
+        cli.main(["quote", str(locked), "--offline"])
+    damaged = tmp_path / "damaged.zip"
+    with zipfile.ZipFile(damaged, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("board.gtl", "x")
+    raw = bytearray(damaged.read_bytes())
+    raw[30 + len("board.gtl")] = 0xff              # first byte of the compressed data
+    damaged.write_bytes(raw)
+    with pytest.raises(SystemExit, match="error: .*decompressing"):
+        cli.main(["quote", str(damaged), "--offline"])
+    text = tmp_path / "text.zip"
+    text.write_text("no ZIP")
+    for command in ("quote", "report"):
+        with pytest.raises(SystemExit, match="error: .*not a zip file"):
+            cli.main([command, str(text)])
+    with pytest.raises(SystemExit, match="error: .*nosuch.toml"):
+        cli.main(["--params", "nosuch.toml", "pcb"])
+
+
+def test_bad_pcb_values():
+    for bad in ({"size": "100"}, {"size": "axb"}, {"size": "0x50"}, {"qty": 0}, {"panel_x": 0}, {"designs": -1}, {"finish": 5},
+                {"qty": "abc"}, {"width_mm": True}):
+        with pytest.raises(ValueError):
+            PcbSpec.from_dict(bad)
+    assert PcbSpec.from_dict({"finish": "ENIG"}).finish == "enig"
+
+
+def test_job_sections_are_checked(tmp_path):
+    p = params.plain(params.load())
+    for bad in ({}, {"pcb": {}}, {"pbc": {"qty": 5}}):
+        with pytest.raises(ValueError):
+            _job_quotes(bad, tmp_path, p, None)
+
+
+def test_detect_without_outline_prints_no_price(tmp_path, capsys):
+    with zipfile.ZipFile(tmp_path / "b.zip", "w") as z:
+        for name in ("b.gtl", "b.gbl"):
+            z.writestr(name, "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,1*%\nD10*\nX0Y0D03*\nM02*\n")
+    with pytest.raises(SystemExit, match="No board dimensions"):
+        cli.main(["detect", str(tmp_path / "b.zip"), "-q", "5"])
+    assert "TOTAL" not in capsys.readouterr().out
+
+
+def test_server_answers_every_error(monkeypatch):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    threading.Thread(target=serve, args=(params.plain(params.load()), port), daemon=True).start()
+
+    def post(body):
+        for _ in range(50):
+            conn = HTTPConnection("127.0.0.1", port, timeout=20)
+            try:
+                conn.request("POST", "/agent", body, {"Content-Type": "application/json"})
+                break
+            except ConnectionRefusedError:    # the server is still starting
+                time.sleep(.1)
+        res = conn.getresponse()
+        return res.status, json.loads(res.read())["error"]
+
+    status, error = post(json.dumps({"files": {"gerbers": b64encode(encrypted_zip()).decode()}}))
+    assert status == 400 and "password" in error
+
+    def broken(ws, data):
+        raise AttributeError("unexpected")
+    monkeypatch.setattr(reports, "analyze", broken)
+    status, error = post("{}")
+    assert status == 500 and "unexpected" in error
