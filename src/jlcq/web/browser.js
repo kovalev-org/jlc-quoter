@@ -40,6 +40,13 @@ const freshStock=stamp=>{
   return age>=0&&age<72*3600000;
 };
 function mergePart(code,mirror={},local={}){
+  // A cached record holds empty values for whatever its lookups did not find.
+  // Without JLC's part detail a false flag is unknown too.
+  local=Object.fromEntries(Object.entries(local).filter(([,value])=>
+    value!=null&&value!==""&&!(Array.isArray(value)&&!value.length)&&(value!==false||local.jlc_detail)));
+  if(local.jlc_stock==null)delete local.stock_checked_at;
+  if(local.jlc_stock==null&&local.jlc_price==null&&!local.ladder)delete local.fetched_at;
+  if(mirror.type)delete local.errors; // the online lookup found the part since
   const reference=referenceParts[code];
   const part={...mirror,lcsc:code};
   if(reference){

@@ -341,7 +341,9 @@ function render(data,update=false){
   const feature=saving.key==="finish"?display(saving.key,saving.current):label(saving.key)+" ("+display(saving.key,saving.current)+")";
   text=`<b>${esc(feature)} adds ${money(saving.delta)}</b> vs. ${esc(display(saving.key,alt.value))} for this order. Alternative total ${money(alt.total)}. <button id="why">Change ↗</button>`;
  }else text=`The largest charge is ${esc(categories().sort((a,b)=>b.amount-a.amount)[0]?.name.toLowerCase()||"unavailable")}. <button id="why">View fees ↗</button>`;
- $("insight").classList.toggle("alert",data.incomplete);
+ const missing=data.not_in_library||[];
+ if(missing.length)text=`<b>${esc(missing.join(", "))} not in JLC's assembly library</b> according to JLCSearch. JLC may refuse to place ${missing.length>1?"them":"it"}, even with stock shown. Check the order form before relying on this total. ${text}`;
+ $("insight").classList.toggle("alert",data.incomplete||missing.length>0);
  $("insight").innerHTML=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M10 0v20M0 10h20M3 3l14 14M3 17 17 3"/></svg><div>${text}</div>`;
  if($("why"))$("why").onclick=()=>saving?focusOption(saving.key):showView("fees");
  $("notes").innerHTML=data.warnings.length?`<details><summary>Assumptions and notes · ${data.warnings.length}</summary>${data.warnings.map(n=>`<p>${esc(n)}</p>`).join("")}</details>`:"";

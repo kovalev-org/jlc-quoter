@@ -1,6 +1,6 @@
 """Part lookup: LCSC price ladders + JLC library type, cached on disk for offline use.
 
-Sources (one request each per part, cached; refreshed after `ttl_days`):
+Sources (one request each per part, cached; refreshed after `ttl_days`, or on the next run if one failed):
   - LCSC product detail  -> price ladder (USD), stock, package, MOQ, pin count
   - jlcsearch (tscircuit's mirror of JLC's parts library) -> basic / preferred / extended,
     JLC's own unit price
@@ -11,7 +11,9 @@ Sources (one request each per part, cached; refreshed after `ttl_days`):
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -72,6 +74,12 @@ class PartInfo:
             tabs = 2 if re.search(r"\bFFC\b|\bFPC\b", self.description.upper()) else 0
             return int(m[1]) + tabs, True
         return n, guessed
+
+    @property
+    def in_library(self) -> bool:
+        """False if jlcsearch doesn't list the part. JLC's order form refuses such a part ("removed from our
+        assembly library") although its parts page still shows stock and prices [measured once]."""
+        return not any(e.startswith("JLC library: not found") for e in self.errors)
 
 
 def _ladder(ladder: list[list[float]], qty: int) -> float:
@@ -158,7 +166,7 @@ def fetch(code: str) -> PartInfo:
             if (hit.get("package") or "").lower().startswith("plugin"):
                 info.tht = True
         else:
-            info.errors.append("JLC library: not found (not assemblable from JLC stock?)")
+            info.errors.append("JLC library: not found (JLC may refuse it in assembly)")
     except Exception as e:
         info.errors.append(f"JLC library: {e}")
     time.sleep(PAUSE_S)
@@ -197,11 +205,47 @@ def _apply_detail(info: PartInfo, d: dict) -> None:
     info.description = info.description or d.get("describe") or ""
 
 
+# When a source doesn't answer, the fields it decides stay as cached, and those it can also fill do if no other did.
+SOURCES = {
+    "LCSC": (("mfr", "description", "package", "ladder", "stock", "moq", "pins"), ("tht",)),
+    "JLC library": (("type",), ("mfr", "description", "package", "tht", "jlc_price")),
+    "JLC detail": (("jlc_ladder", "jlc_loss", "jlc_least", "jlc_stock", "xray", "std_only", "jlc_detail"),
+                   ("description", "package", "tht", "type", "jlc_price")),
+}
+
+
+def _unanswered(errors: list[str]) -> dict[str, str]:
+    """{source: error}, without 'not found', which is an answer."""
+    return {e.partition(": ")[0]: e for e in errors if not e.partition(": ")[2].startswith("not found")}
+
+
+def _keep_cached(info: PartInfo, cached: dict) -> list[str]:
+    """Fill what the failed sources didn't deliver from the cached entry. Returns the errors of those
+    that had answered before: their data stays in use, with its date."""
+    failed, never = _unanswered(info.errors), _unanswered(cached.get("errors", []))
+    for source in failed:
+        own, shared = SOURCES[source]
+        for k in own + tuple(k for k in shared if not getattr(info, k)):
+            if cached.get(k) not in (None, "", []):
+                setattr(info, k, cached[k])
+    stale = {source: e for source, e in failed.items() if source not in never}
+    if stale:
+        info.errors = [e for e in info.errors if e not in stale.values()]
+        info.errors += [e for e in cached.get("errors", []) if e.partition(": ")[0] in stale]
+        info.fetched_at = cached.get("fetched_at", 0)
+    return list(stale.values())
+
+
+def day(t: float) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(t))
+
+
 class PartDB:
     def __init__(self, path: Path = CACHE, ttl_days: float = 14, offline: bool = False, refresh: bool = False):
         self.path, self.ttl, self.offline, self.refresh = path, ttl_days * 86400, offline, refresh
-        self.data: dict[str, dict] = json.loads(path.read_text()) if path.exists() else {}
+        self.data: dict[str, dict] = self._load()
         self.fetched: list[str] = []
+        self.notes: dict[str, str] = {}     # why a part still has its cached data (this run only)
 
     def get(self, code: str) -> PartInfo | None:
         code = code.strip().upper()
@@ -210,19 +254,41 @@ class PartDB:
         cached = self.data.get(code)
         fresh = (cached and time.time() - cached.get("fetched_at", 0) < self.ttl
                  and cached.get("jlc_detail")
-                 and (cached.get("ladder") or cached.get("jlc_price") is not None))
-        if cached and (self.offline or code in self.fetched or (fresh and not self.refresh)):
-            return PartInfo(**{k: v for k, v in cached.items() if k in PartInfo.__dataclass_fields__})
-        if self.offline:
+                 and (cached.get("ladder") or cached.get("jlc_price") is not None)
+                 and not _unanswered(cached.get("errors", [])))
+        if self.offline and not cached:
             return None
-        info = fetch(code)
-        if cached and info.errors and not info.ladder and not info.jlc_detail:   # keep stale data over a failed fetch
-            return PartInfo(**{k: v for k, v in cached.items() if k in PartInfo.__dataclass_fields__})
-        self.data[code] = asdict(info)
-        self.fetched.append(code)
+        if not (self.offline or code in self.fetched or (fresh and not self.refresh)):
+            info = fetch(code)
+            if cached and (stale := _keep_cached(info, cached)):
+                self.notes[code] = f"could not refresh ({'; '.join(stale)}), using data of {day(info.fetched_at)}"
+            self.data[code] = asdict(info)
+            self.fetched.append(code)
+        info = PartInfo(**{k: v for k, v in self.data[code].items() if k in PartInfo.__dataclass_fields__})
+        if code in self.notes:
+            info.errors = [*info.errors, self.notes[code]]
         return info
 
+    def expired(self, info: PartInfo) -> bool:
+        """Offline data older than ttl_days."""
+        return self.offline and 0 < info.fetched_at < time.time() - self.ttl
+
+    def _load(self) -> dict[str, dict]:
+        if not self.path.exists():
+            return {}
+        try:
+            return json.loads(self.path.read_text())
+        except ValueError:     # cut off or not JSON
+            bad = self.path.with_name(self.path.name + ".bad")
+            self.path.replace(bad)
+            print(f"  ! damaged parts cache moved to {bad}. Parts are looked up again when online.", file=sys.stderr)
+            return {}
+
     def save(self) -> None:
+        """Add this run's lookups to the file, which another run may have changed meanwhile."""
         if self.fetched:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True))
+            data = self._load() | {code: self.data[code] for code in self.fetched}
+            tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}")
+            tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
+            tmp.replace(self.path)

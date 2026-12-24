@@ -47,6 +47,26 @@ test("offline quotes skip catalog requests and failed lookups preserve local inp
   assert.equal(calls,2);
 });
 
+test("empty fields of a cached part keep online and reference data",async()=>{
+  const online={lcsc:123,is_basic:true,is_standard_only:true,stock:900,stock_checked_at:new Date().toISOString()};
+  const api=browser(async url=>Response.json({components:[
+    {...online,price:url.includes("/list")?"1-9:0.5,10-:0.35":.5}]}));
+  const failed={type:"",package:"",ladder:[],jlc_price:null,jlc_ladder:[],jlc_loss:null,jlc_least:null,jlc_stock:null,
+    stock_checked_at:"2000-01-01T00:00:00Z",fetched_at:946684800,xray:false,std_only:false,jlc_detail:false,
+    errors:["JLC library: timed out"]};
+  const input={files:{bom:"private"},lookupParts:true};
+  const quote=async(...parts)=>(await api.quote({...input,catalog:Object.fromEntries(parts)})).C123;
+  const plain=await quote();
+  assert.equal(plain.jlc_stock,900);
+  assert.deepEqual(await quote(["C123",failed]),plain);
+  const local=await quote(["C123",{...failed,jlc_price:.75}]);
+  assert.equal(local.jlc_price,.75);
+  assert.equal(local.fetched_at,946684800);
+  assert.equal(local.jlc_ladder,undefined);
+  assert.equal(local.std_only,true);
+  assert.equal((await quote(["C123",{std_only:false,jlc_detail:true}])).std_only,false);
+});
+
 test("dated mirror stock, tiers and exact assembly exceptions",async()=>{
   const api=browser(async url=>Response.json({components:[
     {lcsc:123,stock:0,stock_checked_at:new Date().toISOString(),price:url.includes("/list")?"1-9:0.5,10-:0.35":.5},

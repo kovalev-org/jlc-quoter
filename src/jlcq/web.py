@@ -144,7 +144,9 @@ class Workspace:
         return dict(total=total, count=count, pcb=asdict(pq), pcba=asdict(aq) if aq else None,
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=(stats.tier if stats else assembly.get("tier")) if enabled else None,
-                    incomplete=bool(stats and stats.incomplete), warnings=warnings)
+                    incomplete=bool(stats and stats.incomplete),
+                    not_in_library=[line.part for line in stats.lines if not line.in_library] if stats else [],
+                    warnings=warnings)
 
     def alternatives(self, data, *, allow_partial=False):
         key = data["key"]

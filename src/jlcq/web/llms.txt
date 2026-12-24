@@ -65,7 +65,9 @@ left-bom.csv, left-cpl.csv and right-gerbers.zip, right-bom.csv, right-cpl.csv.
 status is estimated or partial. For partial, total and per_board exclude
 missing_prices. Never describe a partial subtotal as a full quote. Inspect
 quantity, currency, assembly_tier, settings, sources, pcb.lines, pcba.lines,
-parts, catalog, switches, warnings, out_of_stock and unknown_stock. Each
+parts, catalog, switches, warnings, out_of_stock, unknown_stock and
+not_in_library (parts absent from JLC's assembly library in the local catalog;
+JLC may refuse to place them, so tell the user to check the order form). Each
 switch option has a new total and signed change. Costs exclude freight and tax.
 For a customer panel the unit may be one panel. Check settings.panel and count.
 
@@ -88,4 +90,5 @@ Dated stock expires after 72 hours. C18212911 and C356849 have dated JLC
 reference records for Standard assembly and X-ray eligibility. A reference
 price is an estimate, including when a part cannot be ordered. Upload an
 optional parts.json (PartInfo records keyed by C numbers) alongside designs
-to provide local stock, prices and restrictions. The JSON stays in the browser.
+to provide local stock, prices and restrictions. Empty fields in a record do
+not replace online values. The JSON stays in the browser.
