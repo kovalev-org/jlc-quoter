@@ -1,9 +1,12 @@
-"""Read JLC/KiCad placement CSVs and recognize centred footprints in plain Gerbers."""
+"""Read BOM and placement CSVs and recognize centred footprints in plain Gerbers."""
 from __future__ import annotations
 
+import codecs
 import csv
+import io
 import math
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,12 +19,68 @@ class Placement:
     x: float | None
     y: float | None
     angle: float
+    repeated: bool = False      # the file has this reference more than once
 
 
-def _mm(s: str) -> float | None:
-    m = re.fullmatch(r"([+-]?(?:\d+\.?\d*|\.\d+))\s*(mm|mil|in)?", s.lower())
-    if m:
-        return float(m[1]) * {"mil": .0254, "in": 25.4}.get(m[2], 1)
+def _column(name: str) -> str:
+    """'JLCPCB Part #（optional）', as in JLC's sample BOM -> 'jlcpcb part #'."""
+    name = unicodedata.normalize("NFKC", name).strip().lower()
+    return " ".join(name.removesuffix("(optional)").split())
+
+
+def read_rows(raw: bytes, columns: set[str], name) -> list[dict[str, str]]:
+    """Rows of a BOM or CPL file, keyed by lower-case column name. Comma, semicolon or tab separated;
+    UTF-8, UTF-16 with a byte-order mark (EasyEDA) or Windows-1252. Skips empty rows and the lines
+    above the header (Altium), which is the first line with one of `columns`."""
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = raw.decode("utf-16")
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", errors="replace")
+    if "\0" in text:
+        raise ValueError(f"{name}: not a text file. Export it as CSV.")
+    if not text.strip():
+        return []
+
+    def table(lines):
+        sep = max(",;\t", key=lines[0].count)
+        return csv.reader(lines, delimiter=sep, skipinitialspace=True)
+
+    lines = list(io.StringIO(text, newline=""))
+    start = next((i for i, line in enumerate(lines) if columns & set(map(_column, next(table([line]))))), None)
+    if start is None:
+        raise ValueError(f"{name}: no header line found. Name a column Designator.")
+    reader = table(lines[start:])
+    header = list(map(_column, next(reader)))
+    rows = []
+    for cells in reader:
+        cells = [c.strip() for c in cells]
+        if any(cells[len(header):]):
+            raise ValueError(f"{name}: line {start + reader.line_num} has more cells than the header. "
+                             'Put quotes around cells that contain the separator, like "R1,R2".')
+        if any(cells):
+            row = dict.fromkeys(header, "")
+            row.update((k, v) for k, v in zip(header, cells) if v)
+            rows.append(row)
+    return rows
+
+
+def board_side(text: str) -> str:
+    """'Bottom', 'BottomLayer', 'B.Cu', 'B' -> 'bottom'."""
+    return "bottom" if text.lower().startswith("b") else "top"
+
+
+def _mm(r: dict[str, str], axis: str) -> float | None:
+    """Coordinate in mm. Altium has the unit in the column name: 'Center-X(mm)', 'Center-X(mil)'."""
+    for column in ("mid" + axis, "pos" + axis, "center" + axis):
+        for unit in ("", "mm", "mil"):
+            if s := r.get(f"{column}({unit})" if unit else column):
+                m = re.fullmatch(r"([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(mm|mil|in)?", s.lower())
+                if not m:
+                    raise ValueError(f"can't read {axis.upper()} position {s!r}. Use e.g. 12.5 or 12.5mm.")
+                return float(m[1]) * {"mil": .0254, "in": 25.4}.get(m[2] or unit, 1)
     return None
 
 
@@ -29,20 +88,18 @@ def read_cpl(path: str | Path | None) -> dict[str, Placement]:
     out = {}
     if not path:
         return out
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            r = {re.sub(r"[ _-]", "", k.lower()): (v or "").strip() for k, v in row.items() if k}
-            ref = r.get("designator") or r.get("ref") or r.get("reference")
-            if not ref:
-                raise ValueError(f"{path}: missing CPL designator")
-            if ref in out:
-                raise ValueError(f"{path}: duplicate CPL designator {ref}")
-            layer = r.get("layer") or r.get("side") or "top"
-            side = "bottom" if layer.lower().startswith("b") else "top"
-            x = _mm(r.get("midx") or r.get("posx") or r.get("centerx") or "")
-            y = _mm(r.get("midy") or r.get("posy") or r.get("centery") or "")
+    for row in read_rows(Path(path).read_bytes(), {"designator", "ref", "reference"}, path):
+        r = {re.sub(r"[ _-]", "", k): v for k, v in row.items()}
+        ref = r.get("designator") or r.get("ref") or r.get("reference")
+        if not ref:
+            raise ValueError(f"{path}: missing CPL designator")
+        side = board_side(r.get("layer") or r.get("side") or "")
+        try:
+            x, y = _mm(r, "x"), _mm(r, "y")
             angle = float(r.get("rotation") or r.get("rot") or 0)
-            out[ref] = Placement(side, x, y, angle)
+        except ValueError as e:
+            raise ValueError(f"{path}: {ref}: {e}") from None
+        out[ref] = Placement(side, x, y, angle, repeated=ref in out)
     return out
 
 

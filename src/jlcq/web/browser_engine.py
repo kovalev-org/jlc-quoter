@@ -3,13 +3,12 @@ import base64
 import copy
 import csv
 import gzip
-import io
 import json
 import re
 import tempfile
 from pathlib import Path
 
-from jlcq.bom import _group_rows
+from jlcq.bom import _group_rows, read_bom
 from jlcq.web import Workspace
 from jlcq.reports import analyze, reprice, snapshot_data
 
@@ -17,13 +16,8 @@ params = json.loads(Path("rates.json").read_text())
 workspace = None
 
 
-def rows(raw):
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
-    return [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items()} for row in reader]
-
-
 def codes(bom):
-    return sorted({code for code, *_ in _group_rows(rows(base64.b64decode(bom, validate=True)))
+    return sorted({code for code, *_ in _group_rows(read_bom(base64.b64decode(bom, validate=True)))
                    if re.fullmatch(r"C[0-9]{1,12}", code)})
 
 
@@ -72,7 +66,7 @@ def available_quote(ws, q, unknown, bare):
             result, unknown = bare, []
             break
         if source is None:
-            source = rows((ws.root / ws.files["bom"]).read_bytes())
+            source = read_bom((ws.root / ws.files["bom"]).read_bytes())
             groups = [r["_indices"] for _, _, r, *_ in _group_rows(source)]
         active = {index for i in kept for index in groups[i]}
         alt = copy.copy(ws)

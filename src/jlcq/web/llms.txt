@@ -50,11 +50,13 @@ pass catalog keyed by uppercase part code, with lookupParts:false.
 
 ## CSV inputs
 
-Use comma-separated UTF-8. BOM columns include LCSC Part # (or lcsc, part),
+Use CSV with commas, semicolons or tabs, in UTF-8, UTF-16 or Windows-1252. BOM
+columns include LCSC Part # (or JLCPCB Part #, Supplier Part, lcsc, part),
 Designator (comma-separated references quoted as a CSV field) or qty, and
 optionally Comment, Footprint, type (basic, preferred, extended), unit_price
 (USD), joints, mount, extra, moq, xray, dnp. BOM prices override lookups.
-CPL accepts Designator, Mid X, Mid Y, Layer, Rotation or KiCad position columns.
+CPL accepts Designator, Mid X, Mid Y, Layer, Rotation, or the position columns of
+KiCad and Altium.
 For multiple designs in the picker use matching stems such as left-gerbers.zip,
 left-bom.csv, left-cpl.csv and right-gerbers.zip, right-bom.csv, right-cpl.csv.
 
