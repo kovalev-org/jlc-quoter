@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 
@@ -72,7 +72,7 @@ class Layer:
 _EXT_ROLES = [   # (regex on lower-case file name, role, side)
     (r"\.(gtl|cmp|top)$|toplayer|f[._]cu|copper_top|top_copper|\.gtl\b", "copper", "top"),
     (r"\.(gbl|sol|bot)$|bottomlayer|b[._]cu|copper_bottom|bottom_copper", "copper", "bottom"),
-    (r"\.(g\d{1,2}|gp\d{1,2}|g\d{1,2}l|in\d{1,2})$|in\d{1,2}[._]cu|inner\d|innerlayer\d|_l\d+\.gbr$|mid\d", "copper", "inner"),
+    (r"\.(g\d{1,2}|gp\d{1,2}|g\d{1,2}l|in\d{1,2}|ly\d{1,2})$|in\d{1,2}[._]cu|inner\d|innerlayer\d|_l\d+\.gbr$|mid\d", "copper", "inner"),
     (r"\.(gts|stc)$|f[._]mask|topsoldermask|soldermask_top|top_solder_?mask|toppastemask_?no", "mask", "top"),
     (r"\.(gbs|sts)$|b[._]mask|bottomsoldermask|soldermask_bottom|bottom_solder_?mask", "mask", "bottom"),
     (r"\.(gtp|crc|tcream)$|f[._]paste|toppastemask|paste_top|top_paste", "paste", "top"),
@@ -213,13 +213,14 @@ def _aperture_size(shape: str, params: list[float], macros: dict[str, str]) -> t
 
 
 def parse_gerber(text: str) -> list[Shape]:
-    unit = 25.4 if re.search(r"%MOIN\*%", text) else 1.0
-    if re.search(r"G70\*", text) and not re.search(r"%MOMM", text):
+    # Allegro and OrCAD put several commands between one pair of %: %FSLAX25Y25*MOIN*%
+    unit = 25.4 if re.search(r"[%*]\s*MOIN\*", text) else 1.0
+    if re.search(r"G70\*", text) and not re.search(r"[%*]\s*MOMM\*", text):
         unit = 25.4
-    xdec = ydec = 6
-    if m := re.search(r"%FS[LT]?[AI]?X(\d)(\d)Y(\d)(\d)\*%", text):
-        xdec, ydec = int(m[2]), int(m[4])
-    lead_zero_omit = not re.search(r"%FST", text)   # L (omit leading) is the norm
+    xfmt = yfmt = (4, 6)          # integer and decimal digits
+    if m := re.search(r"[%*]\s*FS\w*?X(\d)(\d)Y(\d)(\d)", text):
+        xfmt, yfmt = (int(m[1]), int(m[2])), (int(m[3]), int(m[4]))
+    lead_zero_omit = not re.search(r"[%*]\s*FST", text)   # L (omit leading) is the norm
 
     macros = {m[1]: m[2] for m in re.finditer(r"%AM([^*]+)\*(.*?)%", text, re.S)}
     shapes: list[Shape] = []
@@ -232,8 +233,22 @@ def parse_gerber(text: str) -> list[Shape]:
     quadrant_multi = True
     region: list[tuple[float, float]] | None = None
     dark = True
+    step = None                   # step and repeat: (first shape, columns, rows, dx, dy)
 
-    def coord(v: str | None, dec: int, prev: float) -> float:
+    def end_step() -> None:
+        nonlocal step
+        if step:
+            first, nx, ny, dx, dy = step
+            block = shapes[first:]
+            if nx * ny > 1 and nx * ny * max(len(block), 100) > 1_000_000:
+                raise ValueError(f"step and repeat of {nx}x{ny} copies is too large to read; export a smaller panel")
+            shapes.extend(replace(s, x=s.x + i * dx, y=s.y + j * dy, x0=s.x0 + i * dx, y0=s.y0 + j * dy,
+                                  pts=s.pts and [(a + i * dx, b + j * dy) for a, b in s.pts])
+                          for i in range(nx) for j in range(ny) if i or j for s in block)
+        step = None
+
+    def coord(v: str | None, fmt: tuple[int, int], prev: float) -> float:
+        whole, dec = fmt
         if v is None:
             return prev
         neg = v.startswith("-")
@@ -243,11 +258,11 @@ def parse_gerber(text: str) -> list[Shape]:
         elif lead_zero_omit:
             n = int(v) / 10 ** dec
         else:
-            n = int(v.ljust(dec + 3, "0")) / 10 ** dec      # trailing zeros omitted
+            n = int(v.ljust(whole + dec, "0")) / 10 ** dec      # trailing zeros omitted
         return (-n if neg else n) * unit
 
-    # split into statements: extended commands %...% and plain word commands ending in *
-    for blk in re.finditer(r"%([^%]*)%|([^%*]+)\*", text):
+    # split into statements: extended commands %...% and plain word commands ending in *; Eagle's comments have a lone %
+    for blk in re.finditer(r"%([^%]*)%|(G04[^*]*|[^%*]+)\*", text):
         if blk[1] is not None:
             for cmd in blk[1].split("*"):
                 cmd = cmd.strip()
@@ -276,6 +291,11 @@ def parse_gerber(text: str) -> list[Shape]:
                         ta.pop(k, None); to.pop(k, None)
                 elif cmd.startswith("LP"):
                     dark = cmd[2:3] != "C"
+                elif cmd.startswith("SR"):
+                    end_step()
+                    v = dict(re.findall(r"([XYIJ])([\d.]+)", cmd))
+                    step = (len(shapes), int(float(v.get("X", 1))), int(float(v.get("Y", 1))),
+                            float(v.get("I", 0)) * unit, float(v.get("J", 0)) * unit)
             continue
         st = blk[2].strip()
         if not st:
@@ -310,15 +330,15 @@ def parse_gerber(text: str) -> list[Shape]:
                 quadrant_multi = False
             elif g == 75:
                 quadrant_multi = True
-        if m := re.search(r"(?:^|[^0-9])D(\d{2,})$", st):
+        if m := re.search(r"(?:^|G54|[^0-9])D(\d{2,})$", st):
             if int(m[1]) >= 10:
                 cur = m[1]
                 continue
         m = re.search(r"(?:X([+-]?[\d.]+))?(?:Y([+-]?[\d.]+))?(?:I([+-]?[\d.]+))?(?:J([+-]?[\d.]+))?(?:D0?([123]))?$", st)
         if not m or not any(m.groups()):
             continue
-        nx = coord(m[1], xdec, x)
-        ny = coord(m[2], ydec, y)
+        nx = coord(m[1], xfmt, x)
+        ny = coord(m[2], yfmt, y)
         op = m[5]
         if op is None:
             op = "1" if interp in (1, 2, 3) and (m[1] or m[2]) else None
@@ -330,17 +350,16 @@ def parse_gerber(text: str) -> list[Shape]:
                 if not region:
                     region.append((x, y))
                 if interp in (2, 3):
-                    i = coord(m[3], xdec, 0.0) if m[3] else 0.0
-                    j = coord(m[4], ydec, 0.0) if m[4] else 0.0
+                    i = coord(m[3], xfmt, 0.0)
+                    j = coord(m[4], yfmt, 0.0)
                     region += _arc_points(x, y, nx, ny, i, j, interp == 2, quadrant_multi)[1:]
                 else:
                     region.append((nx, ny))
             elif cur in aps:
-                w = aps[cur][0]
-                fn = ta.get("AperFunction", "") or aps[cur][2]
+                w, _, fn, _ = aps[cur]          # an aperture keeps the attributes it was defined with
                 if interp in (2, 3):
-                    i = coord(m[3], xdec, 0.0) if m[3] else 0.0
-                    j = coord(m[4], ydec, 0.0) if m[4] else 0.0
+                    i = coord(m[3], xfmt, 0.0)
+                    j = coord(m[4], yfmt, 0.0)
                     pts = _arc_points(x, y, nx, ny, i, j, interp == 2, quadrant_multi)
                     shapes.append(Shape("arc", nx, ny, w, w, x, y, pts=pts, func=fn, ref=_ref(to),
                                         pin=_pin(to), net=to.get("N", ""), dark=dark))
@@ -352,6 +371,7 @@ def parse_gerber(text: str) -> list[Shape]:
             shapes.append(Shape("flash", nx, ny, w, h, func=afn or ta.get("AperFunction", ""), ap=tmpl, ref=_ref(to),
                                 pin=_pin(to), net=to.get("N", ""), dark=dark))
         x, y = nx, ny
+    end_step()
     return shapes
 
 
@@ -513,15 +533,18 @@ def load(path: str | Path) -> list[Layer]:
         if not soft and (m := re.search(r"(KiCad|Altium|EasyEDA|EAGLE|Eagle|Pads|Allegro|DipTrace|Proteus)", text[:3000])):
             soft = m[1]
         lay = Layer(name, role, side, idx, attrs, software=soft)
-        if role == "drill":
-            lay.holes, dattrs = parse_excellon(text, name)
-            lay.attrs.update(dattrs)
-        elif role in ("copper", "mask", "paste", "legend", "outline"):
-            if "%FS" not in text and "FSLA" not in text:
+        try:
+            if role == "drill":
+                lay.holes, dattrs = parse_excellon(text, name)
+                lay.attrs.update(dattrs)
+            elif role in ("copper", "mask", "paste", "legend", "outline"):
+                if "%FS" not in text and "FSLA" not in text:
+                    continue
+                lay.shapes = parse_gerber(text)
+            else:
                 continue
-            lay.shapes = parse_gerber(text)
-        else:
-            continue
+        except ValueError as e:
+            raise ValueError(f"{name}: {e}") from None
         layers.append(lay)
     # number copper layers: top 1, inner in order, bottom last
     cu = [l for l in layers if l.role == "copper"]

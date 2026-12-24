@@ -797,6 +797,8 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
     n_cu = len(cu)
     if n_cu:
         rep.set("layers", n_cu, src, f"{n_cu} copper layer files")
+    elif "layers" not in rep.spec:
+        rep.warnings.append("no copper layer recognised by its file name or X2 attributes: set pcb.layers")
     soft = next((l.software for l in layers if l.software), "")
     rep.facts["software"] = soft
     outline_layers = [l for l in layers if l.role == "outline"]

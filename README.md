@@ -299,7 +299,8 @@ If `[pcb]` names no files, the `[pcba]` `design` / `gerbers` (used for pad count
    JLC's `JLCJLCJLCJLC` order-number placeholder.
 2. **KiCad gerber job file** (`.gbrjob`, inside the gerber zip): thickness, finish, impedance,
    castellated, press-fit, edge plating, edge connector, materials and copper weights.
-3. **The gerbers and drill files**: copper layers, outline size, boards in a panel, track widths,
+3. **The gerbers and drill files**: copper layers, outline size, boards in a panel (step and repeat
+   included), track widths,
    holes and vias (X2 attributes when present, else pad rings around small holes), via tenting
    from mask openings, vias inside SMD pads, half holes cut by the board edge (castellated),
    gold fingers (paste-less pads in a row at the edge), copper past the edge (edge plating),
