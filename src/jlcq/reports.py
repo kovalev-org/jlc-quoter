@@ -165,6 +165,7 @@ def snapshot_data(ws, result, decorate=None):
         data = dict(pcb=result["settings"], pcba=result["assembly"], enabled=ws.baseline["enabled"])
         data[section] = dict(data[section], **{key: value})
         alt = ws.calculate(data)
+        alt["warnings"] = list(dict.fromkeys(ws.metadata["warnings"] + alt["warnings"]))
         if decorate:
             alt.update(settings=data["pcb"], assembly=data["pcba"],
                        missing_prices=[line["part"] for line in alt["parts"] if line["price_from"] == "none"])
