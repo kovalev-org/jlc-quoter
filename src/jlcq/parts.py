@@ -90,27 +90,26 @@ def _ladder(ladder: list[list[float]], qty: int) -> float:
     return price
 
 
+LEADS = {"SOT23": 3, "SOT89": 3, "SOT323": 3, "SOT346": 3, "SOT523": 3, "SOT723": 3, "SC59": 3, "SC70": 3, "SOT223": 4,
+         "SOT25": 5, "SOT353": 5, "SC88A": 5, "SOT26": 6, "SOT363": 6, "SOT563": 6, "SOT666": 6, "SC88": 6}
+
+
 def guess_joints(package: str) -> tuple[int, bool]:
-    pkg = (package or "").upper()
-    if re.match(r"^(0201|0402|0603|0805|1206|1210|1812|2010|2512|SOD|SMA|SMB|SMC|LED|DO-)", pkg):
+    pkg = (package or "").upper().rpartition(":")[2]      # KiCad: "LED_SMD:LED_0603_1608Metric"
+    if m := re.match(r"^(?:0201|0402|0603|0805|1206)X([2-8])(?![.\d])", pkg):   # 0603x4: array of 4 resistors
+        return 2 * int(m[1]), False
+    if re.match(r"^((LED[-_]?)?(0201|0402|0603|0805|1206|1210|1812|2010|2512)|SOD|SMA|SMB|SMC|DO-)", pkg):
         return 2, False
-    if m := re.match(r"^(?:SOT-?23|SC-?70|SC-?88|SOT-?363|SOT-?563|SOT-?353)-(\d+)", pkg):
-        return int(m[1]), False
-    if pkg.startswith("SOT-23") or pkg.startswith("SOT-323") or pkg.startswith("SC-70"):
-        return 3, False
-    if pkg.startswith("SOT-223"):
-        return 4, False
-    if pkg.startswith(("SOT-89",)):
-        return 3, False
+    if (m := re.match(r"(SOT|SC)-?(88A|\d+)(?:-(\d+))?", pkg)) and (n := LEADS.get(m[1] + m[2])):
+        return max(n, int(m[3] or 0)), False           # SOT-23-5, but also Nexperia's SOT353-1
+    # rows x columns: "HDR-1x4-2.54" is 4 pads [measured], "PinHeader_2x05_P2.54mm" 10; not "SOCKET_10x12mm"
+    if m := re.search(r"(?:HDR|HEADER|SOCKET).*?(?<![\d.])(\d{1,2})X(\d{1,2})(?![\d.]*MM)", pkg):
+        return int(m[1]) * int(m[2]), "-1MP" in pkg      # KiCad's "-1MP": mounting pads, not counted here
     if m := re.search(r"(?:QFN|DFN|LGA|BGA|QFP|SOP|SOIC|TSSOP|MSOP|SSOP|ESOP|HTSSOP|SON|LQFN|WSON|DIP|SIP|HDR|PIN)[A-Z]*-(\d+)", pkg):
         n = int(m[1])
-        if re.search(r"QFN|DFN|LQFN|SON|ESOP|HTSSOP|WSON|-EP\b", pkg):
+        if re.search(r"QFN|DFN|LQFN|SON|ESOP|HTSSOP|WSON|-1?EP(?![A-Z])", pkg):
             n += 1                         # exposed pad
         return n, False
-    if re.match(r"^(SOT-?353|SC-?88A)", pkg):
-        return 5, False
-    if re.match(r"^(SOT-?363|SOT-?563|SOT-?666|SC-?88)", pkg):
-        return 6, False
     if re.match(r"^(TO-?220|TO-?252|TO-?263|TO-?247|TO-?92|DPAK|D2PAK)", pkg):
         return 3, True
     if re.match(r"^CASE-[A-Z]", pkg):          # tantalum case codes (CASE-A-3216-18)

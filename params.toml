@@ -428,9 +428,10 @@ price_source = "jlc"       # "jlc": JLC's own price ladder at the qty bought (wh
 apply_lcsc_moq = false     # JLC assembly doesn't enforce LCSC's reel/cut MOQ for stocked parts [guess]
 
 # Parts JLC buys beyond what's placed (attrition), per tier and part kind:
-#   extra = max(min_extra, ceil(qty * pct)), then rounded up to moq. Per-row "extra" in the BOM wins.
-#   jlc_loss = true: when JLC's part detail is cached, min_extra = the part's lossNumber and the
-#   total is at least its leastNumber. [measured] exact for all 24 lines of the skulpt keyboard
+#   extra = max(min_extra, floor(qty * pct)), the pct only above pct_above pieces, then rounded up to moq.
+#   Per-row "extra" in the BOM wins.
+#   jlc_loss = true: when JLC's part detail is cached, min_extra = the part's lossNumber (0 means
+#   no spares at all) and the total is at least its leastNumber. [measured] exact for all 24 lines of the skulpt keyboard
 #   boards and the earlier 0402/THT data (e.g. JST SH +4, slide switch +8, 1N4148W +14, 0603 R -> 20).
 # Economic: spares only on extended parts and THT; basic parts are bought exactly.
 # Standard: spares on every part; basic 0603 +max(10, 0.2%); basic 0402 +15 (35 at 20,000); extended
@@ -444,7 +445,7 @@ basic = { pct = 0.002, min_extra = 10, jlc_loss = true }
 extended = { pct = 0.0, min_extra = 0, jlc_loss = true }
 tht = { pct = 0.0, min_extra = 1, jlc_loss = true }
 [pcba.attrition.standard.by_package]
-"0402" = { pct = 0.00175, min_extra = 15, jlc_loss = true }
+"0402" = { pct = 0.00175, min_extra = 15, jlc_loss = true, pct_above = 10000 }
 
 # JLC componentPad / purchase quantity, 2026-12-09. These are billed counts,
 # independent of physical copper counts. Explicit BOM and job values win.

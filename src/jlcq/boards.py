@@ -57,7 +57,8 @@ def pcba_boards() -> list[tuple[Board, dict]]:
     # THT header (+10 SMT resistors)
     b = resistors("pcba-tht", 10, BASIC_R[:1])
     b.parts.append(Part("J1", HEADER[0], HEADER[1], HDR_1X10, b.w / 2, b.h - 10))
-    out.append((b, dict(smt_joints=20, tht_joints=10, unique_basic=1, unique_extended=1)))
+    # THT parts pay no feeder fee, so the header is in no unique count; one spare is billed
+    out.append((b, dict(smt_joints=20, tht_joints=10, extra_tht_joints=10, unique_basic=1)))
     # double-sided (standard only)
     b = resistors("pcba-double", 50, BASIC_R[:1])
     b.parts += _grid(50, R0603, 9, 9, 10, "bottom", 51, BASIC_R[:1])
@@ -81,8 +82,9 @@ def _pcba_plan(items: list[tuple[Board, dict]]) -> str:
     rows = [
         "# Assembly probe plan. Upload <name>.zip, then <name>_bom.csv and <name>_cpl.csv.",
         "# Choose the PCBA type and qty listed. If JLC classifies a part differently",
-        "# (basic/extended), fix unique_basic/unique_extended. Record the assembly",
+        "# (basic/extended), fix unique_basic/unique_extended (SMT parts only). Record the assembly",
         "# breakdown only (no components) under `observed`; leave `nan` for anything skipped.",
+        "# Standard bills spares too: extra_smt_joints assumes JLC adds 10 of each 0603 part per side.",
         "",
     ]
     for b, facts in items:
@@ -90,6 +92,8 @@ def _pcba_plan(items: list[tuple[Board, dict]]) -> str:
         cases = [("standard", 10)] if double else [("economic", 2), ("economic", 10), ("economic", 30), ("standard", 10)]
         for tier, qty in cases:
             spec = {"tier": tier, "qty": qty, **facts}
+            if tier == "standard":
+                spec["extra_smt_joints"] = 10 * 2 * facts["unique_basic"] * facts.get("sides", 1)
             rows += [
                 "[[quote]]",
                 f'name = "{b.name} {tier} q{qty}"',
