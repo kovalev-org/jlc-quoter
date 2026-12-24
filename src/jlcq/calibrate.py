@@ -37,6 +37,7 @@ class Obs:
     spec: dict
     observed: dict[str, float]
     source: str
+    date: str = ""
 
 
 def load_observations(paths: list[str | Path]) -> list[Obs]:
@@ -53,11 +54,13 @@ def load_observations(paths: list[str | Path]) -> list[Obs]:
                 if isinstance(v, (int, float)) and not math.isnan(float(v))
             }
             if observed:
-                out.append(Obs(q.get("name", "?"), q.get("kind", "pcb"), q["spec"], observed, f.name))
+                out.append(Obs(q.get("name", "?"), q.get("kind", "pcb"), q["spec"], observed, f.name,
+                               str(q.get("date", ""))))
     return out
 
 
 def predict(o: Obs, p: dict) -> Quote:
+    p = P.as_of(p, o.date)
     if o.kind == "pcb":
         return quote_pcb(PcbSpec.from_dict(o.spec), p)
     if o.kind == "pcba":
@@ -71,16 +74,17 @@ def predict_items(o: Obs, p: dict) -> dict[str, float]:
     items = predict(o, p).items()
     if o.kind == "pcba" and any(k.startswith("pcb.") for k in o.observed):
         pcb = PcbSpec.from_dict({"flying_probe": True, "auto_confirm_file": False, **o.spec.get("pcb", {})})
-        items.update({f"pcb.{k}": v for k, v in quote_pcb(pcb, p).items().items()})
+        items.update({f"pcb.{k}": v for k, v in quote_pcb(pcb, P.as_of(p, o.date)).items().items()})
     return items
 
 
 def residuals(obs: list[Obs], p: dict) -> list[tuple[Obs, str, float, float]]:
     rows = []
+    rates = {day: P.as_of(p, day) for day in {o.date for o in obs}}
     for o in obs:
-        items = predict_items(o, p)
+        items = predict_items(o, rates[o.date])
         for k, v in o.observed.items():
-            rows.append((o, k, v, round(items.get(k, 0.0), 2)))
+            rows.append((o, k, v, round(items.get(k, 0.0), 3)))   # JLC keeps SMT joints at 0.001
     return rows
 
 
@@ -143,5 +147,5 @@ def fit(obs: list[Obs], p: dict, paths: list[str], restarts: int = 3) -> tuple[d
         step = [max(abs(v) * 0.25, 0.5) for v in best_x]
         best_x, best = nelder_mead(f, best_x, step)
     f(best_x)
-    values = {k: round(abs(v), 6) for k, v in zip(paths, best_x)}
+    values = {k: float(f"{abs(v):.8g}") for k, v in zip(paths, best_x)}
     return work, values, before, best

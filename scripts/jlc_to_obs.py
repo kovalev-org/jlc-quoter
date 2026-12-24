@@ -2,11 +2,13 @@
 response, `orderCountTolls`) into an observations TOML file.
 
 Input: JSON list of {"sp": {layers, size, qty, finish?, ...extra spec}, "r": {echo, m, total}}.
-Usage: uv run python scripts/jlc_to_obs.py raw.json observations/out.toml
+Usage: uv run python scripts/jlc_to_obs.py raw-2026-12-08.json observations/out.toml [2026-12-08]
+The capture date comes from the file name unless given. The option sweep of 2026-12-11
+(a dict with "res") has another layout and isn't supported.
 """
 import json
+import re
 import sys
-from datetime import date
 
 FINISH = {"HASL(with lead)": "hasl_leaded", "LeadFree HASL-RoHS": "hasl_lead_free",
           "ENIG-RoHS": "enig", "OSP": "osp"}
@@ -15,7 +17,8 @@ KEYS = {"projectMoney": "engineering", "stencilMoney": "board", "specialMoney": 
         "edgeGrindingMoney": "edge_rounding", "fillMoney": "film", "testsMoney": "etest",
         "bigBoardMoney": "big_board", "viaCoveringMoney": "opt.via_covering",
         "svc.CPF": "opt.confirm_production_file", "adornPutMoney": "opt.finish",
-        "cuprumThicknessMoney": "opt.outer_copper_oz"}
+        "cuprumThicknessMoney": "opt.outer_copper_oz", "svc.VAPG": "opt.via_plating"}
+AUTO_CONFIRM_ABOVE = 300      # JLC adds svc.CPF by itself above this total
 # Not part of the PCB price we model: build-time upgrades left selected by the form.
 EXCLUDE = {"achieveMoney"}
 VIA = {"Tented": "tented", "Untented": "untented", "Plugged": "plugged",
@@ -30,10 +33,16 @@ def toml_val(v):
     return repr(v)
 
 
-def main(src, dst):
+def main(src, dst, day=None):
     rows = json.load(open(src))
-    out = ["# Captured from cart.jlcpcb.com/quote (logged in, web price, USD) on "
-           f"{date.today().isoformat()}.", ""]
+    if not isinstance(rows, list):
+        sys.exit(f"{src}: expected a list of quote-page captures")
+    if day is None:
+        found = re.search(r"\d{4}-\d\d-\d\d", src)
+        if not found:
+            sys.exit("give the capture date as the third argument")
+        day = found.group()
+    out = [f"# Captured from cart.jlcpcb.com/quote (logged in, web price, USD) on {day}.", ""]
     skipped = 0
     seen = set()
     for row in rows:
@@ -48,6 +57,10 @@ def main(src, dst):
             continue
         spec = {"layers": L, "size": size, "qty": qty, "finish": FINISH.get(fin, fin)}
         via = r.get("via") or {"1": "Tented", "3": "Plugged"}.get(str(r["echo"][7]), "")
+        if via and via not in VIA:
+            print("unknown via covering, skipped:", sp, via, file=sys.stderr)
+            skipped += 1
+            continue
         if L != 4 and VIA.get(via, "tented") != "tented":     # 4L: JLC forces plugged at no charge
             spec["via_covering"] = VIA[via]
         if sp.get("opt"):
@@ -60,14 +73,16 @@ def main(src, dst):
         seen.add(key)
         m = r["m"]
         excl = set(EXCLUDE)
-        if spec.get("via_covering") in ("epoxy_filled", "copper_paste_filled"):
-            m = {**m, "viaCoveringMoney": m.get("viaCoveringMoney", 0) + m.get("svc.VAPG", 0)}
-            m.pop("svc.VAPG", None)
-        else:
+        if spec.get("via_covering") not in ("epoxy_filled", "copper_paste_filled"):
             excl.add("svc.VAPG")          # via-plating service left selected from an earlier probe
-        obs = {"total": round(r["total"] - sum(r["m"].get(k, 0) for k in excl), 2)}
+        rest = r["total"] - sum(m.get(k, 0) for k in excl | {"svc.CPF"})
+        if m.get("svc.CPF") and rest <= AUTO_CONFIRM_ABOVE:
+            excl.add("svc.CPF")           # only the excluded lines lifted the order over the limit
+        obs = {"total": round(r["total"] - sum(m.get(k, 0) for k in excl), 2)}
+        if "thickness" in spec:
+            excl.add("projectMoney")      # JLC puts the thickness surcharge into the engineering fee
         for k, v in m.items():
-            if k in KEYS:
+            if k in KEYS and k not in excl:
                 obs[KEYS[k]] = round(obs.get(KEYS[k], 0) + v, 2)
         extra = {k: v for k, v in m.items() if k not in KEYS and k not in
                  ("dummyMoney", "originalMoney", "specialDummyMoney", "specialFlag", "originStencilMoney")}
@@ -75,7 +90,7 @@ def main(src, dst):
         if spec["finish"] != "hasl_leaded":
             tags.insert(0, spec["finish"])
         name = sp.get("name") or " ".join([f"{L}L {size} q{qty}", *tags])
-        out += ["[[quote]]", f"name = {json.dumps(name)}", f'date = "{date.today().isoformat()}"',
+        out += ["[[quote]]", f"name = {json.dumps(name)}", f'date = "{day}"',
                 'kind = "pcb"', "[quote.spec]"]
         out += [f"{k} = {toml_val(v)}" for k, v in spec.items()]
         out += ["[quote.observed]"] + [f"{json.dumps(k) if '.' in k else k} = {v}" for k, v in obs.items()]

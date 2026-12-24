@@ -5,7 +5,7 @@
 # own part swaps and pad counts (componentPad) where its library differs from LCSC's data.
 # Standard orders got JLC's two 5 mm edge rails (size includes them).
 # rp2040mc: JLC also added a "Handing fee" of $12.58 (API spreadFee, spreadNeedCharge=true,
-# spreadEconomicTotal=343.4173) that the model does not reproduce, so its total is left out.
+# spreadEconomicTotal=343.4173). The model gives $34.75, because it puts Economic at $365.59.
 
 [[quote]]
 name = "ext foc stan 5"
@@ -78,6 +78,8 @@ smt = 8.11
 hand_labor = 3.61
 manual = 1.02
 packing = 0.51
+handling = 12.58
+total = 358.46
 "pcb.total" = 36.9
 
 [[quote]]

@@ -1,0 +1,1719 @@
+# Bare boards, read on 2026-12-24 from the price request the quote form itself makes (web price, USD).
+# A replayed request leaves out what the form adds by itself: the electrical test on larger orders and the via
+# plating that goes with filled vias. Those quotes have no total here.
+
+[[quote]]
+name = "1L 10x10 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "10x10"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.2
+etest = 5
+edge_rounding = 0.2
+board = 2
+
+[[quote]]
+name = "1L 10x10 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "10x10"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 10.5
+etest = 5
+edge_rounding = 0.5
+board = 5
+
+[[quote]]
+name = "1L 20x20 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "20x20"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.1
+etest = 5
+edge_rounding = 0.1
+board = 2
+
+[[quote]]
+name = "1L 50x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "50x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.1
+etest = 5.1
+board = 2
+
+[[quote]]
+name = "1L 50x50 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "50x50"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 10.2
+etest = 5.2
+board = 5
+
+[[quote]]
+name = "1L 51x51 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "51x51"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.1
+etest = 5.1
+board = 2
+
+[[quote]]
+name = "1L 60x60 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "60x60"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.2
+etest = 5.2
+board = 2
+
+[[quote]]
+name = "1L 71.9x71.8 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "71.9x71.8"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.2
+etest = 5.2
+board = 2
+
+[[quote]]
+name = "1L 71.9x71.8 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "71.9x71.8"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 10.4
+etest = 5.4
+board = 5
+
+[[quote]]
+name = "1L 100x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.2
+etest = 5.2
+board = 2
+
+[[quote]]
+name = "1L 100x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.4
+etest = 5.4
+board = 2
+
+[[quote]]
+name = "1L 100x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 10.8
+etest = 5.8
+board = 5
+
+[[quote]]
+name = "1L 102x102 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "102x102"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 7.4
+etest = 5.4
+board = 2
+
+[[quote]]
+name = "1L 102x102 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "102x102"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 10.9
+etest = 5.9
+board = 5
+
+[[quote]]
+name = "1L 100x103 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x103"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14.8
+engineering = 4
+board = 5.4
+etest = 5.4
+
+[[quote]]
+name = "1L 100x103 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x103"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 20.7
+engineering = 4
+board = 10.8
+etest = 5.9
+
+[[quote]]
+name = "2L 10x10 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "10x10"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2.2
+edge_rounding = 0.2
+board = 2
+
+[[quote]]
+name = "2L 10x10 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "10x10"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 5.5
+edge_rounding = 0.5
+board = 5
+
+[[quote]]
+name = "2L 20x20 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "20x20"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2.1
+edge_rounding = 0.1
+board = 2
+
+[[quote]]
+name = "2L 50x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "50x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 50x50 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "50x50"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 5
+board = 5
+
+[[quote]]
+name = "2L 51x51 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "51x51"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 60x60 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "60x60"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 71.9x71.8 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "71.9x71.8"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 71.9x71.8 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "71.9x71.8"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 5
+board = 5
+
+[[quote]]
+name = "2L 100x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 100x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 100x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 5
+board = 5
+
+[[quote]]
+name = "2L 102x102 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "102x102"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 102x102 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "102x102"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 5
+board = 5
+
+[[quote]]
+name = "2L 100x103 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x103"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 9
+engineering = 4
+board = 5
+
+[[quote]]
+name = "2L 100x103 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x103"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14
+engineering = 4
+board = 10
+
+[[quote]]
+name = "4L 10x10 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "10x10"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2.2
+edge_rounding = 0.2
+board = 2
+
+[[quote]]
+name = "4L 10x10 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "10x10"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8.5
+edge_rounding = 0.5
+board = 8
+
+[[quote]]
+name = "4L 20x20 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "20x20"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2.1
+edge_rounding = 0.1
+board = 2
+
+[[quote]]
+name = "4L 20x20 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "20x20"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8.2
+edge_rounding = 0.2
+board = 8
+
+[[quote]]
+name = "4L 50x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "50x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "4L 50x50 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "50x50"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 51x51 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "51x51"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "4L 51x51 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "51x51"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 60x60 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "60x60"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 60x60 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "60x60"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "4L 71.9x71.8 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "71.9x71.8"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 71.9x71.8 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "71.9x71.8"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "4L 100x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "100x50"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 100x50 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "100x50"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "4L 100x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "100x100"
+qty = 5
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 100x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "100x100"
+qty = 10
+finish = "osp"
+flying_probe = true
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "2L 600x500 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x500"
+qty = 5
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 450.68
+engineering = 4
+board = 144.4
+big_board = 272.2
+long_side = 30.08
+
+[[quote]]
+name = "2L 500x400 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "500x400"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 234.3
+engineering = 4
+board = 96.3
+big_board = 134
+
+[[quote]]
+name = "2L 400x400 q100"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "400x400"
+qty = 100
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 1810.6
+engineering = 8
+board = 1193.4
+film = 43.4
+big_board = 565.8
+
+[[quote]]
+name = "2L 400x300 q30"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "400x300"
+qty = 30
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 452.4
+engineering = 4
+board = 346.5
+big_board = 101.9
+
+[[quote]]
+name = "2L 600x300 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x300"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 231.18
+engineering = 4
+board = 86.7
+big_board = 110.4
+long_side = 30.08
+
+[[quote]]
+name = "2L 10x10 q1000"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "10x10"
+qty = 1000
+finish = "hasl_leaded"
+[quote.observed]
+total = 60.7
+engineering = 8
+board = 7.5
+film = 0.1
+edge_rounding = 45.1
+
+[[quote]]
+name = "2L 20x20 q1000"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "20x20"
+qty = 1000
+finish = "hasl_leaded"
+[quote.observed]
+total = 60.7
+engineering = 8
+board = 29.9
+film = 0.2
+edge_rounding = 22.6
+
+[[quote]]
+name = "2L 20x20 q300"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "20x20"
+qty = 300
+finish = "hasl_leaded"
+[quote.observed]
+total = 24
+engineering = 8
+board = 9
+film = 0.2
+edge_rounding = 6.8
+
+[[quote]]
+name = "2L 29x29 q500"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "29x29"
+qty = 500
+finish = "hasl_leaded"
+[quote.observed]
+total = 51
+engineering = 8
+board = 31.4
+film = 0.3
+edge_rounding = 11.3
+
+[[quote]]
+name = "4L 51.5x51.5 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "51.5x51.5"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "4L 52x52 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "52x52"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "4L 53x53 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "53x53"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 54x54 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "54x54"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 50x55 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "50x55"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 45x60 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "45x60"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 30x80 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "30x80"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8.1
+edge_rounding = 0.1
+board = 8
+
+[[quote]]
+name = "2L 100x100 q5 via_covering=untented"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "untented"
+[quote.observed]
+total = 2
+board = 2
+
+[[quote]]
+name = "2L 100x100 q5 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "plugged"
+[quote.observed]
+total = 18.62
+board = 2
+"opt.via_covering" = 16.62
+
+[[quote]]
+name = "2L 100x100 q5 via_covering=epoxy_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "epoxy_filled"
+[quote.observed]
+board = 2
+"opt.via_covering" = 52.11
+
+[[quote]]
+name = "2L 100x100 q5 via_covering=copper_paste_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "copper_paste_filled"
+[quote.observed]
+board = 2
+"opt.via_covering" = 37.22
+
+[[quote]]
+name = "2L 550x300 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "550x300"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 176.9
+engineering = 4
+board = 79.4
+big_board = 93.5
+
+[[quote]]
+name = "2L 599x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "599x100"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 32.9
+engineering = 4
+board = 28.9
+
+[[quote]]
+name = "2L 600x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x100"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 62.98
+engineering = 4
+board = 28.9
+long_side = 30.08
+
+[[quote]]
+name = "2L 601x100 q50"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "601x100"
+qty = 50
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 323.77
+engineering = 8
+board = 224.2
+film = 16.3
+long_side = 75.27
+
+[[quote]]
+name = "2L 650x300 q30"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "650x300"
+qty = 30
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 934.88
+engineering = 4
+board = 563.1
+big_board = 337.7
+long_side = 30.08
+
+[[quote]]
+name = "4L 600x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "600x100"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 92.08
+engineering = 25
+board = 37
+long_side = 30.08
+
+[[quote]]
+name = "1L 600x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "600x100"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 65.48
+engineering = 4
+board = 31.4
+long_side = 30.08
+
+[[quote]]
+name = "1L 200x150 q500 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "200x150"
+qty = 500
+finish = "hasl_leaded"
+via_covering = "plugged"
+auto_confirm_file = false
+[quote.observed]
+total = 1532.32
+engineering = 8
+board = 1150.4
+film = 5.5
+"opt.via_covering" = 368.42
+
+[[quote]]
+name = "1L 200x150 q500 via_covering=epoxy_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "200x150"
+qty = 500
+finish = "hasl_leaded"
+via_covering = "epoxy_filled"
+auto_confirm_file = false
+[quote.observed]
+engineering = 8
+board = 1150.4
+film = 5.5
+"opt.via_covering" = 368.42
+
+[[quote]]
+name = "1L 200x150 q500 via_covering=copper_paste_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "200x150"
+qty = 500
+finish = "hasl_leaded"
+via_covering = "copper_paste_filled"
+auto_confirm_file = false
+[quote.observed]
+engineering = 8
+board = 1150.4
+film = 5.5
+"opt.via_covering" = 1879.7
+
+[[quote]]
+name = "1L 100x100 q5 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "plugged"
+[quote.observed]
+total = 36.32
+board = 2
+"opt.via_covering" = 34.32
+
+[[quote]]
+name = "1L 100x100 q5 via_covering=epoxy_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "epoxy_filled"
+[quote.observed]
+board = 2
+"opt.via_covering" = 34.32
+
+[[quote]]
+name = "1L 100x100 q5 via_covering=copper_paste_filled"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+via_covering = "copper_paste_filled"
+[quote.observed]
+board = 2
+"opt.via_covering" = 89.32
+
+[[quote]]
+name = "2L 200x150 q500 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "200x150"
+qty = 500
+finish = "hasl_leaded"
+via_covering = "plugged"
+auto_confirm_file = false
+[quote.observed]
+total = 1172.59
+engineering = 8
+board = 1118.8
+film = 8.2
+"opt.via_covering" = 37.59
+
+[[quote]]
+name = "2L 50x50 q30 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "50x50"
+qty = 30
+finish = "hasl_leaded"
+via_covering = "plugged"
+[quote.observed]
+total = 27.97
+engineering = 4
+board = 7.3
+"opt.via_covering" = 16.67
+
+[[quote]]
+name = "2L 120x100 q10 via_covering=plugged"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "120x100"
+qty = 10
+finish = "hasl_leaded"
+via_covering = "plugged"
+[quote.observed]
+total = 32.34
+engineering = 4
+board = 11.6
+"opt.via_covering" = 16.74
+
+[[quote]]
+name = "6L 120x100 q500 appearance=superb"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "120x100"
+qty = 500
+finish = "enig"
+appearance = "superb"
+auto_confirm_file = false
+[quote.observed]
+engineering = 33
+"opt.finish" = 155.5
+board = 694.8
+film = 5.5
+"opt.appearance" = 105.26
+
+[[quote]]
+name = "6L 120x100 q10 appearance=superb"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "120x100"
+qty = 10
+finish = "enig"
+appearance = "superb"
+[quote.observed]
+total = 86.43
+engineering = 33
+"opt.finish" = 19.4
+board = 15.5
+"opt.appearance" = 18.53
+
+[[quote]]
+name = "1L 200x150 q500 appearance=superb"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "200x150"
+qty = 500
+finish = "hasl_leaded"
+appearance = "superb"
+auto_confirm_file = false
+[quote.observed]
+total = 1404.5
+engineering = 8
+board = 1150.4
+film = 5.5
+"opt.appearance" = 240.6
+
+[[quote]]
+name = "1L 100x100 q5 appearance=superb"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "100x100"
+qty = 5
+finish = "hasl_leaded"
+appearance = "superb"
+[quote.observed]
+total = 19.37
+board = 2
+"opt.appearance" = 17.37
+
+[[quote]]
+name = "4L 52x52 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "52x52"
+qty = 10
+finish = "hasl_leaded"
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "4L 53x53 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "53x53"
+qty = 10
+finish = "hasl_leaded"
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "6L 50x50 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "50x50"
+qty = 5
+finish = "enig"
+[quote.observed]
+total = 48.9
+"opt.finish" = 16.9
+board = 32
+
+[[quote]]
+name = "6L 52x52 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "52x52"
+qty = 5
+finish = "enig"
+[quote.observed]
+total = 48.9
+"opt.finish" = 16.9
+board = 32
+
+[[quote]]
+name = "6L 100x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "100x100"
+qty = 5
+finish = "enig"
+[quote.observed]
+total = 49.7
+"opt.finish" = 17.7
+board = 32
+
+[[quote]]
+name = "6L 50x50 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "50x50"
+qty = 10
+finish = "enig"
+[quote.observed]
+total = 64.2
+"opt.finish" = 17.2
+board = 47
+
+[[quote]]
+name = "2L 600x100 q100"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x100"
+qty = 100
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 592.21
+engineering = 8
+board = 447.6
+film = 16.3
+long_side = 120.31
+
+[[quote]]
+name = "2L 600x100 q40"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x100"
+qty = 40
+finish = "hasl_leaded"
+[quote.observed]
+total = 269.57
+engineering = 8
+board = 179.1
+film = 16.3
+long_side = 66.17
+
+[[quote]]
+name = "2L 600x300 q50"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x300"
+qty = 50
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 1312.02
+engineering = 8
+board = 671.3
+film = 48.8
+big_board = 418.5
+long_side = 165.42
+
+[[quote]]
+name = "2L 650x300 q100"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "650x300"
+qty = 100
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 2763.31
+engineering = 8
+board = 1454.5
+film = 52.8
+big_board = 924.7
+long_side = 323.31
+
+[[quote]]
+name = "4L 600x100 q75"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "600x100"
+qty = 75
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+engineering = 25
+board = 450
+film = 21.7
+long_side = 97.75
+
+[[quote]]
+name = "4L 600x100 q50"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "600x100"
+qty = 50
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 425.08
+engineering = 25
+board = 370
+long_side = 30.08
+
+[[quote]]
+name = "1L 600x100 q40"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 1
+size = "600x100"
+qty = 40
+finish = "hasl_leaded"
+[quote.observed]
+total = 269.17
+engineering = 8
+board = 184.1
+film = 10.9
+long_side = 66.17
+
+[[quote]]
+name = "2L 599x300 q50"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "599x300"
+qty = 50
+finish = "hasl_leaded"
+auto_confirm_file = false
+[quote.observed]
+total = 1143.8
+engineering = 8
+board = 670.2
+film = 48.7
+big_board = 416.9
+
+[[quote]]
+name = "2L 600x20 q50"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "600x20"
+qty = 50
+finish = "hasl_leaded"
+[quote.observed]
+total = 96.3
+engineering = 8
+board = 44.8
+film = 3.3
+edge_rounding = 1.1
+long_side = 39.1
+
+[[quote]]
+name = "6L 100x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "100x100"
+qty = 10
+finish = "enig"
+[quote.observed]
+total = 65.9
+"opt.finish" = 18.9
+board = 47
+
+[[quote]]
+name = "6L 52x52 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 6
+size = "52x52"
+qty = 10
+finish = "enig"
+[quote.observed]
+total = 64.2
+"opt.finish" = 17.2
+board = 47
+
+[[quote]]
+name = "4L 51x51 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "51x51"
+qty = 10
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 100x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "100x100"
+qty = 10
+finish = "hasl_leaded"
+[quote.observed]
+total = 14
+board = 14
+
+[[quote]]
+name = "4L 102x102 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "102x102"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 8
+board = 8
+
+[[quote]]
+name = "4L 103x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "103x100"
+qty = 5
+finish = "hasl_leaded"
+[quote.observed]
+total = 31.4
+engineering = 25
+board = 6.4
+
+[[quote]]
+name = "4L 80x60 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "80x60"
+qty = 10
+finish = "hasl_lead_free"
+[quote.observed]
+total = 19.3
+"opt.finish" = 5.3
+board = 14
+
+[[quote]]
+name = "4L 80x60 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "80x60"
+qty = 10
+finish = "enig"
+[quote.observed]
+total = 31.7
+"opt.finish" = 17.7
+board = 14
+
+[[quote]]
+name = "2L 65.4x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "65.4x100"
+qty = 5
+finish = "hasl_lead_free"
+[quote.observed]
+total = 3.3
+"opt.finish" = 1.3
+board = 2
+
+[[quote]]
+name = "2L 65x100 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 2
+size = "65x100"
+qty = 5
+finish = "hasl_lead_free"
+[quote.observed]
+total = 3.2
+"opt.finish" = 1.2
+board = 2
+
+[[quote]]
+name = "4L 110x90 q5"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "110x90"
+qty = 5
+finish = "hasl_lead_free"
+[quote.observed]
+total = 36.5
+engineering = 25
+"opt.finish" = 5.3
+board = 6.2
+
+[[quote]]
+name = "4L 97x100 q10"
+date = "2026-12-24"
+kind = "pcb"
+[quote.spec]
+layers = 4
+size = "97x100"
+qty = 10
+finish = "hasl_lead_free"
+[quote.observed]
+total = 19.5
+"opt.finish" = 5.5
+board = 14

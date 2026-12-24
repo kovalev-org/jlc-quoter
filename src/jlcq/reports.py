@@ -46,8 +46,6 @@ def analyze(ws, request):
     if enabled:
         for n in ws.quantities:
             for tier in ("standard", "economic"):
-                if tier == "economic" and n > ws.params["pcba"]["economic"]["max_qty"]:
-                    continue
                 try:
                     ws.calculate(dict(data, pcb=dict(data["pcb"], qty=n), pcba=dict(data["pcba"], tier=tier)))
                 except ValueError:
@@ -61,7 +59,7 @@ def reprice(ws, changes):
     keys = [k for k in ws.params["pcb"]["options"] if k != "flags"] + list(FLAG_OPTIONS)
     keys.extend(["layers", "flying_probe"])
     if data["enabled"]:
-        keys.extend(["tier", "nitrogen", "confirm_placement", "edge_rails"])
+        keys.extend(["tier", "nitrogen", "confirm_placement", "edge_rails", "depanel", "baking"])
     if not isinstance(changes, dict):
         raise ValueError("Expected quote settings")
     for key, value in changes.items():
@@ -73,11 +71,12 @@ def reprice(ws, changes):
         section = "pcb" if key in ws.schema["pcb"] else "pcba"
         data[section][key] = value
     quote = ws.calculate(data)
+    known = quote["refused"]
     quote["breaks"] = {}
     for n in ws.quantities:
         try:
             alt = ws.calculate(dict(data, pcb=dict(data["pcb"], qty=n)))
-            quote["breaks"][n] = alt["total"]
+            quote["breaks"][n] = None if alt["refused"].keys() - known else alt["total"]
         except ValueError:
             quote["breaks"][n] = None
     quote["warnings"] = list(dict.fromkeys(ws.metadata["warnings"] + quote["warnings"]))
@@ -93,7 +92,7 @@ def reprice(ws, changes):
             continue
         if key == "base_material" or (key == "min_via" and data["pcb"]["layers"] == 1):
             continue
-        rows = ws.alternatives(dict(data, key=key), allow_partial=True)
+        rows = ws.alternatives(dict(data, key=key), allow_partial=True, known=known)
         options = [r for r in rows if r["total"] is not None and r["value"] != current
                    and r["value"] is not None]
         if not options:

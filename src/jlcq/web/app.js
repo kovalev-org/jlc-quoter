@@ -10,7 +10,7 @@ const labels = {
  no_xout:"Reject X-outs",paper_between:"Paper separators",panel:"Panelization",panel_x:"Boards across",panel_y:"Boards down",
  rail_mm:"Rail width (mm)",panel_spacing_mm:"Board spacing (mm)",designs:"Distinct designs",tier:"Assembly service",sides:"Assembly sides",
  smt_joints:"SMT joints / board",tht_joints:"THT joints / board",parts_cost:"Parts cost / board ($)",extra_smt_joints:"Spare SMT joints / order",
- extra_tht_joints:"Spare THT joints / order",xray_components:"X-ray parts / board",nitrogen:"Nitrogen reflow",unique_extended:"Unique extended parts",
+ extra_tht_joints:"Spare THT joints / order",xray_components:"X-ray parts / board",nitrogen:"Nitrogen reflow",depanel:"Depanel before delivery",baking:"Bake components",unique_extended:"Unique extended parts",
  unique_basic:"Unique basic parts",unique_preferred:"Unique preferred parts",auto_confirm_file:"Automatic file confirmation"
 };
 const pretty = s => String(s).replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
@@ -44,6 +44,7 @@ const glossary={
  etest:"Electrical testing for opens and shorts in the bare board.",
  designs:"Additional distinct circuit designs fabricated on the same panel.",
  big_board:"Extra handling for boards above the standard fabrication area.",
+ long_side:"Surcharge for boards or panels with a side of 600 mm or more.",
  edge_rounding:"Deburring or rounding the edges of small boards.",
  setup:"Preparing the assembly line and placement program for the run. This is a batch fee, not a fee per component.",
  panel:"Extra setup for multiple designs assembled on one panel.",
@@ -100,9 +101,11 @@ const glossary={
  paper_between:"Interleaving sheets to protect finished board surfaces.",
  humidity_card:"Indicator card for checking moisture exposure in the package.",
  flying_probe:"Moving probes test connections on the unassembled board.",
- tier:"Economic or Standard assembly pricing. Automatic selection uses the finish, quantity and component restrictions.",
+ tier:"Economic or Standard assembly pricing. Automatic selection follows what JLC accepts in Economic: board, quantity, sides and parts.",
  confirm_placement:"Request a placement preview for approval before assembly.",
- edge_rails:"Extra strips along the board edges for assembly-line handling.",
+ edge_rails:"Rails and fiducials added by JLC. Standard needs them, and the larger board is billed.",
+ depanel:"JLC separates the boards and removes the rails before delivery.",
+ baking:"Drying of moisture-sensitive parts before soldering.",
  per_board:"How many copies of this component are fitted to each board or quoted panel.",
  buy:"Total units purchased, including attrition allowances and minimum purchases.",
  extra:"Units purchased beyond the number placed, including spares and minimum order quantities.",
@@ -341,9 +344,10 @@ function render(data,update=false){
   const feature=saving.key==="finish"?display(saving.key,saving.current):label(saving.key)+" ("+display(saving.key,saving.current)+")";
   text=`<b>${esc(feature)} adds ${money(saving.delta)}</b> vs. ${esc(display(saving.key,alt.value))} for this order. Alternative total ${money(alt.total)}. <button id="why">Change ↗</button>`;
  }else text=`The largest charge is ${esc(categories().sort((a,b)=>b.amount-a.amount)[0]?.name.toLowerCase()||"unavailable")}. <button id="why">View fees ↗</button>`;
- const missing=data.not_in_library||[];
+ const missing=data.not_in_library||[],refused=Object.values(data.refused||{});
  if(missing.length)text=`<b>${esc(missing.join(", "))} not in JLC's assembly library</b> according to JLCSearch. JLC may refuse to place ${missing.length>1?"them":"it"}, even with stock shown. Check the order form before relying on this total. ${text}`;
- $("insight").classList.toggle("alert",data.incomplete||missing.length>0);
+ if(refused.length)text=`<b>${esc(refused.join(" "))}</b> ${text}`;
+ $("insight").classList.toggle("alert",data.incomplete||missing.length>0||refused.length>0);
  $("insight").innerHTML=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M10 0v20M0 10h20M3 3l14 14M3 17 17 3"/></svg><div>${text}</div>`;
  if($("why"))$("why").onclick=()=>saving?focusOption(saving.key):showView("fees");
  $("notes").innerHTML=data.warnings.length?`<details><summary>Assumptions and notes · ${data.warnings.length}</summary>${data.warnings.map(n=>`<p>${esc(n)}</p>`).join("")}</details>`:"";

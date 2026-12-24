@@ -1,0 +1,4365 @@
+# Assembly quotes, read on 2026-12-24 from the price request the assembly form itself makes (USD).
+# Boards: 10 or 100 resistors C25804 (basic); 10 or 20 different extended 0603 resistors; 10x C25804 with a
+# 10-pin header C57369, all on top or half of the resistors on the bottom. The panels carry the parts of one
+# board, so its joints are split over the panel's boards. The form leaves depaneling and
+# baking out of its total, so those quotes have no total here.
+
+[[quote]]
+name = "10R stan 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.5
+parts = 0.1
+total = 36.37
+
+[[quote]]
+name = "10R stan 5 2L 70x70 0.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.5
+fixtures = 16.54
+parts = 0.1
+total = 52.91
+
+[[quote]]
+name = "10R stan 5 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.5
+fixtures = 16.54
+parts = 0.1
+total = 52.91
+
+[[quote]]
+name = "10R stan 5 2L 70x70 1 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.5
+parts = 0.1
+total = 36.37
+
+[[quote]]
+name = "10R stan 5 2L 100x100 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "100x100"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.51
+fixtures = 16.54
+parts = 0.1
+total = 52.92
+
+[[quote]]
+name = "10R stan 5 2L 150x120 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "150x120"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.52
+fixtures = 16.54
+parts = 0.1
+total = 52.93
+
+[[quote]]
+name = "10R stan 5 2L 100x100 0.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "100x100"
+qty = 5
+thickness = 0.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.51
+fixtures = 16.54
+parts = 0.1
+total = 52.92
+
+[[quote]]
+name = "10R stan 5 2L 100x100 1.2 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "100x100"
+qty = 5
+thickness = 1.2
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.51
+parts = 0.1
+total = 36.38
+
+[[quote]]
+name = "10R stan 5 2L 100x100 2 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "100x100"
+qty = 5
+thickness = 2
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.1
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+packing = 0.51
+parts = 0.1
+total = 36.38
+
+[[quote]]
+name = "10R stan 30 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 30
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 30
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.53
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.054
+feeder = 1.55
+packing = 0.54
+fixtures = 24.81
+parts = 0.53
+total = 62.5
+
+[[quote]]
+name = "10R stan 100 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.64
+fixtures = 41.35
+parts = 1.31
+single_board = 17.27
+total = 99.57
+
+[[quote]]
+name = "10R stan 200 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 200
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 200
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 2.61
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 6.834
+feeder = 1.55
+packing = 0.79
+fixtures = 82.71
+parts = 2.61
+single_board = 61.87
+total = 190.38
+
+[[quote]]
+name = "10R stan 350 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 350
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 350
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 4.56
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 11.934
+feeder = 1.55
+packing = 1.01
+fixtures = 124.06
+parts = 4.56
+single_board = 128.77
+total = 305.9
+
+[[quote]]
+name = "10R stan 500 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 500
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 500
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 6.01
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 17.034
+feeder = 1.55
+packing = 1.23
+fixtures = 165.41
+parts = 6.01
+single_board = 195.67
+total = 420.92
+
+[[quote]]
+name = "10R stan 2 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 2
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.05
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.102
+feeder = 1.55
+packing = 0.5
+fixtures = 16.54
+parts = 0.05
+total = 52.76
+
+[[quote]]
+name = "100R stan 10 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 10
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.51
+parts = 1.31
+total = 40.82
+
+[[quote]]
+name = "100R stan 50 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 50
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 6.01
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 17.034
+feeder = 1.55
+packing = 0.57
+parts = 6.01
+total = 59.18
+
+[[quote]]
+name = "100R stan 100 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 11.02
+nitrogen = false
+extra_smt_joints = 40
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 34.068
+feeder = 1.55
+packing = 0.64
+parts = 11.02
+total = 81.3
+
+[[quote]]
+name = "100R stan 200 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 200
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 200
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 22.04
+nitrogen = false
+extra_smt_joints = 80
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 68.136
+feeder = 1.55
+packing = 0.79
+parts = 22.04
+single_board = 0.56
+total = 127.1
+
+[[quote]]
+name = "100R stan 500 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 500
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 500
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 50.1
+nitrogen = false
+extra_smt_joints = 200
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 120.24
+feeder = 1.55
+packing = 1.23
+parts = 50.1
+single_board = 92.46
+total = 299.6
+
+[[quote]]
+name = "100R stan 1000 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 1000
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 1.97
+parts = 100.2
+single_board = 212.22
+total = 590.44
+
+[[quote]]
+name = "100R stan 5 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+fixtures = 16.54
+parts = 0.87
+total = 55.21
+
+[[quote]]
+name = "100R stan 5 2L 70x70 0.4 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.4
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+fixtures = 16.54
+parts = 0.87
+total = 55.21
+
+[[quote]]
+name = "100R stan 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+parts = 0.87
+total = 38.67
+
+[[quote]]
+name = "100R stan 5 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+parts = 0.87
+depanel = 3.31
+
+[[quote]]
+name = "100R stan 10 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 10
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.51
+parts = 1.31
+depanel = 4.96
+
+[[quote]]
+name = "100R stan 20 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 20
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 20
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 2.61
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 6.834
+feeder = 1.55
+packing = 0.53
+parts = 2.61
+depanel = 8.27
+
+[[quote]]
+name = "100R stan 30 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 30
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 30
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 3.91
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 10.234
+feeder = 1.55
+packing = 0.54
+parts = 3.91
+depanel = 11.58
+
+[[quote]]
+name = "100R stan 100 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 11.02
+nitrogen = false
+extra_smt_joints = 40
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 34.068
+feeder = 1.55
+packing = 0.64
+parts = 11.02
+depanel = 34.74
+
+[[quote]]
+name = "100R stan 2 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 2
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.36
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.714
+feeder = 1.55
+packing = 0.5
+parts = 0.36
+depanel = 2.32
+
+[[quote]]
+name = "100R stan 3 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 3
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.53
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.054
+feeder = 1.55
+packing = 0.5
+parts = 0.53
+depanel = 2.65
+
+[[quote]]
+name = "100R stan 5 2L 150x120 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "150x120"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.52
+parts = 0.87
+depanel = 3.31
+
+[[quote]]
+name = "100R stan 5 2L 70x70 1.6 green hasl_lead_free baking"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+baking = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+parts = 0.87
+baking = 7.94
+
+[[quote]]
+name = "100R stan 50 2L 70x70 1.6 green hasl_lead_free baking"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 50
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 6.01
+nitrogen = false
+extra_smt_joints = 20
+baking = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 17.034
+feeder = 1.55
+packing = 0.57
+parts = 6.01
+baking = 7.94
+
+[[quote]]
+name = "100R stan 500 2L 70x70 1.6 green hasl_lead_free baking"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 500
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 500
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 50.1
+nitrogen = false
+extra_smt_joints = 200
+baking = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 120.24
+feeder = 1.55
+packing = 1.23
+parts = 50.1
+single_board = 92.46
+baking = 7.94
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+fixtures = 16.54
+parts = 0.35
+total = 67.59
+
+[[quote]]
+name = "10 ext stan 10 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 10
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.36
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.714
+feeder = 15.5
+packing = 0.51
+parts = 0.36
+handling = 5.7
+total = 56.8
+
+[[quote]]
+name = "10 ext stan 50 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 50
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.06
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.074
+feeder = 15.5
+packing = 0.57
+parts = 1.06
+handling = 5.64
+total = 58.86
+
+[[quote]]
+name = "10 ext stan 100 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.93
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.774
+feeder = 15.5
+packing = 0.64
+parts = 1.93
+single_board = 2.98
+total = 58.84
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 2 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 2
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 0.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+fixtures = 16.54
+parts = 0.35
+total = 67.59
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_lead_free baking"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+baking = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+baking = 7.94
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+confirm_placement = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+confirm = 0.45
+total = 57.21
+
+[[quote]]
+name = "10 ext stan 5 2L 200x150 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "200x150"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.54
+parts = 0.35
+handling = 5.67
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 300x250 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "300x250"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.61
+large_size = 57.89
+parts = 0.35
+handling = 5.6
+total = 114.65
+
+[[quote]]
+name = "10 ext stan 40 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 40
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 40
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.89
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 15.5
+packing = 0.56
+parts = 0.89
+handling = 5.65
+total = 58.35
+
+[[quote]]
+name = "10 ext stan 75 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 75
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 75
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.49
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.924
+feeder = 15.5
+packing = 0.61
+parts = 1.49
+total = 54.54
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_lead_free depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+depanel = 3.31
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = true
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+nitrogen = 99.41
+total = 156.17
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 20
+sides = 1
+smt_joints = 5
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.51
+parts = 0.35
+total = 51.06
+
+[[quote]]
+name = "10 ext econ 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 0.68
+feeder = 30.9
+parts = 0.35
+total = 41.72
+
+[[quote]]
+name = "10 ext econ 30 2L 50x50 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 30
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 30
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.71
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 1.394
+feeder = 30.9
+parts = 0.71
+total = 42.79
+
+[[quote]]
+name = "10 ext econ 50 2L 50x50 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 50
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.06
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 2.074
+feeder = 30.9
+parts = 1.06
+total = 43.82
+
+[[quote]]
+name = "10 ext econ 100 2L 50x50 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 100
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.93
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 3.774
+feeder = 30.9
+parts = 1.93
+total = 46.39
+
+[[quote]]
+name = "10 ext econ 5 2L 50x50 0.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 0.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 0.68
+feeder = 30.9
+parts = 0.35
+total = 41.72
+
+[[quote]]
+name = "10 ext econ 5 2L 50x50 2 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 2
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 0.68
+feeder = 30.9
+parts = 0.35
+total = 41.72
+
+[[quote]]
+name = "100R stan 5 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0 depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 20
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.51
+parts = 0.87
+depanel = 3.31
+
+[[quote]]
+name = "100R stan 5 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 20
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.51
+parts = 0.87
+total = 38.68
+
+[[quote]]
+name = "100R stan 5 2L 50x50 0.8 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 20
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.51
+fixtures = 16.54
+parts = 0.87
+total = 55.22
+
+[[quote]]
+name = "100R stan 5 2L 50x50 0.8 green hasl_lead_free panel 5x5 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 5
+panel_y = 5
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 125
+sides = 1
+smt_joints = 8
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.6
+fixtures = 16.54
+large_size = 57.89
+parts = 0.87
+total = 113.2
+
+[[quote]]
+name = "100R stan 10 2L 50x50 1.6 green hasl_lead_free panel 5x5 rails both 5 gap 0 depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 5
+panel_y = 5
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 250
+sides = 1
+smt_joints = 8
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.7
+large_size = 57.89
+parts = 1.31
+depanel = 9.92
+
+[[quote]]
+name = "100R stan 10 2L 50x50 1.6 green hasl_lead_free panel 5x5 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 5
+panel_y = 5
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 250
+sides = 1
+smt_joints = 8
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.7
+large_size = 57.89
+parts = 1.31
+total = 98.9
+
+[[quote]]
+name = "100R stan 250 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 250
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 250
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 27.56
+nitrogen = false
+extra_smt_joints = 100
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 65.13
+feeder = 1.55
+packing = 0.86
+parts = 27.56
+single_board = 27.57
+total = 156.69
+
+[[quote]]
+name = "100R econ 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.85
+nitrogen = false
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 1.7
+parts = 0.85
+total = 12.34
+
+[[quote]]
+name = "100R econ 5 2L 50x50 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.85
+nitrogen = false
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 1.7
+parts = 0.85
+total = 12.34
+
+[[quote]]
+name = "100R econ 100 2L 50x50 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 100
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 11
+nitrogen = false
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 34
+parts = 11
+total = 54.79
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 black hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "black"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 white hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "white"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 blue hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "blue"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 red hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "red"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 yellow hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "yellow"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 purple hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "purple"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 green hasl_lead_free 2oz"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+outer_copper_oz = 2
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 50 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 50
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 1.06
+nitrogen = true
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.074
+feeder = 15.5
+packing = 0.57
+parts = 1.06
+handling = 5.64
+nitrogen = 100.9
+total = 159.76
+
+[[quote]]
+name = "10 ext econ 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = true
+extra_smt_joints = 300
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 0.68
+feeder = 30.9
+parts = 0.35
+nitrogen = 0.91
+total = 42.63
+
+[[quote]]
+name = "10 ext stan 5 4L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 4
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "100R stan 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = true
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.5
+parts = 0.87
+nitrogen = 99.41
+total = 138.08
+
+[[quote]]
+name = "100R stan 100 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 11.02
+nitrogen = true
+extra_smt_joints = 40
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 34.068
+feeder = 1.55
+packing = 0.64
+parts = 11.02
+nitrogen = 102.56
+total = 183.86
+
+[[quote]]
+name = "100R stan 1000 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 1000
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = true
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 1.97
+parts = 100.2
+single_board = 212.22
+nitrogen = 132.33
+total = 722.77
+
+[[quote]]
+name = "100R stan 5 2L 200x150 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "200x150"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.87
+nitrogen = true
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+packing = 0.54
+parts = 0.87
+nitrogen = 99.41
+total = 138.12
+
+[[quote]]
+name = "100R econ 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 5
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.85
+nitrogen = true
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 1.7
+parts = 0.85
+nitrogen = 0.91
+total = 13.25
+
+[[quote]]
+name = "100R econ 50 2L 50x50 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 50
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 6
+nitrogen = true
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 17
+parts = 6
+nitrogen = 1.65
+total = 34.44
+
+[[quote]]
+name = "100R stan 10 2L 50x50 1.6 green hasl_lead_free panel 3x4 rails both 5 gap 0 depanel"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 4
+panel_y = 3
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 120
+sides = 1
+smt_joints = 16
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 100
+depanel = true
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.6
+parts = 1.31
+depanel = 5.62
+
+[[quote]]
+name = "100R stan 10 2L 50x50 1.6 green hasl_lead_free panel 3x4 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 10
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 4
+panel_y = 3
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 120
+sides = 1
+smt_joints = 16
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 100
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.6
+parts = 1.31
+total = 40.91
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+handling = 21.11
+total = 90.34
+
+[[quote]]
+name = "20 ext stan 40 2L 70x70 1 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 40
+thickness = 1
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 40
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 7.72
+nitrogen = false
+extra_smt_joints = 6820
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 14.314
+feeder = 31
+packing = 0.56
+parts = 7.72
+total = 87.61
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 0.8 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+fixtures = 16.54
+parts = 1.3
+handling = 4.57
+total = 90.34
+
+[[quote]]
+name = "20 ext stan 40 2L 70x70 0.8 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 40
+thickness = 0.8
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 40
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 7.72
+nitrogen = false
+extra_smt_joints = 6820
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 14.314
+feeder = 31
+packing = 0.56
+fixtures = 24.81
+parts = 7.72
+total = 112.42
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1.6 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+total = 69.23
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1 black hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "black"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+handling = 21.11
+total = 90.34
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+total = 69.23
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1.2 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.2
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+total = 69.23
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+total = 69.23
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 1.2 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.2
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+parts = 1.3
+total = 69.23
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 0.8 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+fixtures = 16.54
+parts = 1.3
+total = 85.77
+
+[[quote]]
+name = "20 ext stan 5 2L 70x70 0.8 black hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "black"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 40
+unique_basic = 0
+unique_extended = 20
+parts_cost = 1.3
+nitrogen = false
+extra_smt_joints = 1220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 2.414
+feeder = 31
+packing = 0.5
+fixtures = 16.54
+parts = 1.3
+total = 85.77
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 blue enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "blue"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.2 blue hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.2
+color = "blue"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 white hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "white"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 5 2L 70x70 1.6 red hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "red"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+handling = 5.71
+total = 56.76
+
+[[quote]]
+name = "10 ext stan 40 2L 70x70 1.6 blue hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 40
+thickness = 1.6
+color = "blue"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 40
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.89
+nitrogen = false
+extra_smt_joints = 220
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 15.5
+packing = 0.56
+parts = 0.89
+total = 52.7
+
+[[quote]]
+name = "10 ext stan 5 4L 70x70 1.6 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 4
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 4L 70x70 1.6 blue hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 4
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "blue"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 4L 70x70 1 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 4
+size = "70x70"
+qty = 5
+thickness = 1
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 4L 70x70 0.8 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 4
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+fixtures = 16.54
+parts = 0.35
+total = 67.59
+
+[[quote]]
+name = "10 ext stan 5 6L 70x70 1.6 green enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 6
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 6L 70x70 1.6 black enig"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 6
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "black"
+finish = "enig"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10 ext stan 5 1L 70x70 1.6 green hasl_leaded"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 1
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_leaded"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 0
+unique_extended = 10
+parts_cost = 0.35
+nitrogen = false
+extra_smt_joints = 300
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.68
+feeder = 15.5
+packing = 0.5
+parts = 0.35
+total = 51.05
+
+[[quote]]
+name = "10R+header stan 50 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 50
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 4.48
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 1.734
+feeder = 1.55
+hand_labor = 3.61
+manual = 8.25
+packing = 0.57
+parts = 4.48
+total = 54.21
+
+[[quote]]
+name = "10R+header stan 100 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 7.13
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+hand_labor = 3.61
+manual = 16.5
+packing = 0.64
+parts = 7.13
+single_board = 17.27
+total = 84.15
+
+[[quote]]
+name = "10R+header stan 200 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 200
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 200
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 14.25
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 6.834
+feeder = 1.55
+hand_labor = 3.61
+manual = 33
+packing = 0.79
+parts = 14.25
+single_board = 61.87
+total = 155.92
+
+[[quote]]
+name = "10R+header stan 500 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 500
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 500
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 31.61
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 17.034
+feeder = 1.55
+hand_labor = 3.61
+manual = 82.5
+packing = 1.23
+parts = 31.61
+single_board = 195.67
+total = 367.22
+
+[[quote]]
+name = "10R+header stan 5 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.46
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+hand_labor = 3.61
+manual = 0.83
+packing = 0.5
+fixtures = 16.54
+parts = 0.46
+total = 57.71
+
+[[quote]]
+name = "10R+header stan 100 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 7.13
+nitrogen = false
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+hand_labor = 3.61
+manual = 16.5
+packing = 0.64
+fixtures = 41.35
+parts = 7.13
+single_board = 17.27
+total = 125.5
+
+[[quote]]
+name = "10R+header stan 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 1
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.46
+nitrogen = true
+extra_smt_joints = 20
+tht_joints = 10
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 0.204
+feeder = 1.55
+hand_labor = 3.61
+manual = 0.83
+packing = 0.5
+parts = 0.46
+nitrogen = 99.41
+total = 140.58
+
+[[quote]]
+name = "10R+header both sides stan 5 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.48
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 0.238
+feeder = 1.55
+hand_labor = 3.61
+manual = 0.83
+packing = 0.5
+fixtures = 16.54
+parts = 0.48
+total = 91.79
+
+[[quote]]
+name = "10R+header both sides stan 100 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 7.15
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 3.468
+feeder = 1.55
+hand_labor = 3.61
+manual = 16.5
+packing = 0.64
+fixtures = 41.35
+parts = 7.15
+total = 142.31
+
+[[quote]]
+name = "10R+header both sides stan 200 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 200
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 200
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 14.27
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 6.868
+feeder = 1.55
+hand_labor = 3.61
+manual = 33
+packing = 0.79
+fixtures = 82.71
+parts = 14.27
+single_board = 36.08
+total = 246.92
+
+[[quote]]
+name = "10R+header both sides stan 500 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 500
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 500
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 31.62
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 17.068
+feeder = 1.55
+hand_labor = 3.61
+manual = 82.5
+packing = 1.23
+fixtures = 165.41
+parts = 31.62
+single_board = 169.88
+total = 540.91
+
+[[quote]]
+name = "10R+header both sides stan 5 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.48
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 0.238
+feeder = 1.55
+hand_labor = 3.61
+manual = 0.83
+packing = 0.5
+fixtures = 16.54
+parts = 0.48
+total = 91.79
+
+[[quote]]
+name = "10R+header both sides stan 100 2L 70x70 0.8 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 100
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 100
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 7.15
+nitrogen = false
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 3.468
+feeder = 1.55
+hand_labor = 3.61
+manual = 16.5
+packing = 0.64
+fixtures = 41.35
+parts = 7.15
+total = 142.31
+
+[[quote]]
+name = "10R+header both sides stan 5 2L 70x70 1.6 green hasl_lead_free nitrogen"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 5
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "standard"
+qty = 5
+sides = 2
+smt_joints = 20
+unique_basic = 1
+unique_extended = 0
+parts_cost = 0.48
+nitrogen = true
+extra_smt_joints = 40
+tht_joints = 10
+[quote.observed]
+setup = 51.5
+stencil = 16.54
+smt = 0.238
+feeder = 1.55
+hand_labor = 3.61
+manual = 0.83
+packing = 0.5
+fixtures = 16.54
+parts = 0.48
+nitrogen = 99.58
+total = 191.37
+
+[[quote]]
+name = "100R stan 100 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 100
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 400
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 11.02
+nitrogen = false
+extra_smt_joints = 40
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 34.068
+feeder = 1.55
+packing = 0.86
+parts = 11.02
+total = 81.52
+
+[[quote]]
+name = "100R stan 200 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 200
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 800
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 22.04
+nitrogen = false
+extra_smt_joints = 80
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 68.136
+feeder = 1.55
+packing = 1.22
+parts = 22.04
+single_board = 0.56
+total = 127.53
+
+[[quote]]
+name = "100R stan 50 2L 50x50 1.6 green hasl_lead_free panel 5x5 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 50
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 5
+panel_y = 5
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 1250
+sides = 1
+smt_joints = 8
+unique_basic = 1
+unique_extended = 0
+parts_cost = 6.01
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 17.034
+feeder = 1.55
+packing = 1.51
+large_size = 57.89
+parts = 6.01
+total = 118.01
+
+[[quote]]
+name = "100R stan 10 2L 50x50 0.8 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 10
+thickness = 0.8
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 40
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 1.31
+nitrogen = false
+extra_smt_joints = 20
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 3.434
+feeder = 1.55
+packing = 0.53
+fixtures = 16.54
+parts = 1.31
+total = 57.38
+
+[[quote]]
+name = "100R econ 60 2L 70x70 1.6 green hasl_lead_free"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "70x70"
+qty = 60
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+[quote.spec.pcba]
+tier = "economic"
+qty = 60
+sides = 1
+smt_joints = 200
+unique_basic = 1
+unique_extended = 0
+parts_cost = 7.2
+nitrogen = false
+[quote.observed]
+setup = 8.24
+stencil = 1.55
+smt = 20.4
+parts = 7.2
+total = 37.39
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails none 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "none"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 3.5
+parts = 100.2
+single_board = 212.22
+total = 591.97
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 4.14
+parts = 100.2
+single_board = 212.22
+total = 592.61
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails x 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "x"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 3.8
+parts = 100.2
+single_board = 212.22
+total = 592.27
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails y 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "y"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 3.8
+parts = 100.2
+single_board = 212.22
+total = 592.27
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 10 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 10
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 4.83
+parts = 100.2
+single_board = 212.22
+total = 593.3
+
+[[quote]]
+name = "100R stan 1000 2L 60x40 1.6 green hasl_lead_free panel 3x1 rails both 5 gap 0"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "60x40"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 1
+panel_y = 3
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 0
+[quote.spec.pcba]
+tier = "standard"
+qty = 3000
+sides = 1
+smt_joints = 66
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 2400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 3.23
+parts = 100.2
+single_board = 212.22
+total = 591.7
+
+[[quote]]
+name = "100R stan 1000 2L 50x50 1.6 green hasl_lead_free panel 2x2 rails both 5 gap 2"
+date = "2026-12-24"
+kind = "pcba"
+[quote.spec.pcb]
+layers = 2
+size = "50x50"
+qty = 1000
+thickness = 1.6
+color = "green"
+finish = "hasl_lead_free"
+panel = "jlc"
+panel_x = 2
+panel_y = 2
+rails = "both"
+rail_mm = 5
+panel_spacing_mm = 2
+[quote.spec.pcba]
+tier = "standard"
+qty = 4000
+sides = 1
+smt_joints = 50
+unique_basic = 1
+unique_extended = 0
+parts_cost = 100.2
+nitrogen = false
+extra_smt_joints = 400
+[quote.observed]
+setup = 25.75
+stencil = 8.27
+smt = 240.48
+feeder = 1.55
+packing = 4.27
+parts = 100.2
+single_board = 212.22
+total = 592.74

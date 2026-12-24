@@ -84,7 +84,7 @@ def test_option_prices(p):
     base = q()
     assert base == 100.9
     assert round(q(edge_plating=True) - base, 2) == 148.87
-    assert round(q(min_via="0.15") - base, 2) == 92.62
+    assert round(q(min_via="0.15") - base, 2) == 92.63
     assert round(q(countersink=90) - base, 2) == 122.41
     assert q(press_fit=True) == base                 # not offered on 2 layers (warning)
     assert round(q(layers=4, via_covering="plugged") - q(layers=4), 2) == 0.0

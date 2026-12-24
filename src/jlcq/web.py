@@ -4,13 +4,14 @@ import json
 import math
 import secrets
 import tempfile
+import traceback
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
 
 from .jobs import _job_quotes
 from .detect import detect, pcb_fields
-from .model import PcbSpec, PcbaSpec
+from .model import PcbSpec, PcbaSpec, assumed_finish
 from .parts import PartDB
 
 STATIC = Path(__file__).with_name("web")
@@ -19,7 +20,7 @@ SAMPLE = dict(smt_joints=124, tht_joints=4, unique_basic=8, unique_extended=3)
 ASSEMBLY = ("tier", "sides", "stencil_sides", "smt_joints", "tht_joints", "extra_smt_joints",
             "extra_tht_joints", "pre_reflow_joints", "unique_basic", "unique_extended",
             "unique_preferred", "parts_cost", "xray_components", "confirm_placement",
-            "nitrogen", "flex", "edge_rails")
+            "nitrogen", "flex", "edge_rails", "depanel", "baking")
 
 
 def schema(params):
@@ -75,14 +76,23 @@ class Workspace:
             if "size" not in pcb:
                 raise ValueError("No board size detected. Include the outline.")
             pcb["width_mm"], pcb["height_mm"] = map(float, pcb.pop("size").split("x"))
-            if "bom" in files and any(f.key == "finish" and f.source == "default" for f in report.findings):
-                pcb["finish"] = "hasl_lead_free"
             if "bom" in files and pcb.get("panel") == "customer":
                 pcb.update(panel_x=1, panel_y=1)
                 warnings.append("Assuming the BOM covers the entire customer panel. Quantity counts panels.")
             warnings.extend(report.warnings)
-            warnings.append("Defaults for missing fields: " + ", ".join(
-                f.key.replace("_", " ") for f in report.findings if f.source == "default"))
+            defaults = [f.key.replace("_", " ") for f in report.findings if f.source == "default"]
+            if defaults:
+                warnings.append("Defaults for missing fields: " + ", ".join(defaults))
+            for key, value in pcb.items():
+                choices = self.schema["choices"].get(key)
+                # Nothing can stand in for a layer count, so validate() still refuses an unknown one.
+                if choices and value not in choices and key not in ("layers", "base_material"):
+                    pcb[key] = self.schema["pcb"][key]
+                    sources[key] = "Assumed"
+                    warnings.append(f"JLC has no {key.replace('_', ' ')} {value}. Assuming "
+                                    f"{str(pcb[key]).lower()} until you choose the option you will order.")
+            if "bom" in files and any(f.key == "finish" and f.source == "default" for f in report.findings):
+                pcb["finish"] = assumed_finish(pcb, self.params)
         elif "bom" in files:
             warnings.append("BOM only. Check the board dimensions and fabrication settings.")
             pcb["finish"] = "hasl_lead_free"
@@ -118,48 +128,52 @@ class Workspace:
         enabled = data["enabled"]
         if pcb.get("auto_confirm_file") is None:
             pcb.pop("auto_confirm_file", None)
+        spec = PcbSpec.from_dict(pcb)
+        count = spec.qty * spec.boards_per_panel
         if enabled:
             if pcb.get("flying_probe") is None:
                 pcb.pop("flying_probe", None)
             if "bom" in self.files:
                 assembly = {k: v for k, v in assembly.items() if k in
-                            ("tier", "nitrogen", "confirm_placement", "flex", "edge_rails", "pre_reflow_joints")}
+                            ("tier", "nitrogen", "confirm_placement", "flex", "edge_rails", "depanel",
+                             "baking", "pre_reflow_joints")}
                 assembly.update(self.files)
                 pcb["detect"] = False
             else:
-                spec = PcbSpec.from_dict(pcb)
-                assembly["parts_cost"] *= spec.qty * spec.boards_per_panel
-            if "bom" not in self.files and assembly.get("tier") == "auto":
-                economic = self.params["pcba"]["economic"]
-                standard = (spec.finish not in economic["finishes"] or spec.panel == "jlc"
-                            or spec.qty * spec.boards_per_panel > economic["max_qty"] or assembly.get("flex"))
-                assembly["tier"] = "standard" if standard else "economic"
+                assembly["parts_cost"] *= count
+            if not assembly.get("edge_rails"):
+                assembly.pop("edge_rails", None)       # off isn't "the board has rails": keep the reminder
         job = {"pcb": pcb, "pcba": assembly if enabled else {}}
-        spec, pq, aq, stats = _job_quotes(job, self.root, self.params, None, self.db, cache=self.cache)
-        count = spec.qty * spec.boards_per_panel
+        # With the number of boards to assemble, the PCB order is rounded up to a quantity JLC sells.
+        spec, pq, aq, stats = _job_quotes(job, self.root, self.params, count if enabled else None,
+                                          self.db, cache=self.cache)
         total = round(pq.total + (aq.total if aq else 0), 2)
         warnings = pq.warnings + (aq.warnings if aq else []) + (stats.warnings if stats else [])
+        ordered = spec.qty * spec.boards_per_panel
+        if ordered > count:
+            warnings.append(f"JLC sells PCBs in fixed quantities. The price covers {ordered} for {count} assembled.")
         if enabled and not stats and not assembly.get("parts_cost"):
             warnings.append("Component cost is $0. Enter the order's parts cost or import a BOM.")
         return dict(total=total, count=count, pcb=asdict(pq), pcba=asdict(aq) if aq else None,
                     parts=[asdict(line) for line in stats.lines] if stats else [],
-                    tier=(stats.tier if stats else assembly.get("tier")) if enabled else None,
+                    tier=aq.tier if aq else None,
                     incomplete=bool(stats and stats.incomplete),
                     not_in_library=[line.part for line in stats.lines if not line.in_library] if stats else [],
-                    warnings=warnings)
+                    warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
 
-    def alternatives(self, data, *, allow_partial=False):
+    def alternatives(self, data, *, allow_partial=False, known=None):
         key = data["key"]
         section = "pcb" if key in self.schema["pcb"] else "pcba"
         default = self.schema[section][key]
         choices = self.schema["choices"].get(key, [True, False] if isinstance(default, bool) else [default])
+        if known is None:       # already true of the current order, whatever this choice is
+            known = self.calculate(data)["refused"]
         rows = []
         for value in choices:
             variant = {**data, section: {**data[section], key: value}}
             try:
                 result = self.calculate(variant)
-                unavailable = next((w for w in result["warnings"] if "doesn't offer" in w
-                                    or "only offers Economic" in w or "won't place it" in w), None)
+                unavailable = next((w for k, w in result["refused"].items() if k not in known), None)
                 rows.append(dict(value=value, tier=result["tier"], warning=unavailable,
                                  total=None if (result["incomplete"] and not allow_partial) or unavailable else result["total"]))
             except ValueError as e:
@@ -172,7 +186,7 @@ class Workspace:
             variant = {**data, section: {**data[section], key: value}}
             try:
                 alt = self.calculate(variant)
-                return None if alt["incomplete"] else alt["total"]
+                return None if alt["incomplete"] or alt["refused"].keys() - result["refused"] else alt["total"]
             except ValueError:
                 return None
         result["impact"] = {}
@@ -261,6 +275,9 @@ def serve(params, port=8765):
                 self.respond(result)
             except (LookupError, ValueError, TypeError, OSError, zipfile.BadZipFile, ArithmeticError) as exc:
                 self.respond({"error": str(exc) or "Invalid production files"}, status=400)
+            except Exception as exc:
+                traceback.print_exc()
+                self.respond({"error": f"Could not quote these files ({type(exc).__name__}: {exc})"}, status=500)
 
     with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"JLC Quoter at http://127.0.0.1:{server.server_port}  (Ctrl+C to stop)", flush=True)

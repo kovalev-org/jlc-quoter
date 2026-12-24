@@ -5,6 +5,9 @@
 #   [measured]  read off JLC quotes (see observations/)
 #   [guess]     starting value only; calibrate with `jlcq calibrate` against real quotes
 #
+# Most bare-board rates look like whole yuan amounts at 6.65 CNY/USD (16.541353 = 110 / 6.65),
+# so they are kept with 6 decimals; rounded ones miss JLC's figures by a few cents.
+#
 # Every numeric leaf can be fitted by path, e.g. `pcb.layers.2.regimes.*.rate`.
 
 [meta]
@@ -27,34 +30,26 @@ round_step = 0.1
 
 # Deburring / edge rounding by shortest side; per_board * qty rounded to $0.1. [measured]
 edge_rounding = [
-  { max_mm = 14.999, per_board = 0.048 },
-  { max_mm = 30.0, per_board = 0.023 },
+  { max_mm = 14.999, per_board = 0.045113 },   # 10x10 q1000 -> 45.1
+  { max_mm = 30.0, per_board = 0.022556 },     # 20x20 q1000 -> 22.6
 ]
 
 # JLC adds "Confirm production file" ($) by itself once the order total exceeds this
 # (bare-PCB orders only: a $469 board in an assembly order had none [measured]).
 auto_confirm_file = { above_total = 300.0, fee = 1.05 }   # between 290.5 (no) and 301.7 (yes) [measured]
 
-# Large-board fee = fixed + per_board * qty, both interpolated by single-board (or panel) area
-# (m^2), rounded up to $0.1; same for 2L and 4L.
-# [measured] fixed/per_board split at 300x250, 400x200, 350x300, 400x300 (qty 5 and 100);
-# the other points only at qty 5 (split assumed like their neighbours).
+# A side of 600 mm or more, rounded up to the cent.
+# [measured 2026-12-24] 599 mm none; 1/2/4 layers, 600x20 to 650x300 mm, 5 to 100 boards
+long_side = { from_mm = 600.0, round_up = true, by_regime = [ { fixed = 30.075188 }, { fixed = 30.075188, per_m2 = 15.037594 } ] }
+
+# Large-board fee, by the area a (m^2) of one board or panel, rounded up to $0.1; same for 2L and 4L:
+#   rate * (a - above_m2) * (base_m2 + a * qty)
+# [measured] 22 quotes, 0.065..0.3 m^2, 5..200 boards, all exact
 [pcb.big_board]
 above_m2 = 0.065
+rate = 330.827068
+base_m2 = 2.0
 round_up = true
-points = [
-  { area_m2 = 0.065, fixed = 0.0, per_board = 0.0 },
-  { area_m2 = 0.06592, fixed = 0.675, per_board = 0.025 },    # 206x320 panel q5 -> 0.8
-  { area_m2 = 0.069144, fixed = 2.78, per_board = 0.1036 },   # 258x268 panel q5 -> 3.3
-  { area_m2 = 0.075, fixed = 6.66, per_board = 0.248 },
-  { area_m2 = 0.08, fixed = 10.02, per_board = 0.396 },
-  { area_m2 = 0.09, fixed = 16.57, per_board = 0.746 },       # 300x300 q5 -> 20.3
-  { area_m2 = 0.0992, fixed = 22.64, per_board = 1.132 },     # 310x320 panel q5 -> 28.3
-  { area_m2 = 0.105, fixed = 26.56, per_board = 1.388 },
-  { area_m2 = 0.12, fixed = 36.5, per_board = 2.18 },
-  { area_m2 = 0.1347, fixed = 47.51, per_board = 2.838 },     # 362x372 panel q5 -> 61.7
-  { area_m2 = 0.1755, fixed = 81.09, per_board = 4.84 },      # 414x424 panel q5 -> 105.3
-]
 
 # Per layer count. "Board" means what JLC fabricates: a single board, or a whole panel.
 #   promo: board fits max_w x max_h (either orientation), one design, not panelized, no
@@ -63,42 +58,42 @@ points = [
 #          film = ceil(film_per_m2 * single-board m^2), once per design.
 [pcb.layers.1]
 min_board_fee = 0.0
-promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 4.0 }, { qty = 10, price = 5.0 } ] }   # [measured]
+promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 2.0 }, { qty = 10, price = 5.0 } ] }   # [measured 2026-12-24]
 regimes = [
-  { from_qty = 1, engineering_fee = 4.0, rate = 104.55, film_per_m2 = 0.0,     # [measured] qty <= 30 (0.9 m^2 -> 94.1)
-    flying_probe = { fixed = 4.96, per_m2 = 8.27 } },                          # [measured] 0.05 -> 5.4, 0.12 -> 6.0
-  { from_qty = 40, engineering_fee = 8.0, rate = 76.7, film_per_m2 = 182.0,   # [measured] qty >= 40; film 1.9/0.5/5.5 at 0.01/0.0025/0.03 m^2
-    flying_probe = { fixed = 16.54, per_m2 = 8.27 } },                         # [measured 2026-12-11] 1.5 m^2 -> 29.0
+  { from_qty = 1, engineering_fee = 4.0, rate = 104.541353, film_per_m2 = 0.0,     # [measured] qty <= 30 (0.9 m^2 -> 94.1)
+    flying_probe = { fixed = 4.962406, per_m2 = 8.270677 } },                          # [measured] 0.05 -> 5.4, 0.12 -> 6.0
+  { from_qty = 40, engineering_fee = 8.0, rate = 76.691729, film_per_m2 = 180.451128,   # [measured] qty >= 40; film 1.9/0.5/5.5 at 0.01/0.0025/0.03 m^2
+    flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },                         # [measured 2026-12-11] 1.5 m^2 -> 29.0
 ]
 # JLC's 1-layer default is "Not Test" (flying_probe only when castellated or flying_probe = true)
 
 [pcb.layers.2]
 min_board_fee = 0.0
-promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 4.0 }, { qty = 10, price = 5.0 } ] }   # [measured]
+promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 2.0 }, { qty = 10, price = 5.0 } ] }   # [measured 2026-12-24]
 regimes = [
-  { from_qty = 1, engineering_fee = 4.0, rate = 96.25, film_per_m2 = 0.0 },    # [measured] qty <= 30
-  { from_qty = 40, engineering_fee = 8.0, rate = 74.585, film_per_m2 = 270.8,  # [measured] qty >= 40 (15 m^2 -> 1118.8)
+  { from_qty = 1, engineering_fee = 4.0, rate = 96.240602, film_per_m2 = 0.0 },    # [measured] qty <= 30
+  { from_qty = 40, engineering_fee = 8.0, rate = 74.586466, film_per_m2 = 270.676692,  # [measured] qty >= 40 (15 m^2 -> 1118.8)
     # "Flying Probe Fully Test" (castellated boards, boards going to assembly); production
     # orders otherwise get the free random test. Rounded up to $0.1.
     # [measured 2026-12-08/11] 0.1..15 m^2 incl. JLC panels
-    flying_probe = { fixed = 16.54, per_m2 = 8.27 } },
+    flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },
 ]
 
 [pcb.layers.4]
 min_board_fee = 0.0
-promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 8.0 }, { qty = 10, price = 8.0, max_w = 51.0, max_h = 51.0 }, { qty = 10, price = 14.0 } ] }  # [measured] q10: <=51x51 $8, 55x55+ $14
+promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 2.0, max_w = 52.0, max_h = 52.0 }, { qty = 5, price = 8.0 }, { qty = 10, price = 8.0, max_w = 51.0, max_h = 51.0 }, { qty = 10, price = 14.0 } ] }  # [measured 2026-12-24] q5: 52x52 $2, 53x53 $8; q10: 51x51 $8, 52x52 $14
 regimes = [
-  { from_qty = 1, engineering_fee = 25.0, rate = 123.3, film_per_m2 = 0.0 },                     # [measured] qty <= 50
-  { from_qty = 75, engineering_fee = 25.0, rate = 100.0, film_per_m2 = 362.0, etest_per_m2 = 8.28 },  # [measured] qty >= 75; film 3.7/1.0/10.9/4.4
+  { from_qty = 1, engineering_fee = 25.0, rate = 123.308271, film_per_m2 = 0.0 },                     # [measured] qty <= 50
+  { from_qty = 75, engineering_fee = 25.0, rate = 100.0, film_per_m2 = 360.902256, etest_per_m2 = 8.270677 },  # [measured] qty >= 75; film 3.7/1.0/10.9/4.4
 ]
 
 [pcb.layers.6]
 min_board_fee = 0.0
-promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 32.0 } ] }   # [measured 2026-12-11] 100x100 q5
+promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 32.0 }, { qty = 10, price = 47.0 } ] }   # [measured 2026-12-24] 50x50 and 100x100
 regimes = [
-  { from_qty = 1, engineering_fee = 33.0, rate = 129.05, film_per_m2 = 0.0 },     # [measured] 0.12 / 1.5 m^2 (q10, q50)
-  { from_qty = 75, engineering_fee = 33.0, rate = 115.8, film_per_m2 = 455.0,     # [measured] 120x100 q100; from_qty assumed = 4L
-    etest_fixed = 16.54, etest_per_m2 = 8.27 },                                  # [measured] 1.2 m^2 -> 26.5 (4L+ always fully tested)
+  { from_qty = 1, engineering_fee = 33.0, rate = 129.022556, film_per_m2 = 0.0 },     # [measured] 0.12 / 1.5 m^2 (q10, q50)
+  { from_qty = 75, engineering_fee = 33.0, rate = 115.789474, film_per_m2 = 451.12782,     # [measured] 120x100 q100; from_qty assumed = 4L
+    etest_fixed = 16.541353, etest_per_m2 = 8.270677 },                                  # [measured] 1.2 m^2 -> 26.5 (4L+ always fully tested)
 ]
 
 # ---------------------------------------------------------------------------
@@ -122,25 +117,25 @@ regimes = [
 "1.0" = { fixed = 0.0 }
 "1.2" = { fixed = 0.0 }
 "1.6" = { fixed = 0.0 }
-"2.0" = { by_regime = [ { fixed = 29.0, rate_add = 33.05 }, { rate_add = 36.84 } ], breaks_promo = true }
+"2.0" = { by_regime = [ { fixed = 29.0, rate_add = 33.082707 }, { rate_add = 36.842105 } ], breaks_promo = true }
 
 [pcb.layers.1.options.thickness]
 "0.4" = { breaks_promo = true }
 "0.6" = { breaks_promo = true }
 "0.8" = { by_regime = [ { fixed = 29.0 }, { fixed = 25.0 } ] }                  # promo kept, priced 33
-"2.0" = { by_regime = [ { fixed = 29.0, rate_add = 24.5 }, { fixed = 25.0, rate_add = 19.57 } ], breaks_promo = true }
+"2.0" = { by_regime = [ { fixed = 29.0, rate_add = 24.511278 }, { fixed = 25.0, rate_add = 19.548872 } ], breaks_promo = true }
 
 [pcb.layers.4.options.thickness]
-"0.4" = { by_regime = [ { rate_add = 32.35 }, { rate_add = 26.33 } ], breaks_promo = true }
-"0.6" = { by_regime = [ { rate_add = 32.35 }, { rate_add = 26.33 } ], breaks_promo = true }
-"2.0" = { fixed = 41.0, by_regime = [ { rate_add = 32.35 }, { rate_add = 26.33 } ], breaks_promo = true }   # engineering 25 -> 66
+"0.4" = { by_regime = [ { rate_add = 32.330827 }, { rate_add = 26.315789 } ], breaks_promo = true }
+"0.6" = { by_regime = [ { rate_add = 32.330827 }, { rate_add = 26.315789 } ], breaks_promo = true }
+"2.0" = { fixed = 41.0, by_regime = [ { rate_add = 32.330827 }, { rate_add = 26.315789 } ], breaks_promo = true }   # engineering 25 -> 66
 
 [pcb.layers.6.options.thickness]
 "0.4" = { fixed = 33.0, breaks_promo = true }                                     # engineering 33 -> 66
 "0.6" = { fixed = 33.0, breaks_promo = true }
 "0.8" = { fixed = 33.0, free_with_promo = true }
 "1.0" = { fixed = 33.0, free_with_promo = true }
-"2.0" = { fixed = 66.0, by_regime = [ { rate_add = 33.05 }, { rate_add = 33.1 } ], breaks_promo = true }
+"2.0" = { fixed = 66.0, by_regime = [ { rate_add = 33.082707 }, { rate_add = 33.082707 } ], breaks_promo = true }
 
 [pcb.options.color]                      # 2L: free except red/yellow on production orders
 green = { fixed = 0.0 }
@@ -182,128 +177,128 @@ black = { fixed = 0.0 }
 [pcb.options.finish]
 hasl_leaded = { fixed = 0.0 }
 # [measured 2026-12-08] ~80 quotes, 0.005..5 m^2, singles and panels; all exact.
-hasl_lead_free = { round_up = true, by_regime = [ { fixed = 1.053, per_m2 = 4.5 }, { fixed = 4.96, per_m2 = 4.965 } ] }
-enig = { fixed = 16.54, per_m2 = 23.16, round_up = true }              # promo still applies
+hasl_lead_free = { round_up = true, by_regime = [ { fixed = 1.052632, per_m2 = 4.511278 }, { fixed = 4.962406, per_m2 = 4.962406 } ] }
+enig = { fixed = 16.541353, per_m2 = 23.157895, round_up = true }              # promo still applies
 osp = { fixed = 0.0 }
 
 [pcb.layers.1.options.finish]
-hasl_lead_free = { round_up = true, by_regime = [ { fixed = 1.2 }, { fixed = 4.96, per_m2 = 4.965 } ] }
+hasl_lead_free = { round_up = true, by_regime = [ { fixed = 1.2 }, { fixed = 4.962406, per_m2 = 4.962406 } ] }
 
 # [measured 2026-12-09] 4L lead-free HASL takes the production formula even at 5 boards.
 [pcb.layers.4.options.finish]
-hasl_lead_free = { round_up = true, fixed = 4.96, per_m2 = 4.965 }
+hasl_lead_free = { round_up = true, fixed = 4.962406, per_m2 = 4.962406 }
 
 [pcb.layers.6.options.finish]
 hasl_lead_free = { fixed = 0.0 }
 
 [pcb.options.outer_copper_oz]
 "1" = { fixed = 0.0 }
-"2" = { fixed = 33.08, per_m2 = 66.16, round_up = true }               # promo still applies
-"2.5" = { fixed = 49.62, per_m2 = 82.71, round_up = true, layers = [2] }
-"3.5" = { fixed = 66.17, per_m2 = 90.98, round_up = true, layers = [2] }
-"4.5" = { fixed = 66.17, per_m2 = 107.52, round_up = true, layers = [2] }
+"2" = { fixed = 33.082707, per_m2 = 66.165414, round_up = true }               # promo still applies
+"2.5" = { fixed = 49.62406, per_m2 = 82.706767, round_up = true, layers = [2] }
+"3.5" = { fixed = 66.165414, per_m2 = 90.977444, round_up = true, layers = [2] }
+"4.5" = { fixed = 66.165414, per_m2 = 107.518797, round_up = true, layers = [2] }
 
 [pcb.layers.1.options.outer_copper_oz]
-"2" = { fixed = 33.08, per_m2 = 16.5, round_up = true }
+"2" = { fixed = 33.082707, per_m2 = 16.541353, round_up = true }
 
 [pcb.options.inner_copper_oz]            # 4L+
 "0.5" = { fixed = 0.0 }
-"1" = { fixed = 16.54, per_m2 = 8.27, layers = [4, 6] }
-"2" = { fixed = 33.08, per_m2 = 74.44, layers = [4, 6] }
+"1" = { fixed = 16.541353, per_m2 = 8.270677, layers = [4, 6] }
+"2" = { fixed = 33.082707, per_m2 = 74.43609, layers = [4, 6] }
 
 [pcb.options.via_covering]
 tented = { fixed = 0.0 }
 untented = { fixed = 0.0 }
-plugged = { fixed = 15.05, per_m2 = 1.5, min = 16.6 }
-epoxy_filled = { by_regime = [ { fixed = 49.62, per_m2 = 49.62 }, { fixed = 45.12, per_m2 = 45.11 } ] }
-copper_paste_filled = { by_regime = [ { fixed = 33.08, per_m2 = 82.71 }, { fixed = 30.07, per_m2 = 75.19 } ] }
+plugged = { by_regime = [ { fixed = 16.541353, per_m2 = 1.654135 }, { fixed = 15.037594, per_m2 = 1.503759 } ] }
+epoxy_filled = { by_regime = [ { fixed = 49.62406, per_m2 = 49.62406 }, { fixed = 45.112782, per_m2 = 45.112782 } ] }
+copper_paste_filled = { by_regime = [ { fixed = 33.082707, per_m2 = 82.706767 }, { fixed = 30.075188, per_m2 = 75.18797 } ] }
 
 [pcb.layers.1.options.via_covering]
-plugged = { by_regime = [ { fixed = 33.08, per_m2 = 24.81 }, { fixed = 33.08, per_m2 = 20.55 } ] }
-epoxy_filled = { by_regime = [ { fixed = 33.08, per_m2 = 24.81 }, { fixed = 33.08, per_m2 = 20.55 } ] }
-copper_paste_filled = { by_regime = [ { fixed = 82.71, per_m2 = 132.33 }, { fixed = 82.71, per_m2 = 115.29 } ] }
+plugged = { by_regime = [ { fixed = 33.082707, per_m2 = 24.81203 }, { fixed = 30.075188, per_m2 = 22.556391 } ] }
+epoxy_filled = { by_regime = [ { fixed = 33.082707, per_m2 = 24.81203 }, { fixed = 30.075188, per_m2 = 22.556391 } ] }
+copper_paste_filled = { by_regime = [ { fixed = 82.706767, per_m2 = 132.330827 }, { fixed = 75.18797, per_m2 = 120.300752 } ] }
 
 [pcb.layers.4.options.via_covering]      # JLC's 4L default is plugged (free)
 plugged = { fixed = 0.0 }
-epoxy_filled = { fixed = 16.54, per_m2 = 24.81 }
-copper_paste_filled = { fixed = 330.83, per_m2 = 165.41 }
+epoxy_filled = { fixed = 16.541353, per_m2 = 24.81203 }
+copper_paste_filled = { fixed = 330.827068, per_m2 = 165.413534 }
 
 [pcb.layers.6.options.via_covering]      # JLC's 6L default is epoxy filled (free)
-plugged = { fixed = 16.54, per_m2 = 1.66 }
+plugged = { fixed = 16.541353, per_m2 = 1.654135 }
 epoxy_filled = { fixed = 0.0 }
-copper_paste_filled = { fixed = 330.83, per_m2 = 165.41 }
+copper_paste_filled = { fixed = 330.827068, per_m2 = 165.413534 }
 
 # "Min via hole size/diameter", keyed by hole (diameter: +0.1 on 1-2L, +0.15 on 4L+).
 [pcb.options.min_via]
 "0.3" = { fixed = 0.0 }
-"0.25" = { fixed = 16.54, per_m2 = 16.54, layers = [2, 4, 6] }
-"0.2" = { fixed = 16.54, per_m2 = 24.81, layers = [2, 4, 6] }
-"0.15" = { fixed = 33.08, per_m2 = 49.62, layers = [2, 4, 6] }
-"0.1" = { fixed = 49.62, per_m2 = 66.17, layers = [2, 4, 6] }
+"0.25" = { fixed = 16.541353, per_m2 = 16.541353, layers = [2, 4, 6] }
+"0.2" = { fixed = 16.541353, per_m2 = 24.81203, layers = [2, 4, 6] }
+"0.15" = { fixed = 33.082707, per_m2 = 49.62406, layers = [2, 4, 6] }
+"0.1" = { fixed = 49.62406, per_m2 = 66.165414, layers = [2, 4, 6] }
 
 [pcb.options.material]                   # "Material Type"
 tg135 = { fixed = 0.0 }
 tg140 = { fixed = 0.0 }
-tg150 = { fixed = 3.31, per_m2 = 4.96, layers = [2, 4, 6] }
-tg155 = { fixed = 3.31, per_m2 = 4.96, layers = [2, 4, 6] }
-tg170 = { fixed = 3.31, per_m2 = 8.27, layers = [2, 4, 6] }
+tg150 = { fixed = 3.308271, per_m2 = 4.962406, layers = [2, 4, 6] }
+tg155 = { fixed = 3.308271, per_m2 = 4.962406, layers = [2, 4, 6] }
+tg170 = { fixed = 3.308271, per_m2 = 8.270677, layers = [2, 4, 6] }
 
 [pcb.layers.2.options.material]          # 2L small batch: TG170 priced like TG150
-tg170 = { by_regime = [ { fixed = 3.31, per_m2 = 4.96 }, { fixed = 3.31, per_m2 = 8.27 } ] }
+tg170 = { by_regime = [ { fixed = 3.308271, per_m2 = 4.962406 }, { fixed = 3.308271, per_m2 = 8.270677 } ] }
 
 [pcb.options.brand]                      # "order_plate_brand" (laminate brand)
 any = { fixed = 0.0 }
-kb = { fixed = 3.31, per_m2 = 4.96, layers = [2, 4, 6] }
-shengyi = { fixed = 33.08, per_m2 = 49.62, layers = [2, 4, 6] }
-nanya = { fixed = 3.31, per_m2 = 8.27, layers = [2, 4, 6] }
+kb = { fixed = 3.308271, per_m2 = 4.962406, layers = [2, 4, 6] }
+shengyi = { fixed = 33.082707, per_m2 = 49.62406, layers = [2, 4, 6] }
+nanya = { fixed = 3.308271, per_m2 = 8.270677, layers = [2, 4, 6] }
 
 [pcb.options.via_plating]                # "Via Plating Method"
 # The quote form switches this on by itself for epoxy / copper-paste filled vias (2L, 4L) [measured 2026-12-08]
 default = { fixed = 0.0 }
-conductive_adhesive = { fixed = 3.31, per_m2 = 2.48, layers = [2, 4] }
-horizontal = { fixed = 3.31, per_m2 = 2.48, layers = [2, 4] }
+conductive_adhesive = { fixed = 3.308271, per_m2 = 2.481203, layers = [2, 4] }
+horizontal = { fixed = 3.308271, per_m2 = 2.481203, layers = [2, 4] }
 
 [pcb.options.impedance_tolerance]        # 20 = JLC's standard +-20% (free with impedance)
 "20" = { fixed = 0.0 }
-"10" = { fixed = 33.08, layers = [4, 6] }
+"10" = { fixed = 33.082707, layers = [4, 6] }
 
 [pcb.options.appearance]
 standard = { fixed = 0.0 }
-superb = { fixed = 15.04, per_m2 = 15.04 }
+superb = { fixed = 15.037594, per_m2 = 15.037594 }
 
 [pcb.layers.1.options.appearance]
-superb = { by_regime = [ { fixed = 16.54, per_m2 = 16.54 }, { fixed = 16.54, per_m2 = 14.04 } ] }
+superb = { by_regime = [ { fixed = 16.541353, per_m2 = 16.541353 }, { fixed = 15.037594, per_m2 = 15.037594 } ] }
 
 [pcb.layers.6.options.appearance]
-superb = { by_regime = [ { fixed = 16.54, per_m2 = 16.54 }, { fixed = 16.54, per_m2 = 13.78 } ] }
+superb = { by_regime = [ { fixed = 16.541353, per_m2 = 16.541353 }, { fixed = 15.037594, per_m2 = 15.037594 } ] }
 
 [pcb.options.silkscreen_tech]
 standard = { fixed = 0.0 }
-high_precision = { fixed = 16.54, per_m2 = 4.96 }
-high_definition = { fixed = 82.71, per_m2 = 8.27 }
-multicolor = { by_regime = [ { fixed = 4.96 }, { per_m2 = 8.645, min = 4.96 } ], layers = [2, 4] }   # EasyEDA multi-colour
+high_precision = { fixed = 16.541353, per_m2 = 4.962406 }
+high_definition = { fixed = 82.706767, per_m2 = 8.270677 }
+multicolor = { by_regime = [ { fixed = 4.962406 }, { per_m2 = 8.646617, min = 4.962406 } ], layers = [2, 4] }   # EasyEDA multi-colour
 
 [pcb.options.package_box]
 jlc = { fixed = 0.0 }
-blank = { fixed = 0.75 }
+blank = { fixed = 0.75188 }
 
 [pcb.options.inspection_report]
 none = { fixed = 0.0 }
-final = { fixed = 3.31 }
-electrical = { fixed = 3.31 }
-reliability = { fixed = 8.27 }
-microsection = { fixed = 8.27, layers = [2, 4, 6] }
-rohs = { fixed = 4.96, layers = [2, 4, 6] }
-ionic = { fixed = 16.54, layers = [2, 4, 6] }
-nickel_corrosion = { fixed = 82.71, layers = [2, 4, 6] }
-sem = { fixed = 82.71, layers = [2, 4, 6] }
+final = { fixed = 3.308271 }
+electrical = { fixed = 3.308271 }
+reliability = { fixed = 8.270677 }
+microsection = { fixed = 8.270677, layers = [2, 4, 6] }
+rohs = { fixed = 4.962406, layers = [2, 4, 6] }
+ionic = { fixed = 16.541353, layers = [2, 4, 6] }
+nickel_corrosion = { fixed = 82.706767, layers = [2, 4, 6] }
+sem = { fixed = 82.706767, layers = [2, 4, 6] }
 
 [pcb.layers.2.options.inspection_report]
-reliability = { by_regime = [ { fixed = 8.27, per_m2 = 3.31 }, { fixed = 8.27 } ] }
+reliability = { by_regime = [ { fixed = 8.270677, per_m2 = 3.308271 }, { fixed = 8.270677 } ] }
 
 [pcb.options.outline_tolerance]
 "0.2" = { fixed = 0.0 }
-"0.1" = { fixed = 8.27, per_m2 = 8.27, layers = [2, 4, 6] }
+"0.1" = { fixed = 8.270677, per_m2 = 8.270677, layers = [2, 4, 6] }
 
 [pcb.options.product_type]               # free on the quote
 industrial = { fixed = 0.0 }
@@ -312,8 +307,8 @@ medical = { fixed = 0.0 }
 
 [pcb.options.countersink]                # by angle; "none" = no countersunk holes
 none = { fixed = 0.0 }
-"90" = { fixed = 82.71, per_m2 = 33.08, layers = [2, 4, 6] }
-"135" = { fixed = 82.71, per_m2 = 33.08, layers = [2, 4, 6] }
+"90" = { fixed = 82.706767, per_m2 = 33.082707, layers = [2, 4, 6] }
+"135" = { fixed = 82.706767, per_m2 = 33.082707, layers = [2, 4, 6] }
 
 # Boolean options: charged when true.
 [pcb.options.flags]
@@ -322,16 +317,16 @@ gold_fingers = { fixed = 0.0 }                       # free on the quote form, p
 gold_fingers_bevel = { fixed = 0.0 }
 impedance = { fixed = 0.0 }                          # free with JLC stackups
 remove_order_number = { fixed = 0.0 }                # "Remove Mark" is free
-confirm_production_file = { fixed = 1.05 }           # same fee JLC adds by itself on big orders
-blind_slots = { fixed = 82.71, per_m2 = 82.71, layers = [2, 4, 6] }
-edge_plating = { fixed = 49.62, per_m2 = 82.71, layers = [2, 4, 6] }
-press_fit = { fixed = 33.08, per_m2 = 49.62, layers = [4, 6] }
-backdrill = { fixed = 82.71, per_m2 = 33.08, layers = [4, 6] }
-kelvin_test = { fixed = 16.54, per_m2 = 13.23, layers = [2, 4, 6] }    # 4-wire Kelvin test
-impedance_report = { fixed = 4.96, layers = [4, 6] }
-paper_between = { fixed = 8.27, per_m2 = 3.31 }
-no_xout = { fixed = 8.27, per_m2 = 8.27 }            # "X-out board: Not Accept" (panels)
-humidity_card = { by_regime = [ { fixed = 1.65 }, { fixed = 4.96 } ] }
+confirm_production_file = { fixed = 1.052632 }           # same fee JLC adds by itself on big orders
+blind_slots = { fixed = 82.706767, per_m2 = 82.706767, layers = [2, 4, 6] }
+edge_plating = { fixed = 49.62406, per_m2 = 82.706767, layers = [2, 4, 6] }
+press_fit = { fixed = 33.082707, per_m2 = 49.62406, layers = [4, 6] }
+backdrill = { fixed = 82.706767, per_m2 = 33.082707, layers = [4, 6] }
+kelvin_test = { fixed = 16.541353, per_m2 = 13.233083, layers = [2, 4, 6] }    # 4-wire Kelvin test
+impedance_report = { fixed = 4.962406, layers = [4, 6] }
+paper_between = { fixed = 8.270677, per_m2 = 3.308271 }
+no_xout = { fixed = 8.270677, per_m2 = 8.270677 }            # "X-out board: Not Accept" (panels)
+humidity_card = { by_regime = [ { fixed = 1.654135 }, { fixed = 4.962406 } ] }
 ul_marking = { fixed = 0.0 }
 barcode_2d = { fixed = 0.0 }
 
@@ -343,50 +338,80 @@ per_extra_design = 4.06                  # [measured] "Panel" line: 4.06/8.12/12
 # ---------------------------------------------------------------------------
 # PCB assembly
 # ---------------------------------------------------------------------------
-# All [measured] values below come from ~150 assembly quotes taken on 2026-12-08 through the
+# [measured] values without a date come from ~150 assembly quotes taken on 2026-12-08 through the
 # smt-order page's price API (50x50 board; 100x 0603 resistors; a mixed BOM with an RP2040,
 # NE555, a 4-pin THT header and 0402 caps on the bottom), 2..2000 boards, singles and panels.
 [pcba.economic]
-max_qty = 1000                           # [measured] priced fine up to 500 boards
-sides = [1, 2]                           # [measured] both sides are offered now
-finishes = ["hasl_lead_free", "enig"]    # [measured] OSP / leaded HASL grey out Economic on the quote form
+# Larger orders are priced by the API (the older observations hold some) but not sold: the form
+# asks for Standard above 50 boards, or panels when panelized. [measured 2026-12-24]
+sides = [1]                              # "Both Sides" is greyed out [measured 2026-12-24]
+not_with = ["castellated", "gold_fingers", "edge_plating"]   # [official]; the form greys out the first two
+outer_copper_oz = [1]                    # [measured 2026-12-24]
+# The boards JLC builds in Economic. [official: jlcpcb.com/capabilities/pcb-assembly-capabilities,
+# read 2026-12-24; 30 combinations agree with the form or the price API]
+boards = [
+  { layers = 2, thickness = 0.8, colors = ["green"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 30] },
+  { layers = 2, thickness = 1.0, colors = ["green", "black"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 30] },
+  { layers = 2, thickness = 1.2, colors = ["green", "black"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 30] },
+  { layers = 2, thickness = 1.6, colors = ["green"], finishes = ["hasl_leaded", "hasl_lead_free", "enig"], qty = [2, 50] },
+  { layers = 2, thickness = 1.6, colors = ["black"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 50] },
+  { layers = 2, thickness = 1.6, colors = ["blue", "purple"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [5, 30] },
+  { layers = 2, thickness = 1.6, colors = ["red", "white"], finishes = ["hasl_leaded"], qty = [5, 30] },
+  { layers = 4, thickness = 1.0, colors = ["green"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 30] },
+  { layers = 4, thickness = 1.2, colors = ["green"], finishes = ["hasl_leaded", "hasl_lead_free"], qty = [2, 50] },
+  { layers = 4, thickness = 1.6, colors = ["green"], finishes = ["hasl_leaded", "hasl_lead_free", "enig"], qty = [2, 50] },
+  { layers = 6, thickness = 1.6, colors = ["green"], finishes = ["enig"], qty = [2, 30] },
+]
 setup = 8.24                             # [measured] per order
 setup_double = 8.24                      # [measured] not doubled for two sides
-setup_per_extra_design = 8.24            # [guess] assumed = setup
+setup_per_extra_design = 8.24            # [official] same as setup
 stencil = 1.55                           # [measured] per side
 stencil_double = 3.09                    # [measured]
 feeder_extended = 3.09                   # [measured] per unique extended SMT part; THT parts exempt
 feeder_preferred = 0.0                   # [measured] preferred extended (e.g. NE555DR) free
 feeder_basic = 0.0                       # [measured]
 packing_fixed = 0.0                      # [measured] none
-packing_per_cm2 = 0.0
+packing_per_m2 = 0.0
 smt_tiers = [ { from = 1, rate = 0.0017 } ]                          # [measured] flat, 400..132k joints
 fixtures = false                         # [measured] none, even double-sided
+# Nitrogen reflow: fixed + per_unit per board (or panel), to the cent. The form locks it on
+# for Economic. [measured] 2..1000 boards, 50x50 and 300x300, panels of 4..81 boards
+nitrogen_reflow = { fixed = 0.8279, per_unit = 0.01654 }
 
 [pcba.standard]
 sides = [1, 2]
 setup = 25.75                            # [measured] per side
 setup_double = 51.5                      # [measured]
 setup_per_extra_design = 25.75           # [measured] "Panel" line, 2-design customer panel
-spread_warn_below = 20.0                 # warn about JLC's "Handing fee" when Standard is this close to Economic
 setup_per_extra_design_double = 51.5     # [guess]
 stencil = 8.27                           # [measured] per side
 stencil_double = 16.54                   # [measured]
 feeder_extended = 1.55                   # [measured] every unique SMT part (basic too); THT exempt
 feeder_preferred = 1.55
 feeder_basic = 1.55
-packing_fixed = 0.50                     # [measured] 0.50 + 0.00003 * order cm^2, rounded DOWN to the cent
-packing_per_cm2 = 0.00003                # [measured] panels: array area without rails
+packing_fixed = 0.50                     # [measured] 0.50 + 0.30 per m^2 of boards or panels with their
+packing_per_m2 = 0.30                    # rails, m^2 rounded UP to 0.01, result rounded DOWN to the cent
+                                         # (panels with rails on all four sides can be a cent off)
 smt_tiers = [                            # [measured] rate picked by order joints incl. attrition parts
   { from = 1, rate = 0.0017 },           # 42,750 joints -> 0.0017
   { from = 50001, rate = 0.0013 },       # 50,100 / 90,180 -> 0.0013
   { from = 100001, rate = 0.0012 },      # 100,200+ -> 0.0012
 ]
-single_board_min = 0.0                   # [measured] help page's 0.48/board minimum not applied (2 boards x 200 joints)
-handling_min_gap = 0.0                   # [measured] help page says std - econ >= 14.93; not applied (std 500 boards is cheaper per joint)
+# "Single board assembly surcharge" (API: singleProcessMoney): setup + feeders + SMT joints are
+# topped up to this much per board, or per panel. [measured 2026-12-24] 12 orders of 100..1000 boards
+single_board_min = 0.48
+# "Handing fee" (API: spreadFee): Standard is topped up until it costs this much more than Economic
+# would, on orders JLC would also take in Economic. [measured 2026-12-24] The model's Economic price
+# also equals the one JLC states for 19 Standard orders of 2026-12-08. It is $22.17 too high for the
+# rp2040mc order of 2026-12-09 (50 extended parts), so that fee comes out wrong; cause unknown.
+handling_min_gap = 15.04
+handling_layers = [2, 4]                 # a 6-layer order had none
 fixtures = true
-fixture_when = "double_tht"              # [measured] double-sided orders with THT parts only (a double-sided
-                                         # all-SMT board gets none); counts match the table below
+fixture_max_thickness = 0.8              # [measured 2026-12-24] 0.4, 0.6, 0.8 mm boards; none at 1.0 and up
+fixture_when = "double_tht"              # [measured] thicker boards: double-sided orders with THT parts only
+                                         # (a double-sided all-SMT board gets none); counts match the table below
+# [measured 2026-12-24] 5..1000 boards; per_unit counts each side
+nitrogen_reflow = { fixed = 99.248120, per_unit = 0.033083 }
 
 [pcba.common]
 hand_solder_labor = 3.61                 # [measured] per order, when any THT joints
@@ -396,14 +421,14 @@ manual_tiers = [                         # $/joint, by total THT joints incl. sp
   { from = 30001, rate = 0.012 },        # [official]
 ]
 pre_reflow_per_joint = 0.016             # [official]
-large_size_cm2 = 650.0                   # [measured] per board, or per panel array without rails
+large_size_cm2 = 650.0                   # [measured] per board or per panel
 large_size_fee = 57.89                   # [measured] flat, both tiers
-confirm_placement = 0.45                 # [official]
-# Nitrogen reflow (advanced option): 0.8279 + 0.01654 per board/panel, to the cent.
-# [measured] 24 points, 2..1000 boards, all exact; same for 50x50 and 300x300 boards and for
-# panels of 4..81 boards (counted per panel). The quote page locks it on for Economic
-# ("Yes (for Economic)") and defaults it off for Standard; pcba.nitrogen overrides.
-nitrogen_reflow = { fixed = 0.8279, per_unit = 0.01654 }
+confirm_placement = 0.45                 # [measured]
+# "Depanel boards & edge rail before delivery" and "Bake Components". The form shows both prices but
+# leaves them out of its total: JLC charges them after the review. [measured 2026-12-24]
+# Depaneling: per board or panel, and more for each board above 10 on a panel (2..100 orders, 1..25 boards).
+depanel = { fixed = 1.654135, per_unit = 0.330827, boards_included = 10, per_extra_board = 0.033083 }
+baking = 7.94                            # flat, 5..500 boards
 xray_tiers = [                           # [official] $/component by component count
   { from = 1, rate = 1.65 },             # [measured] 5 X-ray parts -> $8.25 (help page: 1.64)
   { from = 11, rate = 0.82 },
@@ -413,7 +438,7 @@ xray_tiers = [                           # [official] $/component by component c
   { from = 1001, rate = 0.16 },
   { from = 3001, rate = 0.082 },
 ]
-# Standard double-sided fixtures by board qty [official table, measured 2..2000 boards]
+# Standard fixtures by quantity of boards, or panels when panelized [official table, measured 2..2000 boards]
 fixture_rigid = [
   { from = 1, count = 2 }, { from = 30, count = 3 }, { from = 100, count = 5 },
   { from = 200, count = 10 }, { from = 350, count = 15 }, { from = 500, count = 20 },
@@ -447,8 +472,34 @@ tht = { pct = 0.0, min_extra = 1, jlc_loss = true }
 [pcba.attrition.standard.by_package]
 "0402" = { pct = 0.00175, min_extra = 15, jlc_loss = true, pct_above = 10000 }
 
-# JLC componentPad / purchase quantity, 2026-12-09. These are billed counts,
+# JLC componentPad / purchase quantity, 2026-12-09 unless marked. These are billed counts,
 # independent of physical copper counts. Explicit BOM and job values win.
 [pcba.parts.billed_joints]
 C99176 = 1     # RP2040 motor controller, MT60, 10 / 10
 C266619 = 14   # OpenFlops, microSD, 70 / 5
+C2916349 = 4   # M2 SMD standoff, 2026-12-24
+C2916378 = 2   # M4 SMD standoff, 2026-12-24
+
+# Rates JLC has since changed. `check` and `calibrate` price a recorded quote with the rates of its
+# date, so older observations stay useful: `value` replaced the one at `path` up to and including
+# `until`, the last capture that showed it.
+[[superseded]]
+until = "2026-12-11"
+path = "pcb.layers.1.promo.prices"
+value = [ { qty = 5, price = 4.0 }, { qty = 10, price = 5.0 } ]
+[[superseded]]
+until = "2026-12-11"
+path = "pcb.layers.2.promo.prices"
+value = [ { qty = 5, price = 4.0 }, { qty = 10, price = 5.0 } ]
+[[superseded]]
+until = "2026-12-11"
+path = "pcb.layers.4.promo.prices"
+value = [ { qty = 5, price = 8.0 }, { qty = 10, price = 8.0, max_w = 51.0, max_h = 51.0 }, { qty = 10, price = 14.0 } ]
+[[superseded]]
+until = "2026-12-11"
+path = "pcba.standard.single_board_min"
+value = 0.0
+[[superseded]]
+until = "2026-12-11"
+path = "pcba.standard.nitrogen_reflow"
+value = { fixed = 0.8279, per_unit = 0.01654 }

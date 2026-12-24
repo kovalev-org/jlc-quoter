@@ -13,18 +13,21 @@ def p():
 
 
 def test_promo_2layer(p):
-    assert quote_pcb(PcbSpec(layers=2, width_mm=100, height_mm=100, qty=5), p).total == 4.0
+    assert quote_pcb(PcbSpec(layers=2, width_mm=100, height_mm=100, qty=5), p).total == 2.0
     assert quote_pcb(PcbSpec(layers=2, width_mm=102, height_mm=102, qty=10), p).total == 5.0
+    old = P.as_of(p, "2026-12-08")                                     # JLC asked $4 then
+    assert quote_pcb(PcbSpec(layers=2, width_mm=100, height_mm=100, qty=5), old).total == 4.0
+    assert quote_pcb(PcbSpec(layers=2, width_mm=100, height_mm=100, qty=5), P.as_of(p, "2026-12-24")).total == 2.0
 
 
 def test_promo_rotated_and_broken(p):
-    assert quote_pcb(PcbSpec(width_mm=100, height_mm=60, qty=5), p).items()["board"] == 4.0
+    assert quote_pcb(PcbSpec(width_mm=100, height_mm=60, qty=5), p).items()["board"] == 2.0
     q = quote_pcb(PcbSpec(width_mm=103, height_mm=100, qty=5), p)
     assert "engineering" in q.items()
     assert "engineering" in quote_pcb(PcbSpec(qty=15), p).items()      # promo is qty 5/10 only
     q = quote_pcb(PcbSpec(qty=5, thickness=2.0), p)                     # 2.0mm breaks the promo
     assert "opt.thickness" in q.items() and "engineering" in q.items()
-    assert quote_pcb(PcbSpec(qty=5, finish="enig"), p).items()["board"] == 4.0   # ENIG keeps it
+    assert quote_pcb(PcbSpec(qty=5, finish="enig"), p).items()["board"] == 2.0   # ENIG keeps it
 
 
 def test_measured_2layer(p):
@@ -32,10 +35,10 @@ def test_measured_2layer(p):
     cases = {
         ("120x100", 5): 9.8, ("200x150", 5): 18.5, ("100x100", 30): 32.9,
         ("100x100", 100): 85.4, ("50x50", 40): 16.2, ("200x150", 100): 240.0,
-        ("400x300", 5): 109.2, ("10x10", 5): 4.2,
+        ("400x300", 5): 109.2, ("10x10", 5): 2.2,
     }
     for (size, qty), total in cases.items():
-        assert quote_pcb(PcbSpec.from_dict({"size": size, "qty": qty}), p).total == pytest.approx(total, abs=0.11), (size, qty)
+        assert quote_pcb(PcbSpec.from_dict({"size": size, "qty": qty}), p).total == total, (size, qty)
 
 
 def test_price_per_board_falls_with_qty(p):
@@ -70,6 +73,7 @@ def test_measured_assembly(p):
     """Whole assembly totals captured 2026-12-08 (50x50 board, mixed BOM, nitrogen on)."""
     mix = dict(smt_joints=265, tht_joints=4, unique_basic=1, unique_extended=1, unique_preferred=1,
                nitrogen=True, board_area_cm2=25.0)
+    p = P.as_of(p, "2026-12-08")
     # economic, 10 boards: 8.24 + 1.55 + 12.92 parts + 3.09 + 4.505 + 3.61 + 0.73 + 0.99
     q = quote_pcba(PcbaSpec(tier="economic", qty=10, parts_cost=12.92, extra_tht_joints=4, **mix), p)
     assert q.total == pytest.approx(35.64, abs=0.01)
@@ -90,7 +94,7 @@ def test_panel_pcb(p):
     it = quote_pcb(s, p).items()
     assert it["engineering"] == 4 and it["board"] == 5.5 and it["opt.finish"] == 1.4   # no promo
     a = PcbaSpec.from_dict(M.pcba_defaults_from_pcb({"qty": 20, "smt_joints": 200, "nitrogen": True}, s))
-    assert a.units == 5 and a.unit_area_cm2 == pytest.approx(104.04)
+    assert a.units == 5 and a.unit_area_cm2 == pytest.approx(102 * 112 / 100)      # rails count
     assert quote_pcba(a, p).items()["nitrogen"] == 0.91          # per panel, not per board
 
 
@@ -103,7 +107,7 @@ def test_skulpt_panels(p):
         {"tier": "standard", "qty": 10, "smt_joints": 106, "extra_smt_joints": 78, "unique_basic": 3,
          "unique_extended": 2, "parts_cost": 20.09}, left))
     it = quote_pcba(a, p).items()
-    assert it["packing"] == 0.56            # whole panel incl. rails: 0.50 + 0.00003 * 5 * 409.3 cm^2
+    assert it["packing"] == 0.56            # whole panel incl. rails: 0.50 + 0.30 * 0.21 m^2
     assert round(quote_pcba(a, p).total, 2) == 64.35
 
 

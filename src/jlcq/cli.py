@@ -138,8 +138,7 @@ def _quote(a, p, db) -> None:
                       f"{stats.unique_basic} basic / {stats.unique_extended} extended / "
                       f"{stats.unique_preferred} preferred unique, {stats.sides} side(s)")
             print()
-            tier = stats.tier if stats else job["pcba"].get("tier", "economic")
-            print_quote(f"Assembly ({tier}) x{n}", aq, n, unit)
+            print_quote(f"Assembly ({aq.tier}) x{n}", aq, n, unit)
             total += aq.total
             label = "PARTIAL TOTAL, UNPRICED PARTS" if stats and stats.incomplete else "ORDER TOTAL"
             print(f"\n== {label} (excl. shipping/tax) {total:.2f}   ${total / n:.4f}/{unit}")
@@ -162,7 +161,7 @@ def _quote(a, p, db) -> None:
         at = aq.total if aq else 0.0
         parts = aq.items().get("parts", 0.0) if aq else 0.0
         divisor = q if aq else q * pcb.boards_per_panel
-        tier = stats.tier if stats else job.get("pcba", {}).get("tier", "economic" if aq else "-")
+        tier = aq.tier if aq else "-"
         unit = "panel" if pcb.panel == "customer" and pcb.boards_per_panel == 1 else "board"
         print(f"{q:>6} {pq.total:>10.2f} {at:>10.2f} {parts:>10.2f} {pq.total + at:>10.2f} "
               f"{(pq.total + at) / divisor:>10.4f}  {tier} / {unit}")
@@ -237,7 +236,7 @@ def cmd_calibrate(a, p, doc, params_path) -> None:
     print(f"loss {before:.5f} -> {after:.5f}")
     if a.write:
         for k, v in values.items():
-            P.set_(doc, k, round(v, 4))
+            P.set_(doc, k, v)
         P.save(doc, params_path)
         print(f"wrote {params_path}")
     else:
@@ -323,7 +322,7 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("calibrate", help="fit params to recorded quotes")
     s.add_argument("obs", nargs="*", default=["observations"])
     s.add_argument("-f", "--fit", action="append", required=True,
-                   help="param glob, e.g. 'pcb.layers.2.area_tiers.*.rate' (repeatable)")
+                   help="param glob, e.g. 'pcb.layers.2.regimes.*.rate' (repeatable)")
     s.add_argument("--write", action="store_true", help="save fitted values to the params file")
 
     s = sub.add_parser("probe", help="print a bare-PCB probe plan (no gerbers) to fill in from JLC's quote form")

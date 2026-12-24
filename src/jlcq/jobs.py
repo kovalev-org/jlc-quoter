@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 
 from . import bom as B
-from .model import economic_eligible, PcbaSpec, PcbSpec, pcba_defaults_from_pcb, quote_pcb, quote_pcba
+from .model import PcbaSpec, PcbSpec, assumed_finish, economic_refusal, pcba_defaults_from_pcb, quote_pcb, quote_pcba
 from .parts import PartDB
 
 
@@ -30,7 +31,7 @@ def _detect_files(paths: list[Path]):
     return detect(paths)
 
 
-def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, cache) -> tuple[dict, list[str]]:
+def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, p: dict, cache) -> tuple[dict, list[str]]:
     """Fill [pcb] keys the job doesn't set from pcb.design / pcb.gerbers (or the pcba ones).
     Keys set in the job win."""
     from .detect import pcb_fields
@@ -52,7 +53,7 @@ def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, cache) -> tuple[dict, l
     if "size" not in found and "size" not in pcb_d and not {"width_mm", "height_mm"} <= pcb_d.keys():
         raise ValueError("No board dimensions detected. Set pcb.size or include the outline.")
     if a_d.get("bom") and any(f.key == "finish" and f.source == "default" for f in rep.findings):
-        found["finish"] = "hasl_lead_free"
+        found["finish"] = assumed_finish({**found, **pcb_d}, p)
     filled = {k: v for k, v in found.items() if k not in pcb_d}
     if "min_hole_mm" in pcb_d:
         filled.pop("min_via", None)
@@ -71,6 +72,23 @@ def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, cache) -> tuple[dict, l
     return {**filled, **pcb_d}, notes
 
 
+def _add_rails(pcb: PcbSpec, notes: list[str]) -> PcbSpec:
+    """"Edge Rails/Fiducials: Added by JLCPCB", as the script of JLC's form (2026-12-24) sizes the board."""
+    if pcb.panel == "jlc":
+        if pcb.rails == "none":
+            return replace(pcb, rails="y" if pcb.array_w_mm >= pcb.array_h_mm else "x")
+        notes.append(f"edge_rails ignored: the panel already has rails ({pcb.rails})")
+        return pcb
+    w, h = pcb.width_mm, pcb.height_mm
+    if min(w, h) < 70:       # both sides are brought to 70 mm, by at least 5 mm at each edge
+        w, h = (d if d >= 70 else d + 2 * max(5, math.ceil((70 - d) / 2)) for d in (w, h))
+    elif h <= w:
+        h += 10
+    else:
+        w += 10
+    return replace(pcb, width_mm=round(w, 4), height_mm=round(h, 4))
+
+
 def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB | None = None, *, cache=None):
     # Cache only for one invocation, so edited production files take effect on the next quote.
     if cache is None:
@@ -82,7 +100,7 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     design = a_d.get("design") or pcb_d.get("design")
     gerbers = a_d.get("gerbers") or pcb_d.get("gerbers")
     panel_auto = not ("panel_x" in pcb_d or "panel_y" in pcb_d)
-    pcb_d, detect_notes = _detected_pcb(pcb_d, a_d, job_dir, cache)
+    pcb_d, detect_notes = _detected_pcb(pcb_d, a_d, job_dir, p, cache)
     if a_d.get("bom") and panel_auto and pcb_d.get("panel") == "customer" and pcb_d.get("panel_x", 1) > 1:
         detect_notes.append("Assuming the BOM and CPL cover the full customer panel. Quantity counts panels. "
                             "For a single-board BOM set pcb.panel_x and pcb.panel_y.")
@@ -90,12 +108,7 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     if a_d:
         pcb_d.setdefault("flying_probe", True)    # the assembly flow orders the board e-tested
         pcb_d.setdefault("auto_confirm_file", False)
-    if a_d.pop("edge_rails", False):
-        # Standard assembly: JLC adds two 5 mm rails along the long edges of a single board when
-        # parts sit near the edge ("board size would be modified ... adding two 5mm edge rails")
-        base = PcbSpec.from_dict(pcb_d)
-        w, h = base.width_mm, base.height_mm
-        pcb_d["size"] = f"{w}x{h + 10}" if h <= w else f"{w + 10}x{h}"
+    edge_rails = a_d.pop("edge_rails", None)
     per_panel = PcbSpec.from_dict({**pcb_d, "qty": 1}).boards_per_panel
     if per_panel < 1 or pcb_d.get("qty", 1) <= 0 or a_d.get("qty", 1) <= 0:
         raise ValueError("order and panel quantities must be positive")
@@ -108,8 +121,6 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
         if a_d:
             a_d["qty"] = qty
     pcb = PcbSpec.from_dict(pcb_d)
-    pq = quote_pcb(pcb, p)
-    pq.warnings[:0] = detect_notes
     aq = None
     stats = None
     if a_d:
@@ -121,9 +132,11 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
         a_d.setdefault("qty", pcb.qty * pcb.boards_per_panel)
         if a_d["qty"] > pcb.qty * pcb.boards_per_panel:
             raise ValueError("Assembly quantity exceeds the number of boards ordered")
-        a_d = pcba_defaults_from_pcb(a_d, pcb)
-        if not bom_path and a_d.get("tier") == "auto":
-            raise ValueError("automatic assembly tier requires a BOM")
+        refusal = lambda: economic_refusal(PcbaSpec.from_dict(pcba_defaults_from_pcb(a_d, pcb)), p)
+        auto = a_d.get("tier", "auto") == "auto"
+        refused = refusal()
+        if auto:
+            a_d["tier"] = "standard" if refused else "economic"
         if bom_path:
             def source(value):
                 if isinstance(value, list):
@@ -147,38 +160,28 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
                                  joints_override, pads, gerber_path, geometry_cache=cache.setdefault("geometry", {}))
                 return cache[key]
 
-            auto = a_d.get("tier", "auto") == "auto"
-            if auto:
-                eco = p["pcba"]["economic"]
-                standard = (pcb.panel == "jlc" or pcb.finish not in eco["finishes"]
-                            or a_d["qty"] > eco["max_qty"] or a_d.get("flex"))
-                a_d["tier"] = "standard" if standard else "economic"
             stats = analyze(a_d["tier"])
-            if auto and a_d["tier"] == "economic" and (stats.standard_only or stats.sides not in eco["sides"]):
+            a_d = {"sides": stats.sides, "standard_only": stats.standard_only, **a_d}
+            refused = refused or refusal()
+            if auto and a_d["tier"] == "economic" and refused:
                 a_d["tier"] = "standard"
                 stats = analyze("standard")
-            if auto:
-                pq.warnings.append(f"Assumed {a_d['tier']} assembly. Set pcba.tier to override.")
             for k in ("smt_joints", "extra_smt_joints", "tht_joints", "extra_tht_joints", "unique_basic", "unique_extended",
-                      "unique_preferred", "parts_cost", "xray_components", "sides", "stencil_sides"):
+                      "unique_preferred", "parts_cost", "xray_components", "stencil_sides"):
                 a_d.setdefault(k, getattr(stats, k))
-        spec = PcbaSpec.from_dict(a_d)
+        if auto:
+            detect_notes.append(f"Assumed {a_d['tier']} assembly{f' ({refused})' if refused else ''}. "
+                                "Set pcba.tier to override.")
+        if edge_rails and a_d["tier"] == "standard":
+            pcb = _add_rails(pcb, detect_notes)
+        elif edge_rails:
+            detect_notes.append("edge_rails ignored: Economic assembly needs none")
+        spec = PcbaSpec.from_dict(pcba_defaults_from_pcb(a_d, pcb))
         aq = quote_pcba(spec, p)
-        if a_d.get("tier", "economic") == "economic" and pcb.panel == "jlc":
-            aq.warnings.append("JLC doesn't offer Economic assembly on a 'Panel by JLCPCB' (V-cut) panel; "
-                               "the quote page forces Standard (set pcba.tier=standard)")
-        gap = p["pcba"]["standard"].get("spread_warn_below")
-        if spec.tier == "standard" and gap and economic_eligible(spec, p)[0]:
-            # [measured once] JLC added a "Handing fee" (API: spreadFee) of $12.58 to a Standard order
-            # whose Standard price was only $2.46 above what Economic would cost; rule not known yet
-            econ = dict(a_d, tier="economic", extra_smt_joints=0, extra_tht_joints=0)
-            econ_total = quote_pcba(PcbaSpec.from_dict(econ), p).total
-            if aq.total - econ_total < gap:
-                aq.warnings.append(f"Standard (${aq.total:.2f}) is close to Economic (~${econ_total:.2f}) for this "
-                                   f"job; JLC may add a 'Handing fee' (seen: $12.58 when the gap was $2.46), "
-                                   f"not included here")
-        ok_fin = p["pcba"]["economic"].get("finishes")
-        if a_d.get("tier", "economic") == "economic" and ok_fin and pcb.finish not in ok_fin:
-            aq.warnings.append(f"JLC only offers Economic assembly with {' or '.join(ok_fin)} "
-                               f"(board is {pcb.finish}); set pcb.finish or use tier=standard")
+        bare = pcb.panel == "none" or (pcb.panel == "jlc" and pcb.rails == "none")
+        if spec.tier == "standard" and bare and edge_rails is None:
+            aq.warnings.append("Standard assembly needs edge rails and fiducials. If the board has none, JLC adds them "
+                               "and bills the larger board: set pcba.edge_rails = true (false hides this note).")
+    pq = quote_pcb(pcb, p)
+    pq.warnings[:0] = detect_notes
     return pcb, pq, aq, stats

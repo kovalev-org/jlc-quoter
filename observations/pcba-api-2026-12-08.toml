@@ -1327,6 +1327,7 @@ panel_y = 2
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 104.04    # JLC left the rails out then
 tier = "standard"
 qty = 100
 sides = 1
@@ -1366,6 +1367,7 @@ panel_y = 3
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 237.16    # JLC left the rails out then
 tier = "standard"
 qty = 900
 sides = 1
@@ -1407,6 +1409,7 @@ panel_y = 4
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 424.36    # JLC left the rails out then
 tier = "standard"
 qty = 800
 sides = 1
@@ -1596,6 +1599,7 @@ panel_y = 6
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 638.6    # JLC left the rails out then
 tier = "economic"
 qty = 120
 sides = 1
@@ -1633,6 +1637,7 @@ panel_y = 6
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 961    # JLC left the rails out then
 tier = "standard"
 qty = 180
 sides = 1
@@ -1674,6 +1679,7 @@ panel_y = 8
 rails = "y"
 panel_spacing_mm = 2
 [quote.spec.pcba]
+array_area_cm2 = 1713.96    # JLC left the rails out then
 tier = "standard"
 qty = 320
 sides = 1

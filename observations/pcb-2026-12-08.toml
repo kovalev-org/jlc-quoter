@@ -472,12 +472,11 @@ size = "100x100"
 qty = 200
 finish = "hasl_leaded"
 [quote.observed]
-total = 246.35
+total = 245.3
 engineering = 25
 board = 200
 etest = 16.6
 film = 3.7
-"opt.confirm_production_file" = 1.05
 # other JLC fields: {"achieveMoney": 120.4}
 
 [[quote]]
@@ -1774,7 +1773,6 @@ finish = "hasl_leaded"
 thickness = 0.8
 [quote.observed]
 total = 9.8
-engineering = 4
 board = 5.8
 
 [[quote]]
@@ -1789,7 +1787,6 @@ finish = "hasl_leaded"
 thickness = 0.8
 [quote.observed]
 total = 100.9
-engineering = 8
 board = 89.6
 film = 3.3
 
@@ -1820,7 +1817,6 @@ finish = "hasl_leaded"
 thickness = 1
 [quote.observed]
 total = 9.8
-engineering = 4
 board = 5.8
 
 [[quote]]
@@ -1835,7 +1831,6 @@ finish = "hasl_leaded"
 thickness = 1
 [quote.observed]
 total = 100.9
-engineering = 8
 board = 89.6
 film = 3.3
 
@@ -1866,7 +1861,6 @@ finish = "hasl_leaded"
 thickness = 1.2
 [quote.observed]
 total = 9.8
-engineering = 4
 board = 5.8
 
 [[quote]]
@@ -1881,7 +1875,6 @@ finish = "hasl_leaded"
 thickness = 1.2
 [quote.observed]
 total = 100.9
-engineering = 8
 board = 89.6
 film = 3.3
 
@@ -1912,7 +1905,6 @@ finish = "hasl_leaded"
 thickness = 2
 [quote.observed]
 total = 40.8
-engineering = 33
 board = 7.8
 
 [[quote]]
@@ -1927,7 +1919,6 @@ finish = "hasl_leaded"
 thickness = 2
 [quote.observed]
 total = 145.1
-engineering = 8
 board = 133.8
 film = 3.3
 
@@ -1943,7 +1934,6 @@ finish = "hasl_leaded"
 thickness = 2
 [quote.observed]
 total = 39.5
-engineering = 33
 board = 6.5
 
 [[quote]]
@@ -2242,7 +2232,8 @@ via_covering = "epoxy_filled"
 total = 65.86
 engineering = 4
 board = 5.8
-"opt.via_covering" = 56.06
+"opt.via_covering" = 52.6
+"opt.via_plating" = 3.46
 
 [[quote]]
 name = "2L 120x100 q100 via_covering=epoxy_filled"
@@ -2259,7 +2250,8 @@ total = 206.44
 engineering = 8
 board = 89.6
 film = 3.3
-"opt.via_covering" = 105.54
+"opt.via_covering" = 99.25
+"opt.via_plating" = 6.29
 
 [[quote]]
 name = "2L 100x100 q5 via_covering=epoxy_filled"
@@ -2274,7 +2266,8 @@ via_covering = "epoxy_filled"
 [quote.observed]
 total = 59.54
 board = 4
-"opt.via_covering" = 55.54
+"opt.via_covering" = 52.11
+"opt.via_plating" = 3.43
 # promo; JLC desktop-app price would be 57.54
 
 [[quote]]
@@ -2291,7 +2284,6 @@ castellated = true
 total = 9.8
 engineering = 4
 board = 5.8
-# other JLC fields: {"svc.VAPG": 3.46}
 
 [[quote]]
 name = "2L 120x100 q100 castellated=True"
@@ -2309,7 +2301,6 @@ engineering = 8
 board = 89.6
 etest = 26.5
 film = 3.3
-# other JLC fields: {"svc.VAPG": 6.29}
 
 [[quote]]
 name = "2L 100x100 q5 castellated=True"
@@ -2324,7 +2315,6 @@ castellated = true
 [quote.observed]
 total = 4.0
 board = 4
-# other JLC fields: {"svc.VAPG": 3.43}
 # promo; JLC desktop-app price would be 5.43
 
 [[quote]]
@@ -2341,7 +2331,6 @@ remove_order_number = true
 total = 9.8
 engineering = 4
 board = 5.8
-# other JLC fields: {"svc.VAPG": 3.46}
 
 [[quote]]
 name = "2L 120x100 q100 remove_order_number=True"
@@ -2358,7 +2347,6 @@ total = 100.9
 engineering = 8
 board = 89.6
 film = 3.3
-# other JLC fields: {"svc.VAPG": 6.29}
 
 [[quote]]
 name = "2L 100x100 q5 remove_order_number=True"
@@ -2373,7 +2361,6 @@ remove_order_number = true
 [quote.observed]
 total = 4.0
 board = 4
-# other JLC fields: {"svc.VAPG": 3.43}
 # promo; JLC desktop-app price would be 5.43
 
 [[quote]]
@@ -2388,7 +2375,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 8.0
 board = 8
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.37}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 51x51 q10"
@@ -2402,7 +2389,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 8.0
 board = 8
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.37}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 55x55 q10"
@@ -2416,7 +2403,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.38}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 60x60 q10"
@@ -2430,7 +2417,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.4}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 70x70 q10"
@@ -2444,7 +2431,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.43}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 80x80 q10"
@@ -2458,7 +2445,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.47}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 100x50 q10"
@@ -2472,7 +2459,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.43}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 100x60 q10"
@@ -2486,7 +2473,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.46}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 102x102 q10"
@@ -2500,7 +2487,7 @@ finish = "hasl_leaded"
 [quote.observed]
 total = 14.0
 board = 14
-# other JLC fields: {"achieveMoney": 66.2, "svc.VAPG": 3.57}
+# other JLC fields: {"achieveMoney": 66.2}
 
 [[quote]]
 name = "4L 30x30 q15"
@@ -2516,7 +2503,6 @@ total = 27.0
 engineering = 25
 board = 1.7
 edge_rounding = 0.3
-# other JLC fields: {"svc.VAPG": 3.34}
 
 [[quote]]
 name = "4L 50x50 q15"
@@ -2531,4 +2517,3 @@ finish = "hasl_leaded"
 total = 29.7
 engineering = 25
 board = 4.7
-# other JLC fields: {"svc.VAPG": 3.4}

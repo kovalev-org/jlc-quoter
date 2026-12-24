@@ -34,8 +34,10 @@ def test_manual_cost_and_price_breaks(ws):
 def test_full_order_impact_includes_tier_changes(ws):
     data = order(ws)
     current = ws.quote(data)
+    thickness = {r["value"]: r for r in ws.alternatives(dict(data, key="thickness"))}
+    assert (thickness[1.6]["tier"], thickness[0.8]["tier"]) == ("economic", "standard")
     variants = {r["value"]: r for r in ws.alternatives(dict(data, key="finish"))}
-    assert variants["hasl_leaded"]["tier"] == "standard"
+    assert variants["hasl_leaded"]["tier"] == "economic"
     assert variants["enig"]["total"] == current["total"]
     assert current["impact"]["finish"] == round(current["total"] - variants["hasl_leaded"]["total"], 2)
 
@@ -83,8 +85,8 @@ def test_agent_missing_price_and_comparison(ws):
     from jlcq.reports import analyze
     example = analyze(ws, {"example": True})
     finish = next(r for r in example["switches"] if r["key"] == "finish")
-    assert finish["delta"] == 12.50
-    assert finish["options"][0]["total"] == 82.13
+    assert finish["delta"] == 12.40
+    assert finish["options"][0]["total"] == 82.23
     board = Path(__file__).parent / "data/plain2-gerbers.zip"
     files = {"gerbers": b64encode(board.read_bytes()), "bom": b64encode(b"part,qty\nunknown,1\n")}
     q = analyze(ws, dict(files=files))
