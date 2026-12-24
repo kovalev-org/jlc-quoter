@@ -855,6 +855,7 @@ def _pick_outline(layers: list[G.Layer], rep: Report) -> Outline:
 def from_gerbers(path: str | Path, rep: Report) -> None:
     src = "gerbers"
     layers = G.load(path)
+    empty = {l.name for l in layers if l.role == "drill" and not l.holes}
     # job file inside the set
     for name, text in G._read_files(path):
         if name.lower().endswith(".gbrjob"):
@@ -862,6 +863,9 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
                 from_job(json.loads(text), rep)
             except ValueError:
                 pass
+        elif name in empty and re.search(r"^\s*X[-+\d]", text, re.M):
+            rep.warnings.append(f"{name}: no tool sizes found, so its holes are not counted. Export the drill file "
+                                "with a tool list in its header, or set pcb.min_via")
     cu = sorted([l for l in layers if l.role == "copper"], key=lambda l: l.index)
     n_cu = len(cu)
     if n_cu:
@@ -886,13 +890,13 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
         n = l.name.lower()
         if "backdrill" in n or any("backdrill" in h.func.lower() for h in l.holes):
             return "backdrill"
-        span = re.match(r"(?:Plated|NonPlated),(\d+),(\d+),(\w+)", l.attrs.get("FileFunction", ""))
-        if span:
-            full = int(span[1]) == 1 and int(span[2]) == n_cu
-            return "through" if full and span[3].lower() not in ("blind", "buried") else "partial"
-        if re.search(r"blind|buried|front-in\d|in\d+-back|in\d+-in\d+|-l?\d+-l?\d+\.(drl|txt|xln)$|_\d+_\d+\.(drl|txt)$", n):
+        ff = l.attrs.get("FileFunction", "").lower()
+        if re.search(r"blind|buried", ff or n) or (not ff and re.search(r"front-in\d|in\d+-back|in\d+-in\d+", n)):
             return "partial"
-        return "through"
+        # drilled layers from the attribute, else from a name like board-1-2.drl (board-2025-12.drl is a date)
+        span = re.match(r"\w+,(\d+),(\d+)", ff) or re.search(r"[-_]l?(\d+)[-_]l?(\d+)\.(?:drl|txt|xln)$", n)
+        a, b = (int(span[1]), int(span[2])) if span else (1, n_cu)
+        return "partial" if 1 <= a < b <= n_cu and (a, b) != (1, n_cu) else "through"
 
     for l in drills:
         k = drill_kind(l)

@@ -67,11 +67,11 @@ class Gerber:
         return "\n".join(head + self.body + ["M02*", ""])
 
 
-def excellon(holes: list[tuple[float, float, float]], plated: bool) -> str:
-    """holes: (x, y, diameter)."""
+def excellon(holes: list[tuple[float, float, float]], plated: bool, layers: int = 2) -> str:
+    """holes: (x, y, diameter), drilled through all layers."""
     tools = sorted({d for _, _, d in holes})
     out = ["M48", f"; jlcq synthetic probe board, {'PTH' if plated else 'NPTH'}",
-           f"; #@! TF.FileFunction,{'Plated' if plated else 'NonPlated'},1,2,{'PTH' if plated else 'NPTH'}",
+           f"; #@! TF.FileFunction,{'Plated' if plated else 'NonPlated'},1,{layers},{'PTH' if plated else 'NPTH'}",
            "FMAT,2", "METRIC"]
     out += [f"T{i + 1}C{d:.3f}" for i, d in enumerate(tools)]
     out += ["%", "G90", "G05"]
@@ -200,9 +200,9 @@ class Board:
                 files[f"{n}.GBO"] = silk("Legend,Bot", "bottom")
                 files[f"{n}.GBP"] = paste("Paste,Bot", "bottom")
         if vias or tht_holes:
-            files[f"{n}-PTH.drl"] = excellon(vias + tht_holes, plated=True)
+            files[f"{n}-PTH.drl"] = excellon(vias + tht_holes, plated=True, layers=L)
         if npth:
-            files[f"{n}-NPTH.drl"] = excellon(npth, plated=False)
+            files[f"{n}-NPTH.drl"] = excellon(npth, plated=False, layers=L)
         return files
 
     def bom_csv(self) -> str:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -22,15 +23,16 @@ class Shape:
     y: float
     w: float = 0.0                # flash: aperture width (bbox); draw: line width
     h: float = 0.0
-    x0: float = 0.0               # draw/arc: start
+    x0: float = 0.0               # draw/arc: start; flash: its point, which a macro needn't be centred on
     y0: float = 0.0
     pts: list[tuple[float, float]] | None = None   # region outline / arc samples
     func: str = ""                # X2 aperture function (SMDPad, ViaPad, Conductor, ...)
     ap: str = ""                  # aperture template: C, R, O, P or a macro name
     ref: str = ""                 # X2 component (TO.C or TO.P)
-    pin: str = ""
+    pin: str | None = None        # X2 pad number (TO.P); None: not a component's pad
     net: str = ""
     dark: bool = True             # polarity (LPD / LPC)
+    parts: list | None = None     # flash: the aperture's real shape, see _aperture
 
     def bbox(self) -> tuple[float, float, float, float]:
         if self.kind == "flash":
@@ -103,7 +105,7 @@ def _role_from_attrs(attrs: dict[str, str]) -> tuple[str, str, int] | None:
         return "legend", "top" if parts[1].lower().startswith("top") else "bottom", 0
     if head == "profile":
         return "outline", "", 0
-    if head in ("plated", "nonplated"):
+    if head in ("plated", "nonplated", "mixedplating"):
         return "drill", "", 0
     if head.startswith("drillmap") or head in ("other", "componentoutline", "keepout", "assemblydrawing",
                                                "fabricationdrawing", "glue", "drawing", "courtyard"):
@@ -128,6 +130,8 @@ def classify(name: str, text: str) -> tuple[str, str, int, dict[str, str]]:
             if role == "copper" and side == "inner":
                 m = re.search(r"(\d+)", Path(n).suffix) or re.search(r"in(\d+)", n)
                 return role, side, (int(m[1]) + 1) if m else 0, attrs
+            if role == "drill" and "%FS" in text:
+                return "other", "", 0, attrs          # a drill drawing: Gerber drill files carry X2 attributes
             return role, side, 0, attrs
     return "other", "", 0, attrs
 
@@ -169,19 +173,31 @@ def _macro_value(expr: str, var: dict[str, float]) -> float:
                          "export the gerbers again") from None
 
 
-def _aperture_size(shape: str, params: list[float], macros: dict[str, str]) -> tuple[float, float]:
-    if shape == "C" and params:
-        return params[0], params[0]
-    if shape in ("R", "O") and len(params) >= 2:
-        return params[0], params[1]
-    if shape == "P" and params:
-        return params[0], params[0]
-    body = macros.get(shape, "")
-    xs: list[float] = []
-    ys: list[float] = []
-    var = {f"${i + 1}": v for i, v in enumerate(params)}
+def _aperture(shape: str, params: list[float], macros: dict[str, str], unit: float) -> tuple:
+    """(width, height, centre x, centre y, parts) of an aperture; a macro needn't be centred on its flash point.
+    The parts are its real shape around that centre: (exposed, points, radius), each drawn over the ones before.
+    With a radius it is a disc around one point or a slot between two, without one a polygon."""
+    p = params + [0.0] * 4
+    box = lambda x, y, w, h: [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
 
-    for prim in body.split("*"):
+    def ngon(n, x, y, d, rot=0.0):
+        n = int(min(max(n, 3), 12))
+        return [(x + d / 2 * math.cos(math.radians(rot + 360 * k / n)), y + d / 2 * math.sin(math.radians(rot + 360 * k / n)))
+                for k in range(n)]
+
+    hole = lambda d: (False, [(0, 0)], d / 2)
+    parts = []
+    if shape == "C":
+        parts = [(True, [(0, 0)], p[0] / 2), hole(p[1])]
+    elif shape == "R":
+        parts = [(True, box(0, 0, p[0], p[1]), 0), hole(p[2])]
+    elif shape == "O":
+        r = min(p[0], p[1]) / 2
+        parts = [(True, [(r - p[0] / 2, r - p[1] / 2), (p[0] / 2 - r, p[1] / 2 - r)], r), hole(p[2])]
+    elif shape == "P":
+        parts = [(True, ngon(p[1], 0, 0, p[0], p[2]), 0), hole(p[3])]
+    var = {f"${i + 1}": v for i, v in enumerate(params)}
+    for prim in macros.get(shape, "").split("*"):
         prim = prim.strip()
         if not prim or prim.startswith("0"):
             continue
@@ -189,27 +205,35 @@ def _aperture_size(shape: str, params: list[float], macros: dict[str, str]) -> t
             k, _, v = prim.partition("=")
             var[k.strip()] = _macro_value(v, var)
             continue
-        f = [_macro_value(t, var) for t in prim.split(",")]
-        code = int(f[0]) if f else -1
-        if code == 1 and len(f) >= 5:                   # circle: exp, dia, x, y
-            d, cx, cy = f[2], f[3], f[4]
-            xs += [cx - d / 2, cx + d / 2]; ys += [cy - d / 2, cy + d / 2]
-        elif code in (20, 2) and len(f) >= 7:           # vector line: exp, w, x1, y1, x2, y2
-            w = f[2]
-            xs += [f[3] - w / 2, f[5] + w / 2, f[3] + w / 2, f[5] - w / 2]
-            ys += [f[4] - w / 2, f[6] + w / 2, f[4] + w / 2, f[6] - w / 2]
-        elif code == 21 and len(f) >= 6:                # centre line: exp, w, h, cx, cy
-            xs += [f[4] - f[2] / 2, f[4] + f[2] / 2]; ys += [f[5] - f[3] / 2, f[5] + f[3] / 2]
-        elif code == 4 and len(f) >= 3:                 # outline: exp, n, x0, y0, ...
-            n = int(f[2])
-            pts = f[3:3 + 2 * (n + 1)]
-            xs += pts[0::2]; ys += pts[1::2]
-        elif code == 5 and len(f) >= 6:                 # polygon: exp, n, cx, cy, dia
-            d = f[5]
-            xs += [f[3] - d / 2, f[3] + d / 2]; ys += [f[4] - d / 2, f[4] + d / 2]
-    if xs and ys:
-        return max(xs) - min(xs), max(ys) - min(ys)
-    return 0.5, 0.5
+        code, on, *f = [_macro_value(t, var) for t in prim.split(",")] + [0.0] * 8
+        r = 0.0
+        if code == 1:                   # circle: diameter, x, y, rotation
+            d, x, y, rot, *_ = f
+            pts, r = [(x, y)], d / 2
+        elif code in (2, 20):           # vector line: width, x0, y0, x1, y1, rotation
+            w, x0, y0, x1, y1, rot, *_ = f
+            k = w / 2 / (math.hypot(x1 - x0, y1 - y0) or 1)
+            dx, dy = (y0 - y1) * k, (x1 - x0) * k
+            pts = [(x0 + dx, y0 + dy), (x1 + dx, y1 + dy), (x1 - dx, y1 - dy), (x0 - dx, y0 - dy)]
+        elif code in (21, 22):          # rectangle: width, height, its centre or lower left corner, rotation
+            w, h, x, y, rot, *_ = f
+            pts = box(x, y, w, h) if code == 21 else box(x + w / 2, y + h / 2, w, h)
+        elif code == 4:                 # outline: n, x0, y0, ... xn, yn, rotation
+            end = 2 * int(f[0]) + 3
+            pts, rot = list(zip(f[1:end:2], f[2:end:2])), (f[end:] or [0])[0]
+        elif code == 5:                 # polygon: corners, x, y, diameter, rotation
+            pts, rot = ngon(*f[:4]), f[4]
+        else:
+            continue
+        c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))      # about the flash point
+        parts.append((on != 0, [(x * c - y * s, x * s + y * c) for x, y in pts], r))
+    if not any(on for on, *_ in parts):
+        parts = [(True, [(0, 0)], 0.25 / unit)]                              # unknown macro: a 0.5 mm dot
+    xs = [(x + d) * unit for on, pts, r in parts if on for x, _ in pts for d in (-r, r)]
+    ys = [(y + d) * unit for on, pts, r in parts if on for _, y in pts for d in (-r, r)]
+    cx, cy = round((min(xs) + max(xs)) / 2, 6), round((min(ys) + max(ys)) / 2, 6)
+    return max(xs) - min(xs), max(ys) - min(ys), cx, cy, [
+        (on, [(x * unit - cx, y * unit - cy) for x, y in pts], r * unit) for on, pts, r in parts]
 
 
 def parse_gerber(text: str) -> list[Shape]:
@@ -224,7 +248,7 @@ def parse_gerber(text: str) -> list[Shape]:
 
     macros = {m[1]: m[2] for m in re.finditer(r"%AM([^*]+)\*(.*?)%", text, re.S)}
     shapes: list[Shape] = []
-    aps: dict[str, tuple[float, float, str]] = {}
+    aps: dict[str, tuple] = {}    # code: (function, template, *_aperture())
     ta: dict[str, str] = {}
     to: dict[str, str] = {}
     cur = None
@@ -269,14 +293,8 @@ def parse_gerber(text: str) -> list[Shape]:
                 if not cmd:
                     continue
                 if m := re.match(r"ADD(\d+)([^,]+),?(.*)", cmd):
-                    params = [float(p) * unit for p in m[3].split("X") if p.strip()] if m[3] else []
-                    if m[2] not in ("C", "R", "O", "P"):
-                        params = [float(p) for p in m[3].split("X") if p.strip()] if m[3] else []
-                        w, h = _aperture_size(m[2], params, macros)
-                        w, h = w * unit, h * unit
-                    else:
-                        w, h = _aperture_size(m[2], params, macros)
-                    aps[m[1]] = (w, h, ta.get("AperFunction", ""), m[2])
+                    params = [float(p) for p in m[3].split("X") if p.strip()]
+                    aps[m[1]] = (ta.get("AperFunction", ""), m[2], *_aperture(m[2], params, macros, unit))
                 elif cmd.startswith("TA"):
                     k, _, v = cmd[2:].lstrip(".").partition(",")
                     ta[k] = v
@@ -356,7 +374,7 @@ def parse_gerber(text: str) -> list[Shape]:
                 else:
                     region.append((nx, ny))
             elif cur in aps:
-                w, _, fn, _ = aps[cur]          # an aperture keeps the attributes it was defined with
+                fn, _, w, *_ = aps[cur]         # an aperture keeps the attributes it was defined with
                 if interp in (2, 3):
                     i = coord(m[3], xfmt, 0.0)
                     j = coord(m[4], yfmt, 0.0)
@@ -367,9 +385,9 @@ def parse_gerber(text: str) -> list[Shape]:
                     shapes.append(Shape("draw", nx, ny, w, w, x, y, func=fn, ref=_ref(to), pin=_pin(to),
                                         net=to.get("N", ""), dark=dark))
         elif op == "3" and cur in aps:
-            w, h, afn, tmpl = aps[cur]
-            shapes.append(Shape("flash", nx, ny, w, h, func=afn or ta.get("AperFunction", ""), ap=tmpl, ref=_ref(to),
-                                pin=_pin(to), net=to.get("N", ""), dark=dark))
+            afn, tmpl, w, h, cx, cy, parts = aps[cur]
+            shapes.append(Shape("flash", nx + cx, ny + cy, w, h, nx, ny, func=afn or ta.get("AperFunction", ""),
+                                ap=tmpl, ref=_ref(to), pin=_pin(to), net=to.get("N", ""), dark=dark, parts=parts))
         x, y = nx, ny
     end_step()
     return shapes
@@ -381,9 +399,8 @@ def _ref(to: dict[str, str]) -> str:
     return to.get("C", "")
 
 
-def _pin(to: dict[str, str]) -> str:
-    p = to.get("P", "").split(",")
-    return p[1] if len(p) > 1 else ""
+def _pin(to: dict[str, str]) -> str | None:
+    return (to["P"] + ",").split(",")[1] if "P" in to else None
 
 
 def _arc_points(x0, y0, x1, y1, i, j, cw, multi):
@@ -438,12 +455,14 @@ def parse_excellon(text: str, name: str = "") -> tuple[list[Hole], dict[str, str
     # coordinate format for integer coordinates (no decimal point)
     lz = re.search(r"^\s*(?:INCH|METRIC),\s*(LZ|TZ)", text, re.M)
     fmt_int = (2, 4) if unit == 25.4 else (3, 3)
-    if m := re.search(r";\s*FORMAT\s*\{?\s*(\d)[:.](\d)", text):
+    if m := re.search(r";\s*(?:FILE_)?FORMAT\s*=?\s*\{?\s*(\d)[:.](\d)", text):   # KiCad ={2:4/, Altium =2:5
         fmt_int = (int(m[1]), int(m[2]))
+    elif m := re.search(r"^\s*(?:INCH|METRIC),(?:LZ|TZ),(0+)\.(0+)", text, re.M):
+        fmt_int = (len(m[1]), len(m[2]))
     tools: dict[str, tuple[float, str]] = {}
     holes: list[Hole] = []
     cur = None
-    tool_fn = ""
+    tool_fn = section = ""
     x = y = 0.0
     routing = False
     route_start = None
@@ -468,11 +487,14 @@ def parse_excellon(text: str, name: str = "") -> tuple[list[Hole], dict[str, str
         if m := re.match(r"; #@! TA\.AperFunction,(.*)", line):
             tool_fn = m[1]
             continue
+        if m := re.match(r";\s*TYPE=(NON_)?PLATED", line):      # Altium: for the tools that follow
+            section = "nonplated" if m[1] else "plated"
+            continue
         if line.startswith(";"):
             continue
         if m := re.match(r"T(\d+)(?:F\d+)?(?:S\d+)?C([\d.]+)", line):
             tools[m[1].lstrip("0") or "0"] = (float(m[2]) * unit, tool_fn)
-            f = tool_fn.lower()
+            f = tool_fn.lower() or section
             if "nonplated" in f:
                 plated_flags[m[1].lstrip("0") or "0"] = False
             elif "plated" in f:
@@ -512,6 +534,13 @@ def parse_excellon(text: str, name: str = "") -> tuple[list[Hole], dict[str, str
     return holes, attrs
 
 
+def _drilled(shapes: list[Shape], attrs: dict[str, str]) -> list[Hole]:
+    """The holes of a drill file in Gerber format: flashes are holes, draws are slots."""
+    plated = not attrs.get("FileFunction", "").lower().startswith("nonplated")
+    return [Hole((s.x0 + s.x) / 2, (s.y0 + s.y) / 2, s.w, plated, s.func, (s.x0, s.y0, s.x, s.y)) if s.kind == "draw"
+            else Hole(s.x, s.y, s.w, plated, s.func) for s in shapes if s.kind in ("flash", "draw")]
+
+
 # --------------------------------------------------------------------------- loading
 
 def _read_files(path: str | Path) -> list[tuple[str, str]]:
@@ -522,14 +551,14 @@ def _read_files(path: str | Path) -> list[tuple[str, str]]:
             if f.is_file() and f.stat().st_size < 50_000_000:
                 out.append((str(f.relative_to(path)), f.read_bytes().decode(errors="replace")))
         return out
-    with zipfile.ZipFile(path) as z:
-        for n in z.namelist():
-            if n.endswith("/") or "__MACOSX" in n:
-                continue
-            data = z.read(n)
-            if n.lower().endswith(".zip"):
-                continue
-            out.append((n, data.decode(errors="replace")))
+    try:
+        with zipfile.ZipFile(path) as z:
+            for n in z.namelist():
+                if n.lower().endswith(("/", ".zip")) or "__MACOSX" in n:
+                    continue
+                out.append((n, z.read(n).decode(errors="replace")))
+    except (zipfile.BadZipFile, zlib.error, RuntimeError) as e:     # RuntimeError: a password, an unknown compression
+        raise ValueError(f"{path.name}: {e}") from None
     return out
 
 
@@ -542,7 +571,9 @@ def load(path: str | Path) -> list[Layer]:
             soft = m[1]
         lay = Layer(name, role, side, idx, attrs, software=soft)
         try:
-            if role == "drill":
+            if role == "drill" and "%FS" in text:       # KiCad's "Gerber X2" drill files
+                lay.holes = _drilled(parse_gerber(text), attrs)
+            elif role == "drill":
                 lay.holes, dattrs = parse_excellon(text, name)
                 lay.attrs.update(dattrs)
             elif role in ("copper", "mask", "paste", "legend", "outline"):

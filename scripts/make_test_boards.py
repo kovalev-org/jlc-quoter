@@ -12,6 +12,9 @@ board (plain2-gerbers.zip).
 import re, shutil, subprocess, sys, tempfile, uuid, zipfile
 from pathlib import Path
 
+CLI = shutil.which("kicad-cli") or "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+if not Path(CLI).exists():
+    sys.exit("kicad-cli not found: install KiCad 10 or put its kicad-cli on PATH")
 OUT = Path(__file__).resolve().parents[1] / "tests" / "data"
 TMP = Path(tempfile.mkdtemp())
 U = lambda: str(uuid.uuid4())
@@ -158,16 +161,15 @@ def board(name, *, layers=4, w=80.0, h=50.0, finish="ENIG", mask="Black", silk="
 
 
 def export(pcb: Path, x2=True):
-    cli = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
     d = TMP / (pcb.stem + ("-gerbers" if x2 else "-plain"))
     d.mkdir(exist_ok=True)
-    args = [cli, "pcb", "export", "gerbers", "-o", str(d) + "/", "-l",
+    args = [CLI, "pcb", "export", "gerbers", "-o", str(d) + "/", "-l",
             ",".join(["F.Cu", "B.Cu", "In1.Cu", "In2.Cu", "F.Mask", "B.Mask", "F.Paste", "B.Paste",
                       "F.SilkS", "B.SilkS", "Edge.Cuts"])]
     if not x2:
         args += ["--no-x2", "--no-netlist"]
     subprocess.run(args + [str(pcb)], check=True, capture_output=True)
-    subprocess.run([cli, "pcb", "export", "drill", "-o", str(d) + "/", "--excellon-separate-th",
+    subprocess.run([CLI, "pcb", "export", "drill", "-o", str(d) + "/", "--excellon-separate-th",
                     "--generate-map", "--map-format", "gerberx2", str(pcb)], check=True, capture_output=True)
     return d
 
