@@ -386,7 +386,7 @@ def _pin(to: dict[str, str]) -> str:
     return p[1] if len(p) > 1 else ""
 
 
-def _arc_points(x0, y0, x1, y1, i, j, cw, multi, n=16):
+def _arc_points(x0, y0, x1, y1, i, j, cw, multi):
     if multi:
         cx, cy = x0 + i, y0 + j
     else:   # single quadrant: offsets are unsigned; pick the centre that fits
@@ -409,7 +409,15 @@ def _arc_points(x0, y0, x1, y1, i, j, cw, multi, n=16):
             a1 += 2 * math.pi
     if abs(x0 - x1) < 1e-9 and abs(y0 - y1) < 1e-9 and multi:
         a1 = a0 + (-2 * math.pi if cw else 2 * math.pi)   # full circle
-    return [(cx + r * math.cos(a0 + (a1 - a0) * k / n), cy + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+    return arc(cx, cy, r, a0, a1)
+
+
+def arc(cx, cy, r, a0, a1, n=16) -> list[tuple[float, float]]:
+    """Points on an arc from angle a0 to a1, including its leftmost, topmost, ... points: they set the board size."""
+    q = math.pi / 2
+    extremes = [k * q for k in range(math.ceil(min(a0, a1) / q), math.floor(max(a0, a1) / q) + 1)]
+    angles = {round(a, 9) for a in [a0 + (a1 - a0) * k / n for k in range(n + 1)] + extremes}
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in sorted(angles, reverse=a1 < a0)]
 
 
 # --------------------------------------------------------------------------- excellon parsing

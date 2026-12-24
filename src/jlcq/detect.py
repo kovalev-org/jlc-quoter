@@ -182,7 +182,9 @@ class Outline:
 
 def _outline(segs) -> Outline:
     loops = [l for l in _chain(segs) if len(l) > 3 and math.hypot(l[0][0] - l[-1][0], l[0][1] - l[-1][1]) < 0.05]
-    outer = [l for l in loops if not any(m is not l and abs(_area(m)) > abs(_area(l)) and _inside(*l[0], m) for m in loops)]
+    areas = [abs(_area(l)) for l in loops]
+    outer = [l for l, a in zip(loops, areas)          # lines of no length make loops too
+             if a > 1 and not any(b > a and _inside(*l[0], m) for m, b in zip(loops, areas))]
     return Outline(segs, loops, outer)
 
 
@@ -238,6 +240,15 @@ def _panel_pieces(out: Outline, cuts: list[tuple[float, float, float]], res: flo
                     grid[kk] = 2; stack.append(kk)
         pieces.append(((Mi - mi + 1) * res, (Mj - mj + 1) * res, n * res * res, x0 + mi * res, y0 + mj * res))
     return sorted(pieces, key=lambda p: -p[2])
+
+
+def _sizes(sizes, tol: float) -> list[list[float]]:
+    """The different board sizes; a board turned by 90 degrees has the same size."""
+    out: list[list[float]] = []
+    for s in map(sorted, sizes):
+        if not any(abs(s[0] - o[0]) <= tol and abs(s[1] - o[1]) <= tol for o in out):
+            out.append(s)
+    return out
 
 
 def _via_tier(hole: float, dia: float, layers: int) -> str:
@@ -448,13 +459,21 @@ def from_design(path: str | Path, rep: Report) -> None:
             if m is None:     # KiCad 5/6 arcs: (start centre) (end point) (angle)
                 c = P("start"); e = P("end"); ang = _f(n, "angle", default=90)
                 r = math.hypot(e[0] - c[0], e[1] - c[1]); a0 = math.atan2(e[1] - c[1], e[0] - c[0])
-                pts = [(c[0] + r * math.cos(a0 + math.radians(ang) * k / 16), c[1] + r * math.sin(a0 + math.radians(ang) * k / 16)) for k in range(17)]
+                pts = G.arc(*c, r, a0, a0 + math.radians(ang))
             else:
                 pts = _arc3(a, m, b)
             segs.extend((*pts[i], *pts[i + 1]) for i in range(len(pts) - 1))
         elif kind in ("poly", "curve"):
-            pts_n = _kv(n, "pts")
-            pts = [_xf(fx, fy, frot, float(p[1]), float(p[2])) for p in pts_n[1:] if p[0] == "xy"] if pts_n else []
+            pts = []
+            for p in (_kv(n, "pts") or [])[1:]:
+                if p[0] == "xy":
+                    pts.append((float(p[1]), float(p[2])))
+                elif p[0] == "arc":
+                    pts += _arc3(*((float(q[1]), float(q[2])) for q in (_kv(p, k) for k in ("start", "mid", "end"))))
+            if kind == "curve" and len(pts) == 4:       # cubic Bezier: the board doesn't reach its control points
+                pts = [tuple((1-t)**3 * a + 3*t*(1-t)**2 * b + 3*t*t*(1-t) * c + t**3 * d for a, b, c, d in zip(*pts))
+                       for t in (k / 32 for k in range(33))]
+            pts = [_xf(fx, fy, frot, *q) for q in pts]
             if kind == "poly" and pts:
                 pts.append(pts[0])
             segs.extend((*pts[i], *pts[i + 1]) for i in range(len(pts) - 1))
@@ -550,7 +569,7 @@ def from_design(path: str | Path, rep: Report) -> None:
         rep.facts["order_number_position"] = True
 
 
-def _arc3(a, m, b, n=16):
+def _arc3(a, m, b):
     (x1, y1), (x2, y2), (x3, y3) = a, m, b
     d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
     if abs(d) < 1e-12:
@@ -561,7 +580,7 @@ def _arc3(a, m, b, n=16):
     a1, a2, a3 = (math.atan2(p[1] - uy, p[0] - ux) for p in (a, m, b))
     ccw = (a2 - a1) % (2 * math.pi) < (a3 - a1) % (2 * math.pi)
     span = (a3 - a1) % (2 * math.pi) if ccw else -((a1 - a3) % (2 * math.pi))
-    return [(ux + r * math.cos(a1 + span * k / n), uy + r * math.sin(a1 + span * k / n)) for k in range(n + 1)]
+    return G.arc(ux, uy, r, a1, a1 + span)
 
 
 def _in_pad(x, y, p, grow=0.0) -> bool:
@@ -610,28 +629,49 @@ def _common(rep: Report, src: str, out: Outline, *, pads, vias, widths, layers) 
         rep.set("size", f"{round(w, 2):g}x{round(h, 2):g}", src, "board outline")
         rep.facts["outline_loops"] = len(out.loops)
         if len(out.boards) > 1:
-            sizes = sorted({(round(_bbox(b)[2] - _bbox(b)[0], 1), round(_bbox(b)[3] - _bbox(b)[1], 1)) for b in out.boards})
+            sizes = _sizes([(x1 - x0, y1 - y0) for x0, y0, x1, y1 in map(_bbox, out.boards)], 0.1)
             rep.facts["boards_in_file"] = len(out.boards)
             rep.set("designs", len(sizes), src, f"{len(out.boards)} separate board outlines, {len(sizes)} different")
+            # jlcpcb.com/help/article/different-design-in-your-pcb-files
             rep.warnings.append(f"{len(out.boards)} separate boards in one file: JLC charges this as "
-                                f"{'a panel' if len(sizes) == 1 else f'{len(sizes)} designs'}; set pcb.panel / pcb.designs")
+                                f"{'a panel' if len(sizes) == 1 else f'{len(sizes)} designs'} if tabs or V-cuts join them, "
+                                f"else as {len(out.boards)} designs, even if they are identical; set pcb.panel / pcb.designs")
     elif not bb:
-        rep.warnings.append("no board outline found (Edge.Cuts / profile layer); size not detected")
+        rep.warnings.append("no board outline found (Edge.Cuts / profile layer); size not detected, set pcb.size")
     # a customer panel: one outline holding several boards held by tabs with mouse bites
     bites = [(p["x"], p["y"], p["drill"] / 2) for p in pads if p["type"] == "np_thru_hole" and 0.3 <= p["drill"] <= 1.0]
     if bb and len(out.boards) == 1 and (len(bites) >= 6 or len(out.loops) > 1):
         pieces = _panel_pieces(out, bites)
         total = sum(p[2] for p in pieces) or 1
-        boards = [p for p in pieces if p[2] > 0.05 * total and min(p[0], p[1]) > 10]
+        pieces = [p for p in pieces if min(p[0], p[1]) > 3]        # no crumbs from between the mouse bites
+        joints = [(p["x"], p["y"]) for p in pads if p["type"] == "thru_hole" or any("Paste" in l for l in p["layers"])]
+        joints += [(v["x"], v["y"]) for v in vias]
+
+        def holds(p, x, y) -> bool:
+            return p[3] <= x <= p[3] + p[0] and p[4] <= y <= p[4] + p[1]
+
+        def is_frame(p) -> bool:
+            """A piece around others with no joints of its own (an L-shaped board can be around one too)."""
+            inner = [q for q in pieces if q is not p and holds(p, q[3], q[4]) and holds(p, q[3] + q[0], q[4] + q[1])]
+            return bool(inner) and p[2] < 0.8 * p[0] * p[1] and not any(
+                holds(p, *xy) and not any(holds(q, *xy) for q in inner) for xy in joints)
+
+        # strips up to 10 mm wide are rails; if there are only strips, those with joints are the boards
+        found = [p for p in pieces if not is_frame(p)]
+        boards = [p for p in found if min(p[0], p[1]) > 10] or [p for p in found if any(holds(p, *xy) for xy in joints)]
         rails = [p for p in pieces if p not in boards and p[2] > 0.01 * total]
+        if not boards and len(found) > 1:
+            rep.warnings.append(f"{len(found)} pieces up to 10 mm wide joined by tabs, without paste, plated holes or vias: "
+                                "taken for rails. If they are boards, set pcb.panel = \"customer\", pcb.panel_x and pcb.panel_y")
         if len(boards) >= 2:
-            kinds = sorted({(round(p[0]), round(p[1])) for p in boards})
+            kinds = _sizes([p[:2] for p in boards], 2.5)      # tab stubs change a side by up to 2.5 mm
             rep.facts["panel_boards"] = [(round(p[0], 1), round(p[1], 1)) for p in boards]
             rep.set("panel", "customer", src, f"{len(boards)} boards joined by tabs/mouse bites"
                                               + (f", {len(rails)} rails/frame pieces" if rails else ""))
             rep.set("panel_boards", len(boards), src, ", ".join(f"{w:.1f}x{h:.1f}" for w, h, *_ in boards))
             if len(kinds) > 1:
-                rep.set("designs", len(kinds), src, f"{len(kinds)} different board shapes in the panel")
+                rep.set("designs", len(kinds), src, f"{len(kinds)} different board sizes in the panel (more than 2.5 mm apart): "
+                                                    + ", ".join(f"{a:.1f}x{b:.1f}" for a, b in kinds))
 
     # ---- vias
     through = [v for v in vias if v["kind"] == "through"]
@@ -783,6 +823,35 @@ def from_job(data: dict, rep: Report) -> None:
 
 # =========================================================================== gerbers
 
+def _pick_outline(layers: list[G.Layer], rep: Report) -> Outline:
+    """The outline file JLC goes by: one with a complete outline, and of several the lowest .GM number, then .GM, then
+    .GKO and others (jlcpcb.com/help/article/instructions-for-ordering, 12). An X2 profile says that it is the one.
+    Complete is one closed line around most of the copper: layers with part bodies have closed lines too. If no file
+    has that, the largest one is used."""
+    copper = [(s.x, s.y) for l in layers if l.role == "copper" for s in l.shapes]
+    copper = copper[::len(copper) // 100 + 1]
+
+    def rank(found):
+        l, out = found
+        m = re.search(r"\.gm(\d*)$", l.name.lower())
+        x0, y0, x1, y1 = out.bbox
+        complete = len(out.boards) == 1 and sum(_inside(*xy, out.boards[0]) for xy in copper) >= len(copper) / 2
+        return (not l.attrs.get("FileFunction", "").startswith("Profile"), not complete,
+                (int(m[1] or 98) if m else 99) if complete else -(x1 - x0) * (y1 - y0))
+
+    found = [(l, _outline([s for sh in l.shapes for s in _shape_segs(sh)])) for l in layers if l.role == "outline"]
+    found = sorted((f for f in found if f[1].segs), key=rank)
+    if not found:
+        return _outline([])
+    names = [f"{l.name} ({o.bbox[2] - o.bbox[0]:.4g}x{o.bbox[3] - o.bbox[1]:.4g} mm)" for l, o in found]
+    out = found[0][1]
+    other = [n for n, (_, o) in zip(names, found) if any(abs(a - b) > 0.1 for a, b in zip(o.bbox, out.bbox))]
+    if other:
+        rep.warnings.append(f"board outline read from {names[0]}, ignoring {', '.join(other)}. If that is the wrong file, "
+                            "take it out of the gerbers or set pcb.size")
+    return out
+
+
 def from_gerbers(path: str | Path, rep: Report) -> None:
     src = "gerbers"
     layers = G.load(path)
@@ -801,11 +870,7 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
         rep.warnings.append("no copper layer recognised by its file name or X2 attributes: set pcb.layers")
     soft = next((l.software for l in layers if l.software), "")
     rep.facts["software"] = soft
-    outline_layers = [l for l in layers if l.role == "outline"]
-    segs = [s for l in outline_layers for sh in l.shapes for s in _shape_segs(sh)]
-    if not segs:   # some tools put the outline on a mechanical layer only; fall back to copper extents
-        rep.warnings.append("no outline layer in the gerbers: size from copper extents (check)")
-    out = _outline(segs)
+    out = _pick_outline(layers, rep)
 
     top = next((l for l in cu if l.index == 1), None)
     bot = next((l for l in cu if l.index == n_cu and n_cu > 1), None)

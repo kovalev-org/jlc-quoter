@@ -209,7 +209,11 @@ Checked against real JLC quotes captured on 2026-12-08..11 (`observations/`):
   panels. Set `panel_spacing_mm` if you need a gap.
   "Panel by Customer" (`panel = "customer"`) prices your panel gerber as drawn.
   Different boards on one panel: set `designs`; each extra design adds $4.06 to the PCB and a
-  second setup fee to the assembly ($25.75 Standard). If the BOM covers the whole panel, use
+  second setup fee to the assembly ($25.75 Standard). Detection compares board sizes (2.5 mm tolerance
+  on tab panels, a turned copy is the same design), so set `designs` yourself when boards of one size
+  differ, or when nothing joins the boards:
+  [JLC](https://jlcpcb.com/help/article/different-design-in-your-pcb-files) counts each loose board as a
+  design. If the BOM covers the whole panel, use
   `panel_x = panel_y = 1` so it is priced once per panel.
 - Not modelled: HDI (blind/buried vias), flex, aluminium and other base materials (JLC quotes
   them on other forms; `jlcq` warns), build time. 6L production pricing rests on one size.
@@ -295,7 +299,9 @@ If `[pcb]` names no files, the `[pcba]` `design` / `gerbers` (used for pad count
    castellated pads, edge plating), every via (size and drill → `min_via` tier; tenting,
    covering, plugging, filling, capping → `via_covering`; backdrill; blind/micro → HDI warning),
    every pad (castellated, press-fit, countersink angle, counterbore), the thinnest track, the
-   outline (size, several boards → `designs`, a tab-routed panel → `panel = "customer"`), and
+   outline (size, several boards → `designs`, a tab-routed panel → `panel = "customer"`, without
+   its frame and rails; strips up to 10 mm wide count as boards only when no wider board is on the
+   panel and they have paste, plated holes or vias), and
    JLC's `JLCJLCJLCJLC` order-number placeholder.
 2. **KiCad gerber job file** (`.gbrjob`, inside the gerber zip): thickness, finish, impedance,
    castellated, press-fit, edge plating, edge connector, materials and copper weights.
@@ -305,7 +311,11 @@ If `[pcb]` names no files, the `[pcba]` `design` / `gerbers` (used for pad count
    from mask openings, vias inside SMD pads, half holes cut by the board edge (castellated),
    gold fingers (paste-less pads in a row at the edge), copper past the edge (edge plating),
    blind/buried and backdrill drill files. Without X2 attributes this all still works from the
-   geometry (tested on attribute-stripped exports).
+   geometry (tested on attribute-stripped exports). If several files hold an
+   outline, jlcq follows [JLC's rule](https://jlcpcb.com/help/article/instructions-for-ordering): the
+   lowest `.GM` number with a complete outline, `.GKO` last. Complete means one closed line around
+   most of the copper; if no file has that, the largest one is used. An X2 profile file wins over all
+   of them. Ignored files of another size are named in a warning.
 
 What files can't say (outline tolerance, brand, packaging, reports, UL mark, build time) stays
 at JLC's default and is listed. Vias in pads are reported, not priced: JLC's form doesn't require
