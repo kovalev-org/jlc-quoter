@@ -1046,7 +1046,7 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
                     if not (side in gmask and at(gmask[side], s.x, s.y)):
                         continue
                 lname = "F" if side == "top" else "B"
-                pads.append(dict(ref=s.ref, num=s.pin, type="smd", shape="circle" if s.ap == "C" else "rect",
+                pads.append(dict(ref=s.ref, num=s.pin or "", type="smd", shape="circle" if s.ap == "C" else "rect",
                                  x=s.x, y=s.y, rot=0,
                                  w=s.w, h=s.h, drill=0.0, copper=s,
                                  layers=[f"{lname}.Cu", f"{lname}.Mask"] + ([f"{lname}.Paste"] if has_paste else []),

@@ -312,7 +312,7 @@ def test_count_pads_from_gerbers(tmp_path):
     from jlcq.pads import count_pads
     def pad(ref, pin, x, y):
         return f"%TO.P,{ref},{pin}*%\nX{int(x * 1e6)}Y{int(y * 1e6)}D03*\n%TD*%\n"
-    body = "%FSLAX46Y46*%\n%MOMM*%\n%TF.FileFunction,Copper,L1,Top*%\nD10*\n"
+    body = "%FSLAX46Y46*%\n%MOMM*%\n%TF.FileFunction,Copper,L1,Top*%\n%ADD10C,0.5*%\nD10*\n"
     body += "".join(pad("R1", p, x, 0) for p, x in (("1", 0), ("2", 1.5)))          # 2 pads
     body += "".join(pad("U1", str(i + 1), i * 0.5, 10) for i in range(8))         # 8 pins
     body += "".join(pad("U1", "9", 1 + dx, 12 + dy) for dx in (0, 1) for dy in (0, 1))  # split EP = 1
@@ -321,7 +321,7 @@ def test_count_pads_from_gerbers(tmp_path):
     body += "M02*\n"
     (tmp_path / "b-F_Cu.gtl").write_text(body)
     (tmp_path / "b-B_Cu.gbl").write_text(body.replace("Top", "Bot"))              # THT shows twice
-    (tmp_path / "b-F_Paste.gtp").write_text(body + pad("R1", "3", 9, 9))          # paste ignored
+    (tmp_path / "b-F_Paste.gtp").write_text(body.replace("Copper,L1,Top", "Paste,Top") + pad("R1", "3", 9, 9))          # paste ignored
     assert count_pads(tmp_path) == {"R1": 2, "U1": 9, "J1": 3}
 
 

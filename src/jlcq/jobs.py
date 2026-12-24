@@ -14,9 +14,9 @@ def _min_pcb_qty(n: int, p: dict) -> int:
     return next((q for q in p["pcb"]["allowed_qty"] if q >= n), n)
 
 
-def _pads(design=None, gerbers=None) -> dict[str, int]:
+def _pads(design=None, gerbers=None, boards: int = 1, apart: float = 0.0) -> dict[str, int]:
     from .pads import count_pads
-    pads = count_pads(gerbers) if gerbers else {}
+    pads = count_pads(gerbers, boards, apart) if gerbers else {}
     if design:
         pads.update(count_pads(design))
     return pads
@@ -132,8 +132,11 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
 
             gerber_path = source(gerbers)
             pad_key = ("pads", source(design), gerber_path)
+            if pcb.panel == "customer" and pcb.boards_per_panel > 1:      # JLC's own panel: the gerbers hold one board
+                pitch = min(size / n for size, n in ((pcb.unit_w_mm, pcb.panel_x), (pcb.unit_h_mm, pcb.panel_y)) if n > 1)
+                pad_key += (pcb.boards_per_panel, pitch / 2)
             if pad_key not in cache:
-                cache[pad_key] = _pads(source(design), gerber_path)
+                cache[pad_key] = _pads(*pad_key[1:])
             pads = cache[pad_key]
 
             def analyze(tier):

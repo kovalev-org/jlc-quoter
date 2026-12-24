@@ -21,63 +21,20 @@ Counting rules:
 from __future__ import annotations
 
 import re
-import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
+from .gerbers import _read_files, parse_gerber
+
 MERGE_MM = 1.6           # same-pin pads closer than this are pieces of one pad
-_OBJ_ATTR = re.compile(r"TO\.P,([^,*]+),?([^,*]*)")
-_COORD = re.compile(r"(?:G0?[123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?D0?([123])\*")
-_FMT = re.compile(r"%FSLAX\d(\d)Y\d(\d)\*%")
-_MM = re.compile(r"%MO(MM|IN)\*%")
-
-
-def _files(path: str | Path) -> list[tuple[str, str]]:
-    path = Path(path)
-    if path.is_dir():
-        return [(f.name, f.read_text(errors="replace")) for f in sorted(path.rglob("*")) if f.is_file()]
-    with zipfile.ZipFile(path) as z:
-        return [(n, z.read(n).decode(errors="replace")) for n in z.namelist() if not n.endswith("/")]
 
 
 def _pads_in(text: str) -> dict[str, list[tuple[str, float, float]]]:
     """{ref: [(pin, x_mm, y_mm), ...]} for one gerber file."""
     out: dict[str, list[tuple[str, float, float]]] = defaultdict(list)
-    scale, to_mm = 1e-6, 1.0
-    if m := _FMT.search(text):
-        scale = 10.0 ** -int(m[1])
-    if (m := _MM.search(text)) and m[1] == "IN":
-        to_mm = 25.4
-    cur: tuple[str, str] | None = None
-    x = y = 0
-    region: list[tuple[int, int]] | None = None
-    for line in text.splitlines():
-        line = line.strip()
-        if m := _OBJ_ATTR.search(line):
-            cur = (m[1], m[2])
-            continue
-        if re.search(r"(%|#@! )TD(\*|\.P\*|,\.P\*)", line):    # delete all / the pin attribute
-            cur = None
-            continue
-        if line.startswith("G36"):
-            region = []
-            continue
-        if line.startswith("G37"):
-            if cur and region:
-                cx = sum(p[0] for p in region) / len(region)
-                cy = sum(p[1] for p in region) / len(region)
-                out[cur[0]].append((cur[1], cx * scale * to_mm, cy * scale * to_mm))
-            region = None
-            continue
-        if line.startswith(("%", "G04")):
-            continue
-        if m := _COORD.fullmatch(line):
-            x = int(m[1]) if m[1] is not None else x
-            y = int(m[2]) if m[2] is not None else y
-            if region is not None:
-                region.append((x, y))
-            elif m[3] == "3" and cur:
-                out[cur[0]].append((cur[1], x * scale * to_mm, y * scale * to_mm))
+    for s in parse_gerber(text):
+        if s.pin is not None and s.kind in ("flash", "region"):
+            out[s.ref].append((s.pin, s.x, s.y))
     return out
 
 
@@ -155,18 +112,28 @@ def count_pads_kicad(path: str | Path) -> dict[str, int]:
     return out
 
 
-def count_pads(path: str | Path) -> dict[str, int]:
+def count_pads(path: str | Path, boards: int = 1, apart: float = 0.0) -> dict[str, int]:
     """{reference: solder pads} from a .kicad_pcb file, or a gerber zip or folder. Empty if the
-    gerbers carry no pad attributes (older or non-X2 exports)."""
+    gerbers carry no pad attributes (older or non-X2 exports). `boards` is the number of boards on
+    a panel: gerbers show a reference once per board, and it is counted on one of them. A part with all
+    its pads within `apart` mm is on one board only."""
     if str(path).endswith(".kicad_pcb"):
         return count_pads_kicad(path)
     best: dict[str, int] = {}
-    for name, text in _files(path):
+    for name, text in _read_files(path):
         if "TO.P," not in text or re.search(r"\.(drl|xln|exc)$", name, re.I):
             continue
-        if re.search(r"TF\.FileFunction,(Soldermask|Paste|Legend)", text) or \
-                re.search(r"(mask|paste|silk)", name, re.I):
-            continue                     # copper layers only: paste splits pads, mask merges them
+        # copper layers only: paste splits pads, mask merges them. A board may be called "facemask", so with a file
+        # function only KiCad's layer names (F_Paste) count
+        function = re.search(r"TF\.FileFunction,(\w+)", text)
+        other = r"\b[FB][._](mask|paste|silk)" if function else r"mask|paste|silk"
+        if (function and function[1] != "Copper") or re.search(other, Path(name).name, re.I):
+            continue
         for ref, pads in _pads_in(text).items():
-            best[ref] = max(best.get(ref, 0), _count(pads))
+            n = _count(pads)
+            spots = Counter(pin for pin, *_ in {(pin, round(x, 2), round(y, 2)) for pin, x, y in pads})
+            _, xs, ys = zip(*pads)
+            if max(max(xs) - min(xs), max(ys) - min(ys)) >= apart and all(k % boards == 0 for k in (n, *spots.values())):
+                n //= boards
+            best[ref] = max(best.get(ref, 0), n)
     return best
