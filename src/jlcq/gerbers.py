@@ -134,6 +134,41 @@ def classify(name: str, text: str) -> tuple[str, str, int, dict[str, str]]:
 
 # --------------------------------------------------------------------------- gerber parsing
 
+def _macro_value(expr: str, var: dict[str, float]) -> float:
+    """Arithmetic in an aperture macro: numbers, $n, + - x / and brackets. The file is untrusted, so no eval."""
+    tokens = re.findall(r"(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|\$\d+|\S", expr)[::-1]
+    if not tokens:
+        return 0.0
+
+    def value(level: int = 0) -> float:      # level 0: + and -, level 1: x and /, level 2: one operand
+        if level < 2:
+            v = value(level + 1)
+            while tokens and tokens[-1] in ("+-", "xX/")[level]:
+                op, w = tokens.pop(), value(level + 1)
+                v = v + w if op == "+" else v - w if op == "-" else v * w if op in "xX" else v / w if w else 0.0
+            return v
+        t = tokens.pop() if tokens else ""
+        if t in ("+", "-"):
+            return value(2) if t == "+" else -value(2)
+        if t == "(":
+            v = value()
+            if not tokens or tokens.pop() != ")":
+                raise ValueError
+            return v
+        return var.get(t, 0.0) if t[:1] == "$" else float(t)
+
+    try:
+        if len(tokens) > 200:                # also limits how deep the brackets go
+            raise ValueError
+        v = value()
+        if tokens or not abs(v) < 1e6:
+            raise ValueError
+        return v
+    except ValueError:
+        raise ValueError(f"can't read the aperture macro expression {expr.strip()[:80]!r}; "
+                         "export the gerbers again") from None
+
+
 def _aperture_size(shape: str, params: list[float], macros: dict[str, str]) -> tuple[float, float]:
     if shape == "C" and params:
         return params[0], params[0]
@@ -146,25 +181,15 @@ def _aperture_size(shape: str, params: list[float], macros: dict[str, str]) -> t
     ys: list[float] = []
     var = {f"${i + 1}": v for i, v in enumerate(params)}
 
-    def val(tok: str) -> float:
-        tok = tok.strip()
-        for k in sorted(var, key=len, reverse=True):
-            tok = tok.replace(k, repr(var[k]))
-        tok = tok.replace("x", "*").replace("X", "*")
-        try:
-            return float(eval(tok, {"__builtins__": {}}, {}))   # arithmetic on numbers only
-        except Exception:
-            return 0.0
-
     for prim in body.split("*"):
         prim = prim.strip()
         if not prim or prim.startswith("0"):
             continue
         if prim.startswith("$"):        # variable definition $4=$1x0.5
             k, _, v = prim.partition("=")
-            var[k] = val(v)
+            var[k.strip()] = _macro_value(v, var)
             continue
-        f = [val(t) for t in prim.split(",")]
+        f = [_macro_value(t, var) for t in prim.split(",")]
         code = int(f[0]) if f else -1
         if code == 1 and len(f) >= 5:                   # circle: exp, dia, x, y
             d, cx, cy = f[2], f[3], f[4]
