@@ -269,6 +269,11 @@ def _oz(mm: float) -> float:
     return round(oz * 2) / 2
 
 
+def _thickness(mm: float) -> float:
+    """The nearest of JLC's choices; a stackup adds up to 1.61 mm etc."""
+    return min((0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0), key=lambda t: abs(t - mm))
+
+
 def _norm_color(c: str) -> str | None:
     c = (c or "").strip().lower()
     if c in ("not specified", "none", ""):
@@ -291,12 +296,21 @@ def _norm_finish(f: str) -> str | None:
     return None
 
 
+def _set_finish(rep: Report, name: str, src: str) -> None:
+    value = _norm_finish(name)
+    if "finish" in rep.spec or name.strip().lower() in ("", "none", "not specified"):
+        return
+    if value is None or re.search(r"hard|enepig", name, re.I):
+        rep.facts["finish_unset"] = name              # detect() warns
+    rep.set("finish", value, src, f"copper finish '{name}'")
+
+
 def _base_material(materials: list[str]) -> tuple[str, str]:
     """(base material, TG) from the dielectric material names."""
     names = " ".join(materials).lower()
     if re.search(r"polyimide|\bpi\b|kapton|flex", names):
         return "flex", ""
-    if re.search(r"alumin", names):
+    if re.search(r"alumin|\bal\b", names):
         return "aluminum", ""
     if re.search(r"copper core|copper-core", names):
         return "copper_core", ""
@@ -304,6 +318,8 @@ def _base_material(materials: list[str]) -> tuple[str, str]:
         return "rogers", ""
     if re.search(r"ptfe|teflon|f4b|zyf", names):
         return "ptfe", ""
+    if m := re.search(r"ceramic|polyolefin", names):
+        return m[0], ""
     tg = ""
     if m := re.search(r"tg\s*-?\s*(\d{3})", names):
         tg = m[1]
@@ -396,12 +412,7 @@ def from_design(path: str | Path, rep: Report) -> None:
         if inner:
             rep.set("inner_copper_oz", _oz(max(inner)), src, f"inner copper {max(inner)} mm")
         fin = (_kv(stack, "copper_finish") or [None, ""])[1]
-        if fin:
-            nf = _norm_finish(fin)
-            if nf:
-                rep.set("finish", nf, src, f"copper finish '{fin}'")
-            else:
-                rep.facts["finish_unset"] = fin
+        _set_finish(rep, fin, src)
         if _yes((_kv(stack, "dielectric_constraints") or [None, "no"])[1]):
             rep.set("impedance", True, src, "stackup has impedance constraints")
         ec = (_kv(stack, "edge_connector") or [None, ""])[1]
@@ -505,7 +516,7 @@ def from_design(path: str | Path, rep: Report) -> None:
                 continue
             pat = _kv(node, "at") or ["at", 0, 0]
             px, py = _xf(fx, fy, frot, float(pat[1]), float(pat[2]))
-            prot = float(pat[3]) if len(pat) > 3 else frot
+            prot = float(pat[3]) if len(pat) > 3 else 0.0       # the board's angle; KiCad leaves out a 0
             size = _kv(node, "size") or ["size", 0, 0]
             drill = _kv(node, "drill")
             dval = 0.0
@@ -583,7 +594,23 @@ def _arc3(a, m, b):
     return G.arc(ux, uy, r, a1, a1 + span)
 
 
+def _covers(s: G.Shape, x, y) -> bool:
+    """Copper of this flash or region at (x, y)? Its real shape: a ring's hole and a round pad's corners are bare."""
+    if s.kind == "region":
+        return _inside(x, y, s.pts)
+    x, y, hit = x - s.x, y - s.y, False
+    for on, pts, r in s.parts:
+        if _seg_dist(x, y, *pts[0], *pts[-1]) <= r if r else _inside(x, y, pts):
+            hit = on
+    return hit
+
+
 def _in_pad(x, y, p, grow=0.0) -> bool:
+    if "copper" in p:            # from gerbers: the drill's centre and rim
+        if abs(x - p["x"]) > p["w"] / 2 or abs(y - p["y"]) > p["h"] / 2:
+            return False
+        rim = [(-grow * math.cos(k * math.pi / 4), -grow * math.sin(k * math.pi / 4)) for k in range(8)]
+        return all(_covers(p["copper"], x + dx, y + dy) for dx, dy in [(0, 0)] + rim)
     dx, dy = x - p["x"], y - p["y"]
     a = math.radians(p["rot"])
     lx = dx * math.cos(a) - dy * math.sin(a)
@@ -677,12 +704,14 @@ def _common(rep: Report, src: str, out: Outline, *, pads, vias, widths, layers) 
     through = [v for v in vias if v["kind"] == "through"]
     hdi = [v for v in vias if v["kind"] in ("blind", "buried", "micro")]
     if vias:
-        mh = min(v["drill"] for v in vias)
-        md = min(v["size"] for v in vias)
-        rep.facts.update(vias=len(vias), min_via_hole=mh, min_via_dia=md)
-        tier = _via_tier(min(v["drill"] for v in through) if through else mh,
-                         min(v["size"] for v in through) if through else md, layers)
-        rep.set("min_via", tier, src, f"{len(vias)} vias, smallest hole {mh:g} mm, smallest pad {md:g} mm")
+        rep.facts.update(vias=len(vias), min_via_hole=min(v["drill"] for v in vias), min_via_dia=min(v["size"] for v in vias))
+    # small plated holes in footprints count too (thermal vias of a QFN)
+    small = [(p["drill"], min(p["w"], p["h"])) for p in pads if p["type"] == "thru_hole" and 0 < p["drill"] < 0.295]
+    plated = [(v["drill"], v["size"]) for v in through or vias] + small
+    if plated:
+        mh, md = min(d for d, _ in plated), min(s for _, s in plated)
+        rep.set("min_via", _via_tier(mh, md, layers), src, f"{len(vias)} vias" + (f" and {len(small)} small pad holes" if small else "")
+                + f", smallest hole {mh:g} mm, smallest pad {md:g} mm")
     if hdi:
         kinds = sorted({v["kind"] for v in hdi})
         rep.set("base_material", "hdi", src, f"{len(hdi)} {'/'.join(kinds)} vias", force=True)
@@ -692,7 +721,7 @@ def _common(rep: Report, src: str, out: Outline, *, pads, vias, widths, layers) 
         rep.set("backdrill", True, src, f"{sum(v['backdrill'] for v in vias)} backdrilled vias")
 
     # via in pad: a via inside an SMD pad (copper pad with paste, or any smd pad)
-    smd = [p for p in pads if p["type"] == "smd" and any(l.endswith(".Cu") for l in p["layers"])]
+    smd = [p for p in pads if p["type"] in ("smd", "connect") and any(l.endswith(".Cu") for l in p["layers"])]
     vip = []
     if smd and vias:
         grid = defaultdict(list)
@@ -768,13 +797,18 @@ def _common(rep: Report, src: str, out: Outline, *, pads, vias, widths, layers) 
     # gold fingers: SMD pads without paste that reach the board edge, 3+ in a row
     if out.segs and "gold_fingers" not in rep.spec:
         cand = [p for p in smd if not any("Paste" in l for l in p["layers"])
-                and _edge_reach(p, out) < 0.3 and max(p["w"], p["h"]) >= 1.5 * min(p["w"], p["h"])]
+                and _finger(p["w"], p["h"]) and _edge_reach(p, out) < 0.3]
         rows = defaultdict(list)
         for p in cand:
             rows[(p["ref"], round(p["y"] if p["w"] < p["h"] else p["x"], 0))].append(p)
         fingers = [r for r in rows.values() if len(r) >= 3]
         if fingers:
             rep.set("gold_fingers", True, src, f"{sum(len(r) for r in fingers)} edge-connector pads at the board edge")
+
+
+def _finger(w: float, h: float) -> bool:
+    """Shaped like an edge connector's contact."""
+    return min(w, h) < 5 and max(w, h) >= 1.5 * min(w, h)
 
 
 def _edge_reach(p, out: Outline) -> float:
@@ -798,13 +832,13 @@ def from_job(data: dict, rep: Report) -> None:
         rep.set("layers", int(g["LayerNumber"]), src)
     if g.get("BoardThickness"):
         rep.set("thickness", float(g["BoardThickness"]), src)
-    if (f := _norm_finish(g.get("Finish", ""))):
-        rep.set("finish", f, src, f"Finish {g.get('Finish')}")
+    _set_finish(rep, g.get("Finish") or "", src)
     for k, key in (("ImpedanceControlled", "impedance"), ("Castellated", "castellated"),
                    ("EdgePlating", "edge_plating"), ("EdgeConnector", "gold_fingers"),
                    ("EdgeConnectorBevelled", "gold_fingers_bevel"), ("Press-fit", "press_fit")):
         if g.get(k):
             rep.set(key, True, src, k)
+    copper = [m for m in data.get("MaterialStackup", []) if m.get("Type") == "Copper"]      # from top to bottom
     for m in data.get("MaterialStackup", []):
         t, col = m.get("Type", ""), m.get("Color", "")
         if t == "SolderMask" and col and "top" in m.get("Name", "").lower():
@@ -812,7 +846,7 @@ def from_job(data: dict, rep: Report) -> None:
         if t == "Legend" and col and "top" in m.get("Name", "").lower():
             rep.set("silk_color", _norm_color(col), src, f"legend {col}")
         if t == "Copper" and m.get("Thickness"):
-            key = "outer_copper_oz" if m.get("Name") in ("F.Cu", "B.Cu") or "top" in m.get("Name", "").lower() else "inner_copper_oz"
+            key = "outer_copper_oz" if m is copper[0] or m is copper[-1] else "inner_copper_oz"
             rep.set(key, _oz(float(m["Thickness"])), src, f"{m.get('Name')} {m['Thickness']} mm")
         if t == "Dielectric" and m.get("Material"):
             base, tg = _base_material([m["Material"]])
@@ -938,15 +972,14 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
     gpaste = {k: index(v.shapes) for k, v in pastes.items()}
 
     # vias: X2 ViaDrill, else small plated holes with a small copper ring and no paste
+    def around(h: G.Hole) -> list[G.Shape]:
+        """The copper flashed at the hole; a drill file in inches is up to a few microns off."""
+        return [s for grid in (gtop, gbot) for s in grid.get((int(h.x // 2), int(h.y // 2)), [])
+                if s.kind == "flash" and abs(s.x0 - h.x) < 0.02 and abs(s.y0 - h.y) < 0.02]
+
     def ring_at(h: G.Hole):
-        """The copper flash centred on the hole (its pad or via ring)."""
-        best = None
-        for grid in (gtop, gbot):
-            for s in grid.get((int(h.x // 2), int(h.y // 2)), []):
-                if s.kind == "flash" and abs(s.x - h.x) < 0.02 and abs(s.y - h.y) < 0.02 and s.w >= h.d:
-                    if best is None or s.w < best.w:
-                        best = s
-        return best
+        """The smallest copper flash around the hole (its pad or via ring)."""
+        return min((s for s in around(h) if s.w >= h.d), key=lambda s: s.w, default=None)
 
     def is_via(h: G.Hole) -> bool:
         if not h.plated or h.slot:
@@ -975,8 +1008,10 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
         elif h.plated:
             cast = "castel" in h.func.lower()
             pf = "pressfit" in h.func.lower().replace("-", "")
-            pads.append(dict(ref="", num="", type="thru_hole", shape="circle", x=h.x, y=h.y, rot=0, w=h.d + 0.3,
-                             h=h.d + 0.3, drill=h.d, layers=["*.Cu"],
+            ring = ring_at(h)
+            w = min(ring.w, ring.h) if ring is not None else h.d + 0.3
+            pads.append(dict(ref="", num="", type="thru_hole", shape="circle", x=h.x, y=h.y, rot=0, w=w, h=w,
+                             drill=h.d, layers=["*.Cu"],
                              props=(["pad_prop_castellated"] if cast else []) + (["pad_prop_pressfit"] if pf else []),
                              post=[], post_angle=[]))
         else:
@@ -985,24 +1020,27 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
 
     # SMD pads: copper flashes/regions that have paste (or are marked SMDPad), per outer side;
     # not the rings of drilled holes
-    hole_xy = {(round(h.x, 2), round(h.y, 2)): h.d for h in through_holes}
+    drilled = {id(s): h.d for h in through_holes for s in around(h)}
     for side, lay, grid_p in (("top", top, gpaste.get("top")), ("bottom", bot, gpaste.get("bottom"))):
         if not lay:
             continue
         for s in lay.shapes:
             if not s.dark or s.kind not in ("flash", "region"):
                 continue
-            hd = hole_xy.get((round(s.x, 2), round(s.y, 2))) if s.kind == "flash" else None
+            hd = drilled.get(id(s))
             if hd is not None and max(s.w, s.h) <= hd + 0.6:
                 continue          # a via ring
             fn = s.func.lower()
             if "via" in fn or "componentpad" in fn or "castellat" in fn or "conductor" in fn or "fiducial" in fn:
                 continue
+            if not fn and s.kind == "region" and side in gmask and not any(
+                    max(m.w, m.h) >= 0.8 * max(s.w, s.h) for m in gmask[side].get((int(s.x // 2), int(s.y // 2)), [])):
+                continue          # a pour: solder mask covers most of it
             x0, y0, x1, y1 = s.bbox()
             has_paste = bool(grid_p) and any(x0 <= q.x <= x1 and y0 <= q.y <= y1
                                              for q in grid_p.get((int(s.x // 2), int(s.y // 2)), []))
             smd_fn = re.search(r"smdpad|bgapad|connectorpad|heatsinkpad|testpad", fn)
-            if smd_fn or has_paste or (not fn and s.kind == "flash"):
+            if smd_fn or has_paste or (not fn and (s.kind == "flash" or _finger(s.w, s.h))):
                 # no paste and no X2 function: an SMD pad only if the mask opens over it
                 if not (smd_fn or has_paste):
                     if not (side in gmask and at(gmask[side], s.x, s.y)):
@@ -1010,7 +1048,7 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
                 lname = "F" if side == "top" else "B"
                 pads.append(dict(ref=s.ref, num=s.pin, type="smd", shape="circle" if s.ap == "C" else "rect",
                                  x=s.x, y=s.y, rot=0,
-                                 w=s.w, h=s.h, drill=0.0,
+                                 w=s.w, h=s.h, drill=0.0, copper=s,
                                  layers=[f"{lname}.Cu", f"{lname}.Mask"] + ([f"{lname}.Paste"] if has_paste else []),
                                  props=[], post=[], post_angle=[]))
 
@@ -1058,9 +1096,11 @@ def from_gerbers(path: str | Path, rep: Report) -> None:
                         d = 9.0
                     if d > 0.05 and (d < 2 and not out.inside(*c) or not (ob[0] <= c[0] <= ob[2] and ob[1] <= c[1] <= ob[3])):
                         outside.append(c)
-                if len(outside) >= 2:
+                if len(outside) >= 2 and (out.inside(s.x, s.y) or any(out.inside(*c) for c in pts)):   # it crosses the edge
                     xs = [c[0] for c in outside]; ys = [c[1] for c in outside]
-                    over += max(max(xs) - min(xs), max(ys) - min(ys), 0.5)
+                    length = max(max(xs) - min(xs), max(ys) - min(ys))
+                    if not (_finger(s.w, s.h) and length < min(s.w, s.h) + 0.05):      # a gold finger's end
+                        over += max(length, 0.5)
         if over > 2:
             rep.set("edge_plating", True, src, f"copper reaches past the board edge ({over:.0f} mm)")
 
@@ -1082,9 +1122,18 @@ def detect(paths: list[str | Path]) -> Report:
     # JLC defaults for anything not found
     defaults = dict(base_material="fr4", thickness=1.6, color="green", silk_color="white", finish="hasl_leaded",
                     outer_copper_oz=1, via_covering="tented", min_via="0.3/0.4")
+    finish = rep.facts.get("finish_unset")
+    if finish:
+        rep.warnings.append(f"no price for the design's finish '{finish}': quoted with "
+                            f"{rep.spec.get('finish', 'a default finish')}; set pcb.finish")
     for k, v in defaults.items():
         if k not in rep.spec:
-            rep.set(k, v, "default", "not in the files: JLC's default")
+            rep.set(k, v, "default", f"no price for '{finish}': JLC's default" if k == "finish" and finish else
+                    "not in the files: JLC's default")
+    thick = float(rep.spec["thickness"])
+    if rep.spec["base_material"] == "fr4" and abs(_thickness(thick) - thick) > 0.105:
+        rep.warnings.append(f"{thick:g} mm board: quoted as {_thickness(thick):g} mm, the nearest thickness with a price; "
+                            "set pcb.thickness")
     if rep.spec.get("layers", 2) >= 4:
         if "inner_copper_oz" not in rep.spec:
             rep.set("inner_copper_oz", 0.5, "default", "not in the files: JLC's default")
@@ -1096,6 +1145,7 @@ def detect(paths: list[str | Path]) -> Report:
     if rep.spec.get("base_material", "fr4") not in ("fr4",):
         rep.warnings.append(f"base material {rep.spec['base_material']}: JLC prices this on a different form; "
                             "the quote below is for FR-4")
+    rep.warnings = list(dict.fromkeys(rep.warnings))      # a design and its gerbers can give the same one
     rep.choices = [
         "board outline tolerance (±0.2 mm regular, ±0.1 mm precision)",
         "material brand / TG (FR4 TG135 unless the stackup names one)",
@@ -1119,8 +1169,8 @@ def pcb_fields(rep: Report) -> dict:
         out["panel_x"], out["panel_y"] = int(rep.spec["panel_boards"]), 1
     if "countersink" in out and out["countersink"]:
         out["countersink"] = int(out["countersink"])
-    if "thickness" in out:   # JLC's choices; a stackup adds up to 1.61 mm etc.
-        out["thickness"] = min((0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0), key=lambda t: abs(t - float(out["thickness"])))
+    if "thickness" in out:
+        out["thickness"] = _thickness(float(out["thickness"]))
     if "min_via" in out:
         out["min_via"] = str(out["min_via"]).split("/")[0]
     return out
