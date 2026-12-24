@@ -54,7 +54,11 @@ def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board
         print(f"  {l.label:<34} {l.amount:>10.2f}  [{l.key}]{note}")
     each = f"   ${q.total / per:.4f}/{unit}" if per else ""
     print(f"  {'TOTAL':<34} {q.total:>10.2f}{each}")
-    for w in q.warnings:
+    print_warnings(q.warnings)
+
+
+def print_warnings(warnings: list[str]) -> None:
+    for w in dict.fromkeys(warnings):
         print(f"  ! {w}")
 
 
@@ -68,9 +72,13 @@ def cmd_pcb(a, p) -> None:
         print_quote(_pcb_title(spec), quote_pcb(spec, p), spec.qty * spec.boards_per_panel)
         return
     print(f"{'qty':>6} {'total':>10} {'per board':>10}")
+    warnings = []
     for q in qtys:
-        quote = quote_pcb(PcbSpec.from_dict({**base, "qty": q}), p)
-        print(f"{q:>6} {quote.total:>10.2f} {quote.total / q:>10.4f}")
+        spec = PcbSpec.from_dict({**base, "qty": q})
+        quote = quote_pcb(spec, p)
+        print(f"{q:>6} {quote.total:>10.2f} {quote.total / (q * spec.boards_per_panel):>10.4f}")
+        warnings += quote.warnings
+    print_warnings(warnings)
 
 
 def _pcb_title(s: PcbSpec) -> str:
@@ -150,13 +158,14 @@ def _quote(a, p, db) -> None:
                       "to place them. Check them on the order form before relying on this total.")
         return
     print(f"{'qty':>6} {'pcb':>10} {'assembly':>10} {'(parts)':>10} {'total':>10} {'per unit':>10}  tier / unit")
-    cache = {}
+    cache, warnings = {}, []
     for q in qtys:
         try:
             pcb, pq, aq, stats = _job_quotes(job, path.parent, p, q, db, cache=cache)
         except ValueError as e:
             print(f"{q:>6}  n/a: {e}")
             continue
+        warnings += pq.warnings + (stats.warnings if stats else []) + (aq.warnings if aq else [])
         if stats and stats.incomplete:
             print(f"{q:>6}  incomplete: missing component prices")
             continue
@@ -167,6 +176,7 @@ def _quote(a, p, db) -> None:
         unit = "panel" if pcb.panel == "customer" and pcb.boards_per_panel == 1 else "board"
         print(f"{q:>6} {pq.total:>10.2f} {at:>10.2f} {parts:>10.2f} {pq.total + at:>10.2f} "
               f"{(pq.total + at) / divisor:>10.4f}  {tier} / {unit}")
+    print_warnings(warnings)
 
 
 def _toml_val(v) -> str:

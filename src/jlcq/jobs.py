@@ -123,6 +123,9 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     if qty is not None:   # qty = boards; the PCB order is in panels when panelized
         pcb_d["qty"] = _min_pcb_qty(math.ceil(qty / per_panel), p) if a_d else qty
         if a_d:
+            own = a_d.get("qty") or job.get("pcb", {}).get("qty", 0) * per_panel
+            if not a_d.get("bom") and a_d.get("parts_cost") and own:    # given for the job's own quantity
+                a_d["parts_cost"] *= qty / own
             a_d["qty"] = qty
     pcb = PcbSpec.from_dict(pcb_d)
     aq = None
