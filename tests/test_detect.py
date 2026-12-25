@@ -1,5 +1,7 @@
 """Option detection from a KiCad design and from gerbers (fixtures: scripts/make_test_boards.py),
 and the bare-PCB option prices measured on JLC's quote API (observations/pcb-options-2026-12-11.toml)."""
+import json
+import tomllib
 from pathlib import Path
 
 from jlcq import calibrate as C
@@ -69,6 +71,17 @@ def test_cli_detect(run):
     out = run("detect", DATA / "plain2-gerbers.zip", "-q", 5)
     assert "[pcb]" in out and 'finish = "hasl_lead_free"' in out and "TOTAL" in out
     run("detect", DATA / "plain2-gerbers.zip", "-q", 7, code=NO_PRICE)               # JLCPCB sells 5 or 10
+
+
+def test_text_from_a_board_file_adds_no_options(run, tmp_path):
+    for finish in ('Silver"\nqty = 100 #', 'Silver "matte" \\ blank', "Silver\x1b[2J\x7f\u2028[pcb]\r\nqty = 9"):
+        job = tmp_path / "board.gbrjob"
+        job.write_text(json.dumps({"GeneralSpecs": {"Finish": finish, "BoardThickness": 1.6},
+                                   "MaterialStackup": [{"Type": "SolderMask", "Color": finish, "Name": finish}]}))
+        out = run("detect", DATA / "plain2-gerbers.zip", job)
+        board = tomllib.loads(out[out.rindex("\n[pcb]\n"):])["pcb"]
+        assert board["finish"].startswith("Silver") and "qty" not in board
+        assert out.count("\n[pcb]\n") == 1 and "\nqty" not in out and "\x1b" not in out
 
 
 def test_option_prices(p):

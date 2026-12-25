@@ -42,6 +42,11 @@ FINISHES = {"enig": "enig", "hasl": "hasl_leaded", "hal": "hasl_leaded", "hasl l
             "osp": "osp", "immersion gold": "enig", "none": None, "": None}
 
 
+def _line(text: str) -> str:
+    """Text from a board file as one line of printable characters"""
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
+
+
 @dataclass
 class Finding:
     key: str
@@ -63,9 +68,9 @@ class Report:
             return
         if key in self.spec and not force:
             return
-        self.spec[key] = value
+        self.spec[key] = value = _line(value) if isinstance(value, str) else value
         self.findings = [f for f in self.findings if f.key != key]
-        self.findings.append(Finding(key, value, source, note))
+        self.findings.append(Finding(key, value, source, _line(note)))
 
 
 # =========================================================================== geometry helpers
@@ -301,7 +306,7 @@ def _set_finish(rep: Report, name: str, src: str) -> None:
     if "finish" in rep.spec or name.strip().lower() in ("", "none", "not specified"):
         return
     if value is None or re.search(r"hard|enepig", name, re.I):
-        value = name.strip()            # not for sale: replace_unsold() deals with it
+        value = name            # not for sale: replace_unsold() deals with it
     rep.set("finish", value, src, f"copper finish '{name}'")
 
 

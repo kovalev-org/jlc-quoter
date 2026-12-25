@@ -126,7 +126,7 @@ const board = await window.jlcq.quote({
   files: { gerbers: zipFile, bom: bomFile, cpl: cplFile },     // or design: a .kicad_pcb file
 })
 const many = await window.jlcq.batch([left, right])            // the same input for several boards
-const other = await window.jlcq.reprice({ finish: "enig", qty: 10 })    // the last quote with other options than the files'
+const other = await window.jlcq.reprice({ finish: "enig", qty: 10 })    // the same files with other options
 const shown = window.jlcq.current()                            // what the page shows now
 const parts = await window.jlcq.parts(["C14663", "C356849"])   // catalogue data of parts
 const review = await window.jlcq.share()                       // { url, filename }
@@ -145,6 +145,7 @@ Files can be `File` or `Blob` objects, or base64 text without a prefix.
 - Read `settings` and `sources` (what was found, and where), `pcb.lines`, `pcba.lines`, `parts`, `warnings`, `out_of_stock`,
   `unknown_stock` and `not_in_library` (JLCPCB may refuse to place those).
 - `switches` has every other choice with its new `price`, `total` and the difference. `reprice` takes the same keys and values.
+  Changes add up, those made on the page included: `changes` in the answer has all of them. `quote` starts again from the files.
 - Three estimates are made at once: `full_assembly`; `available_assembly` without the parts that are short or have no price,
   with `hand_solder` listing them; and `bare_pcb` for as many bare boards as that order buys (`quantity`). A `total` is `null`
   if a price is missing or JLCPCB doesn't take the order.

@@ -13,7 +13,7 @@ function browser(fetch) {
     }
   }
   const window={};
-  vm.runInNewContext(script,{window,Worker,fetch,AbortSignal});
+  vm.runInNewContext(script,{window,Worker,fetch,AbortSignal,setTimeout});
   return window.jlcq;
 }
 
@@ -204,6 +204,23 @@ test("offline quotes skip catalog requests and failed lookups preserve local inp
   assert.equal(calls,0);
   assert.equal((await api.quote({...input,lookupParts:true})).C123.jlc_price,.75);
   assert.equal(calls,2);
+});
+
+test("changes of a board add up, those made on the page included",async()=>{
+  const asked=[];
+  class Worker {
+    postMessage({id,method,data}) {
+      asked.push(data.changes);
+      this.onmessage({data:{id,result:{changes:data.changes}}});
+    }
+  }
+  let shown={changes:{color:"black"}};
+  // The page shows an answer a little later, as after its own requests
+  const window={jlcqCurrent:()=>shown,jlcqShow:result=>Promise.resolve().then(()=>{}).then(()=>{shown=result})};
+  vm.runInNewContext(script,{window,Worker,setTimeout});
+  await Promise.all([window.jlcq.reprice({finish:"enig"}),window.jlcq.reprice({qty:10}),window.jlcq.reprice({finish:"osp"})]);
+  assert.equal(JSON.stringify(asked),JSON.stringify([{color:"black",finish:"enig"},{color:"black",finish:"enig",qty:10},
+    {color:"black",finish:"osp",qty:10}]));
 });
 
 test("empty fields of a cached part keep online and reference data",async()=>{

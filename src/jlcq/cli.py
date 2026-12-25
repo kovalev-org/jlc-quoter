@@ -79,7 +79,7 @@ def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board
 
 def print_warnings(warnings: list[str]) -> None:
     for w in dict.fromkeys(warnings):
-        print(f"  ! {w}")
+        print(f"  ! {' '.join(w.split())}")        # one line, whatever a file name holds
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +251,7 @@ def _toml_val(v) -> str:
         return "true" if v else "false"
     if isinstance(v, (int, float)):
         return f"{v:g}" if isinstance(v, float) else str(v)
-    return f'"{v}"'
+    return json.dumps(v, ensure_ascii=False)        # TOML has the same escapes
 
 
 def cmd_detect(a, p) -> bool | None:

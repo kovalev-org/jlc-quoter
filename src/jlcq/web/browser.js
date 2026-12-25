@@ -106,7 +106,7 @@ function encodeFiles(files){
 let lastInput=null, chain=Promise.resolve();
 function enqueue(fn){
   const promise=chain.then(fn);
-  chain=promise.catch(()=>{});
+  chain=promise.catch(()=>{}).then(()=>new Promise(done=>setTimeout(done)));     // the page shows an answer before the next question
   return promise;
 }
 async function runQuote(options={}){
@@ -148,8 +148,8 @@ window.jlcq={
     if(good.length)window.jlcqShow?.(good.at(-1));
     return JSON.parse(JSON.stringify(results));
   }),
-  reprice:changes=>enqueue(async()=>{
-    const result=await invoke("reprice",{changes});
+  reprice:changes=>enqueue(async()=>{       // on top of the earlier changes, as on the page
+    const result=await invoke("reprice",{changes:{...window.jlcqCurrent?.()?.changes,...changes}});
     window.jlcqShow?.(result,true);
     return JSON.parse(JSON.stringify(result));
   }),
