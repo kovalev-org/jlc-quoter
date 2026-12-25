@@ -148,6 +148,11 @@ window.jlcq={
     if(good.length)window.jlcqShow?.(good.at(-1));
     return JSON.parse(JSON.stringify(results));
   }),
+  reprice:changes=>enqueue(async()=>{
+    const result=await invoke("reprice",{changes});
+    window.jlcqShow?.(result,true);
+    return JSON.parse(JSON.stringify(result));
+  }),
   current:()=>JSON.parse(JSON.stringify(window.jlcqCurrent?.()||null)),
   parts:codes=>lookupCodes(codes)
 };

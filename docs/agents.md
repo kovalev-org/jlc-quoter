@@ -126,6 +126,7 @@ const board = await window.jlcq.quote({
   files: { gerbers: zipFile, bom: bomFile, cpl: cplFile },     // or design: a .kicad_pcb file
 })
 const many = await window.jlcq.batch([left, right])            // the same input for several boards
+const other = await window.jlcq.reprice({ finish: "enig", qty: 10 })    // the last quote with other options than the files'
 const shown = window.jlcq.current()                            // what the page shows now
 const parts = await window.jlcq.parts(["C14663", "C356849"])   // catalogue data of parts
 const review = await window.jlcq.share()                       // { url, filename }
@@ -137,13 +138,13 @@ Files can be `File` or `Blob` objects, or base64 text without a prefix.
   or `refused`, JLCPCB doesn't take the order (see `refused`). `total` is only the sum of the lines: don't pass it on as a
   price when `price` is `null`.
 - `unsold` has the options found in the files that JLCPCB doesn't sell, such as a copper weight. The board is refused until
-  `reprice` or the order sets each of them to something it does sell.
+  `reprice` sets each of them to something it does sell.
 - `assembly` is `auto`, `economic` or `standard`. `lookupParts` sends the LCSC numbers, and nothing else, to
   [jlcsearch](https://jlcsearch.tscircuit.com). Without it, prices come from the BOM or from `catalog`: records keyed by
   part number, as in the command line's `parts.json`.
 - Read `settings` and `sources` (what was found, and where), `pcb.lines`, `pcba.lines`, `parts`, `warnings`, `out_of_stock`,
   `unknown_stock` and `not_in_library` (JLCPCB may refuse to place those).
-- `switches` has every other choice with its new total and the difference.
+- `switches` has every other choice with its new `price`, `total` and the difference. `reprice` takes the same keys and values.
 - Three estimates are made at once: `full_assembly`; `available_assembly` without the parts that are short or have no price,
   with `hand_solder` listing them; and `bare_pcb` for as many bare boards as that order buys (`quantity`). A `total` is `null`
   if a price is missing or JLCPCB doesn't take the order.

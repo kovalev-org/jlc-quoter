@@ -128,6 +128,8 @@ def call(method, payload):
         packed = base64.urlsafe_b64encode(gzip.compress(raw, compresslevel=5)).decode().rstrip("=")
         return json.dumps(dict(packed=packed, name=q["name"], total=q["total"]))
     if method == "reprice":
+        if workspace is None:
+            raise ValueError("Create a quote first.")
         return json.dumps(enrich(workspace, reprice(workspace, data["changes"])))
     if method != "report":
         raise ValueError("Unsupported request")

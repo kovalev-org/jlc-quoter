@@ -178,10 +178,10 @@ class Workspace:
             try:
                 result = self.calculate(variant)
                 unavailable = next((w for k, w in result["refused"].items() if k not in known), None)
-                rows.append(dict(value=value, tier=result["tier"], warning=unavailable,
+                rows.append(dict(value=value, tier=result["tier"], warning=unavailable, price=result["price"],
                                  total=None if (result["incomplete"] and not allow_partial) or unavailable else result["total"]))
             except ValueError as e:
-                rows.append(dict(value=value, total=None, warning=str(e)))
+                rows.append(dict(value=value, total=None, price=None, warning=str(e)))
         return rows
 
     def quote(self, data):

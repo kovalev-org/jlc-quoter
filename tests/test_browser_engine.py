@@ -66,6 +66,14 @@ def test_a_board_jlc_does_not_sell_says_so(browser):
     assert not q["refused"] and (q["bare_pcb"]["quantity"], q["bare_pcb"]["total"]) == (10, ten["total"])
 
 
+def test_reprice_needs_a_quote_and_a_known_quantity(browser):
+    with pytest.raises(ValueError, match="quote first"):
+        browser("reprice", changes={"qty": 10})
+    browser("report", files={"gerbers": files()["gerbers"]}, qty=30)
+    with pytest.raises(ValueError, match="from: 5, 10, 25, 30, 50, 100"):
+        browser("reprice", changes={"qty": 7})
+
+
 def test_automatic_unpriced_fallback_and_bare_board(browser):
     q = browser("report", files=files(), catalog={"C234": {"std_only": True}})
     assert q["full_assembly"]["total"] is None

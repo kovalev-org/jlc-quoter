@@ -65,7 +65,7 @@ def reprice(ws, changes):
     for key, value in changes.items():
         if key == "qty":
             if value not in ws.quantities:
-                raise ValueError("Select an available order quantity")
+                raise ValueError(f"Quantities to choose from: {', '.join(map(str, ws.quantities))}")
         elif key not in keys:
             raise ValueError("Unknown setting")
         section = "pcb" if key in ws.schema["pcb"] else "pcba"
@@ -107,6 +107,7 @@ def reprice(ws, changes):
             options.sort(key=lambda r: r["value"] != "hasl_lead_free")
         else:
             options.sort(key=lambda r: (r["total"], r["value"] != ws.schema[section][key]))
+        options.sort(key=lambda r: r["price"] is None)
         reference = options[0]
         for opt in options:
             opt["change"] = round(opt["total"] - quote["total"], 2)

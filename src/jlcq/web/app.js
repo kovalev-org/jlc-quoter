@@ -154,7 +154,7 @@ function layout(){
  '<div class="viewport"><div style="width:'+zoom*100+'%;max-width:'+zoom*(560*(report.artwork.width+2)/(report.artwork.height+2)+44)+'px;margin:auto">'+drawing()+'</div></div><p class="foot">'+(report.example?"Illustrative layout":"Original file geometry")+' · Outline, outer traces, pads and drills. The preview omits copper pours, part bodies and printed markings. Pricing changes do not reroute the board.</p>';
 }
 
-const sum = () => report.price===null?"subtotal":"total";
+const sum = (r=report) => r.price===null?"subtotal":"total";
 function impact(n){
  return '<b class="'+(n>0?"up":n<0?"down":"")+'">'+(n===0?"Same price":(n<0?"Save ":"Add ")+money(Math.abs(n)))+'</b>';
 }
@@ -164,7 +164,7 @@ function switchRow(s){
  const tier=t=>t?esc(pretty(t))+" assembly":"PCB only";
  const options=s.options.map((r,i)=>`<button class="pick" data-set="${key}" data-index="${i}">
  <span>${esc(display(s.key,r.value))}<small>${tier(r.tier)}</small></span>
- ${impact(r.change)}<strong>${money(r.total)}<small>New ${sum()}</small></strong><span class="use">Select</span></button>`).join("");
+ ${impact(r.change)}<strong>${money(r.total)}<small>New ${sum(r.price===undefined?report:r)}</small></strong><span class="use">Select</span></button>`).join("");
  const ref=s.options[0];
  return `<details class="choice" id="choice-${key}"><summary class="setting">
  <strong>${help(s.key,label(s.key))}</strong>
@@ -292,7 +292,7 @@ async function change(key,value){
    next={...original,price:undefined,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
    const base=original.switches.find(s=>s.key===key);
    if(base){
-    const choices=[...(original.unsold?.[key]?[]:[{value:base.current,total:original.total,tier:original.tier}]),...base.options];
+    const choices=[...(original.unsold?.[key]?[]:[{value:base.current,total:original.total,price:original.price,tier:original.tier}]),...base.options];
     const options=choices.filter(r=>r.value!==value).map(r=>({...r,change:+(r.total-next.total).toFixed(2)}));
     next.switches=[{...base,current:value,source:"Modified",optional:false,options}];
    }
@@ -341,7 +341,7 @@ function render(data,update=false){
  $("total").textContent=amount(data);
  $("caption").textContent=refused.length?"JLCPCB doesn't take this order":data.incomplete?"Priced items only":"Estimated total";
  $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${refused.length?"the fees below add up to "+money(data.total):money(data.total/data.count)+" each"}`;
- const saving=!refused.length&&data.switches.filter(s=>!s.optional&&s.delta>0&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
+ const saving=!refused.length&&data.switches.filter(s=>!s.optional&&s.delta>0&&s.options[0].price!==null&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
  let text;
  if(data.incomplete)text=`Missing prices for ${esc(data.missing_prices.join(", "))}. The full subtotal still includes placement fees. ${data.available_assembly?"Cost breakdown also shows the price without those placements.":"Add unit_price to the BOM to complete the estimate."}`;
  else if(window.savedReport&&edits.length){text="Saved report · One change at a time. Reset to try a different feature."}
@@ -419,9 +419,9 @@ window.jlcqFiles=()=>{
  if(groups.length!==1)throw Error("Use Create report for multiple selected boards.");
  return groups[0];
 };
-window.jlcqShow=result=>{
- batchMenu([],[]);
- render(result);
+window.jlcqShow=(result,update=false)=>{
+ if(!update)batchMenu([],[]);
+ render(update?{...result,artwork:original.artwork,id:original.id}:result,update);
  if($("dialog").open){$("dialog").close();picked=[];choose([])}
 };
 window.jlcqCurrent=()=>report;
