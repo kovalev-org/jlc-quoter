@@ -31,7 +31,8 @@ def test_tables_print_each_warning_once(run, args, warning, code):
 
 
 def test_mistakes_that_have_nothing_to_do_with_the_quantity_end_the_table(run):
-    run("pcb", "-s", "foo=1", "-q", "5,10", code="error: unknown PcbSpec fields: ['foo']")
+    run("pcb", "-s", "foo=1", "-s", "finsh=enig", "-q", "5,10", code="error: unknown option finsh (did you mean finish?), foo")
+    run("pcb", "-q", "ten", code="error: -q takes whole numbers, like 5 or 5,10,50, not 'ten'")
     with pytest.raises(SystemExit, match="error: no delivery prices for 'XX'"):
         cli.main(["print", "-s", "volume_cm3=1", "--to", "XX", "-q", "1,10"])
 

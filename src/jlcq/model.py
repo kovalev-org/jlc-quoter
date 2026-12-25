@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields
+from difflib import get_close_matches
 from typing import Any
 
 
@@ -50,9 +51,9 @@ class Quote:
 
 def _from_dict(cls, data: dict[str, Any]):
     types = {f.name: f.type for f in fields(cls)}
-    unknown = set(data) - types.keys()
-    if unknown:
-        raise ValueError(f"unknown {cls.__name__} fields: {sorted(unknown)}")
+    if unknown := sorted(set(data) - types.keys()):
+        near = [get_close_matches(name, types, 1) for name in unknown]
+        raise ValueError("unknown option " + ", ".join(name + (f" (did you mean {n[0]}?)" if n else "") for name, n in zip(unknown, near)))
     for name, v in data.items():
         if types[name] in ("int", "float") and (isinstance(v, bool) or not isinstance(v, (int, float))):
             raise ValueError(f"{name} must be a number, not {v!r}")
@@ -254,7 +255,7 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
     layers_cfg = p["pcb"]["layers"]
     lp = layers_cfg.get(str(spec.layers))
     if lp is None:
-        raise ValueError(f"no params for {spec.layers}-layer boards (have {sorted(layers_cfg)})")
+        raise ValueError(f"there are no prices for boards with {spec.layers} layers, only with {', '.join(sorted(layers_cfg))}")
     if spec.qty not in p["pcb"].get("allowed_qty", [spec.qty]):
         more = min((n for n in p["pcb"]["allowed_qty"] if n > spec.qty), default=None)
         q.refuse(f"JLC sells PCBs in fixed quantities: not {spec.qty}{f', but {more}' if more else ''}")

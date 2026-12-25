@@ -363,7 +363,8 @@ def _step(data: bytes) -> Shape:
         from OCP.STEPControl import STEPControl_Reader
     except ImportError as e:
         cure = "Install the extra `step`" if isinstance(e, ModuleNotFoundError) else (
-            "It is installed, but this system lacks a library that it uses (on Debian and Ubuntu: `apt install libgl1`)")
+            "It is installed, but this system lacks a library that it uses (on Debian and Ubuntu: `sudo apt update && "
+            "sudo apt install -y libgl1`)")
         raise ValueError(f"reading STEP needs the CAD kernel ({e}). {cure}, export the part as STL, or give its volume and "
                          "size") from None
     import tempfile

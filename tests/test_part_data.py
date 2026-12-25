@@ -17,7 +17,8 @@ DAY = 86400
 def test_part_not_in_assembly_library(analyze, db):
     part = dict(type="extended", package="0402", jlc_detail=True, jlc_price=1, jlc_stock=3000)
     st = analyze("part,qty\nC7,1\n", db=db({"C7": dict(part, errors=["JLC library: not found (...)"])}, offline=True))
-    assert not st.incomplete and not st.lines[0].in_library
+    assert not st.incomplete and st.lines[0].in_library is False
+    assert analyze("part,qty\nC7,1\n", db=db({}, offline=True)).lines[0].in_library is None       # nobody has looked
     assert [w for w in st.warnings if "C7: not in JLC's assembly library" in w and "Check it on the order form" in w]
     st = analyze("part,qty\nC7,1\n", db=db({"C7": dict(part, errors=["JLC library: timed out"])}, offline=True))
     assert not st.incomplete and st.lines[0].in_library
@@ -44,6 +45,15 @@ def test_report_names_parts_outside_jlc_library(ws):
     board = Path(__file__).parent / "data/plain2-gerbers.zip"
     q = analyze(ws, dict(files={"gerbers": b64encode(board.read_bytes()), "bom": b64encode(b"part,qty\nC1,1\nC2,1\n")}))
     assert q["not_in_library"] == ["C1"]
+
+
+@pytest.mark.parametrize("price, status, code", [("0.01", "estimated", 0), ("", "partial", cli.NO_PRICE)])
+def test_report_ends_with_the_exit_code_of_a_quote(run, tmp_path, price, status, code):
+    bom = tmp_path / "bom.csv"
+    bom.write_text(f"part,qty,type,unit_price\nX,1,basic,{price}\n")
+    out = json.loads(run("report", BOARD, "--bom", bom, "-o", tmp_path / "board.html", code=code))
+    assert out["status"] == status and (tmp_path / "board.html").exists()
+    assert any("only with a CPL" in w for w in out["warnings"])
 
 
 def test_missing_price_says_why(analyze, db):

@@ -8,17 +8,24 @@ production files, without uploading them, in a second, with every fee on its own
 - [Circuit boards](https://kovalev-org.github.io/jlc-quoter/app/): drop a Gerber ZIP or KiCad board, and a BOM for the assembly
 - [3D printed parts](https://kovalev-org.github.io/jlc-quoter/app/prints.html): drop STL, STEP, OBJ or 3MF models
 
-**On the command line**, with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+**On the command line**:
 
 ```sh
-uv tool install "jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched"
-
 jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv    # five assembled boards
 jlcq print bracket.stl --compare                            # a printed part in every material
 ```
 
-`[step]` adds the CAD kernel that reads STEP files, about 65 MB. Leave it out if you don't need them:
-`git+https://github.com/kovalev-org/jlc-quoter@patched`.
+## Install
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/), one of these:
+
+```sh
+uv tool install "jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched"    # reads STEP files too, 65 MB more
+uv tool install "jlcq @ git+https://github.com/kovalev-org/jlc-quoter@patched"
+```
+
+`uv tool upgrade jlcq` fetches the latest prices. On a Linux server without a desktop, reading STEP files also needs
+`sudo apt update && sudo apt install -y libgl1` (Debian and Ubuntu).
 
 ## Find your way
 

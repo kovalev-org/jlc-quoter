@@ -44,6 +44,9 @@ def load_observations(paths: list[str | Path]) -> list[Obs]:
     files: list[Path] = []
     for p in paths:
         p = Path(p)
+        if not p.exists():
+            raise ValueError(f"{p} not found. The recorded quotes are in the project's repository: "
+                             "git clone -b patched https://github.com/kovalev-org/jlc-quoter")
         files.extend(sorted(p.glob("*.toml")) if p.is_dir() else [p])
     out: list[Obs] = []
     for f in files:

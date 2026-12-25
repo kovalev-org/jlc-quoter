@@ -22,6 +22,9 @@ jlcq pcb -s layers=2 -s size=100x100 -q 5
 jlcq pcb -s size=150x100 -s finish=enig -q 5,30,100,500
 ```
 
+`jlcq pcb` takes the option alone (`-s finish=enig`). `jlcq quote`, which can hold more than a board, takes it with its
+section (`-s pcb.finish=enig`).
+
 ```text
 == PCB 2L 100x100mm x5
   Board (promo)                            2.00  [board]  (2L promo)
@@ -60,7 +63,7 @@ default, the one JLCPCB's form starts with.
 | `product_type` | industrial, aerospace, medical | |
 | `panel`, `panel_x`, `panel_y`, `panel_spacing_mm`, `rails`, `rail_mm`, `designs` | none | see below |
 
-An option that JLCPCB doesn't offer for your number of layers gives a warning and no charge.
+An option that JLCPCB doesn't offer for your number of layers has no price: `jlcq` says why and gives no total.
 
 ## Panels
 

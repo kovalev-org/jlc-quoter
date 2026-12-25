@@ -34,7 +34,7 @@ qty = 25
 ```sh
 jlcq quote order.toml
 jlcq quote order.toml -q 5,10,50                 # price breaks for this many boards
-jlcq quote order.toml -s pcb.finish=enig         # change one value for this run
+jlcq quote order.toml -s pcb.finish=enig         # change one value of [pcb] or [pcba] for this run
 jlcq quote order.toml --to DE                    # with delivery of the printed parts
 jlcq quote order.toml --html order.html          # also as a web page
 jlcq quote order.toml --json                     # for programs
@@ -66,7 +66,8 @@ All three sections are optional, but there has to be at least one.
 `-q` sets the number of boards. Printed parts follow it with `per_board` and keep their own `qty` otherwise. In an order
 without boards, `-q` sets the pieces of every part.
 
-JLCPCB sells bare boards in fixed quantities. If you assemble 7, you order 10, and the price covers all 10.
+JLCPCB sells bare boards in fixed quantities. To assemble 7, write `qty = 7` under `[pcba]` and `qty = 10` under `[pcb]`, or
+use `-q 7`: either way the price covers all 10 boards.
 
 ## The web page
 

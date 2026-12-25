@@ -96,6 +96,18 @@ def test_same_part_in_every_material(p):
     assert len(rows) == len(p["printing"]["materials"]) and prices == sorted(prices) and len(prices) > 30
     small = compare(PrintSpec.from_dict({**PART, "size": "20x20x10"}), p)
     assert "Too small" in next(r for r in small if r["material"] == "abs")["standard"]["why"]
+    resin = next(r for r in compare(PrintSpec.from_dict({**PART, "finish": "none", "inserts": 4}), p) if r["material"] == "9600-resin")
+    assert (resin["color"], resin["finish"]) == ("White", ["sanding"]) and resin in rows
+
+
+def test_finishes_and_inserts_are_told_apart(quote):
+    q = quote(finish="sanding,spray-painting/matte/black", inserts=4)
+    line = next(l for l in q.lines if l.key == "finishing")
+    assert q.finish == ["sanding", "spray-painting/matte/black"]
+    assert line.note == "1 x 3.76, spray painting matte black 1.65, 4 threaded inserts 2.11"      # sanding is free
+    painted = quote(material="pa12-hp", finish="painted")
+    assert len(painted.refused) == 1 and "offers no painted" in painted.warnings[-1]
+    assert "In Natural Gray it does" in " ".join(quote(material="pa12-hp", color="Black", finish="spray-painting/matte/red").warnings)
 
 
 def test_delivery(quote, p):
@@ -138,12 +150,15 @@ NUMBERS = ["-s", "size=40x30x20", "-s", "volume_cm3=19.98", "-s", "area_cm2=59"]
 def test_print_command(run):
     out = run("print", *NUMBERS, "--to", "US")
     assert "TOTAL                                    1.56" in out and "Global Standard Direct Line" in out
+    assert "Each piece 19.98 cm3, 59 cm2 of surface, 40x30x20 mm" in out
     out = run("print", "-s", "volume_cm3=100", "--to", "US")
     assert "to US (prices of" in out and "every part its size" in out and "Direct Line" not in out
     out = run("print", *NUMBERS, "-q", "1,10,100")
     assert [line.split() for line in out.splitlines()][1:3] == [["1", "1.56", "1.5600"], ["10", "15.60", "1.5600"]]
     out = run("print", *NUMBERS, "-s", "material=x-resin", "-q", "1,10", code=cli.NO_PRICE)
     assert "incomplete" in out and "at most 5 pieces" in out
+    out = run("print", *NUMBERS, "--to", "TH", "-q", "1,10,1000")
+    assert "to TH, not in the total, for 10: 6.60, Economical Global Direct Line" in out and "for 1000: Delivery prices were read up to" in out
     for zero in "0", "0,10":
         run("print", *NUMBERS, "-q", zero, code="error: quantity must be positive" if zero == "0" else cli.NO_PRICE)
     out = run("materials")

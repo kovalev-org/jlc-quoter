@@ -19,7 +19,7 @@ BUILDS = ("standard", "expedited")
 class PrintSpec:
     material: str = "9600 Resin"
     color: str = ""                 # empty: the first one of the material
-    finish: list | None = None      # None: what the form preselects. Otherwise any number, like "spray-painting/matte/red"
+    finish: list | None = None      # None: what the form preselects. Otherwise any number, "sanding,spray-painting/matte/red"
     inserts: int = 0                # brass threaded inserts per piece
     insert_size: str = ""           # "M3*4*5"; every size costs the same
     qty: int = 1
@@ -47,7 +47,7 @@ class PrintSpec:
         if finish in ("none", ["none"], False):     # finish=no is False
             d["finish"] = []
         elif finish not in ("", None):
-            d["finish"] = [finish] if isinstance(finish, str) else finish
+            d["finish"] = finish.split(",") if isinstance(finish, str) else finish
             if not isinstance(d["finish"], list) or not all(isinstance(f, str) for f in d["finish"]):
                 raise ValueError(f"finish must be text or a list of texts, not {finish!r}")
         s = _from_dict(cls, d)
@@ -90,10 +90,10 @@ def _pick(what: str, wanted: str, names: dict[str, str]) -> str:
     raise ValueError(f"{why}. Choose one of: {', '.join(found or names)}")
 
 
-def _finishes(s: PrintSpec, color: dict, q: PrintQuote, name: str, small: float) -> list[str]:
-    """The finishes of the part as "kind" or "kind/look", checked against what the form offers for this colour.
-    `small`: the box in cm3 under which nothing is sanded."""
-    offered = color["finishes"]
+def _finishes(s: PrintSpec, m: dict, q: PrintQuote, rules: dict) -> list[str]:
+    """The finishes of the part as "kind" or "kind/look", checked against what the form offers for this colour."""
+    color, name = m["colors"][q.color], f"{m['name']} {q.color}"
+    offered, small = color["finishes"], rules["sanding_min_cm3"]        # nothing is sanded in a smaller box
     too_small = 0 < math.prod(s.size) < small * 1000
     if s.finish is None:
         kind = color["preselected"]
@@ -105,7 +105,9 @@ def _finishes(s: PrintSpec, color: dict, q: PrintQuote, name: str, small: float)
     for w in wanted:
         kind, _, look = w.partition("/")
         if kind not in offered:
-            q.refuse(f"JLC3DP offers no {kind.replace('-', ' ')} for {name}, only: {', '.join(offered) or 'no finish at all'}.")
+            others = [c for c, other in m["colors"].items() if kind in other["finishes"]]
+            q.refuse(f"JLC3DP offers no {kind.replace('-', ' ')} for {name}, only: {', '.join(offered) or 'no finish at all'}."
+                     + (f" In {' and '.join(others)} it does." if others else ""))
         elif offered[kind] and look not in offered[kind]:
             q.refuse(f"Choose how: {', '.join(f'{kind}/{o}' for o in offered[kind])}.")
         elif look and not offered[kind]:
@@ -147,10 +149,9 @@ def quote_print(s: PrintSpec, p: dict) -> PrintQuote:
     if s.bodies > 1:
         q.refuse(f"The file holds {s.bodies} separate bodies. JLC3DP's form calls that an assembly and gives no price: save "
                  "each body as a file of its own.")
-    name = f"{m['name']} {color_name}"
-    finishes = q.finish = _finishes(s, color, q, name, rules["sanding_min_cm3"])
+    finishes = q.finish = _finishes(s, m, q, rules)
     looks = [f.replace("-", " ").replace("/", " ") for f in finishes]
-    q.title = f"3D print {', '.join([name, *looks])} x{s.qty}"
+    q.title = f"3D print {', '.join([m['name'] + ' ' + color_name, *looks])} x{s.qty}"
     _check_size(s, m, q)
     if s.inserts and not color["inserts"]:
         q.refuse(f"JLC3DP puts no threaded inserts into {m['name']}.")
@@ -171,6 +172,8 @@ def quote_print(s: PrintSpec, p: dict) -> PrintQuote:
         q.refuse(f"JLC3DP has no {s.build} build for {m['batch']['pieces']} pieces or more that weigh "
                  f"{m['batch']['kg']} kg together.")
     for kind in (f.partition("/")[0] for f in finishes):
+        if kind not in color["finishes"]:
+            continue                 # refused above
         if kind not in rules["finishes"]:
             q.refuse(f"The price of {kind.replace('-', ' ')} hasn't been measured yet.")
         elif rules["finishes"][kind].get("per_cm2") and not s.area_cm2:
@@ -209,8 +212,9 @@ def quote_print(s: PrintSpec, p: dict) -> PrintQuote:
         least = rate["minimum" if s.qty > 1 or s.other_inserts else "minimum_single"]
         extras.append((f"{s.inserts} threaded insert{'s' * (s.inserts > 1)}", max(least, s.inserts * rate["each"])))
         q.warnings.append("The form asks for a drawing that shows where the threaded inserts go.")
-    fee = _round_cents(sum(fee for _, fee in extras) / yuan)
-    q.add("finishing", ", ".join(name for name, _ in extras).capitalize(), fee * s.qty, f"{s.qty} x {fee:.2f}")
+    fee = _round_cents(sum(fee for _, fee in extras) / yuan)      # the form shows one sum for all of them
+    each = "".join(f", {name} {fee / yuan:.2f}" for name, fee in extras) if len(extras) > 1 else ""
+    q.add("finishing", ", ".join(name for name, _ in extras).capitalize(), fee * s.qty, f"{s.qty} x {fee:.2f}{each}")
     if s.size[0] >= rules["review"]["from_mm"]:
         q.warnings.append(f"{s.size[0]:g} mm long: JLC3DP's engineers may add a charge after they look at the part, from "
                           f"${rules['review']['from_usd']:g} a piece by its help page. It isn't in this price.")
@@ -250,12 +254,14 @@ def delivery(quotes: list[PrintQuote], country: str, p: dict) -> dict:
 
 
 def compare(s: PrintSpec, p: dict) -> list[dict]:
-    """The same part in every material: price and hours for both builds, or why JLC3DP doesn't offer it."""
+    """The same part in every material, in its first colour with the finish the form preselects and without inserts: price and
+    hours for both builds, or why JLC3DP doesn't offer it."""
     rows = []
     for key, m in p["printing"]["materials"].items():
         row = dict(material=key, name=m["name"], technology=m["technology"], colors=list(m["colors"]))
         for build in BUILDS:
             q = quote_print(replace(s, material=key, color="", finish=None, inserts=0, insert_size="", build=build), p)
+            row.update(color=q.color, finish=q.finish)
             row[build] = dict(total=None, why=next(iter(q.refused.values()))) if q.refused else dict(total=q.total, hours=q.hours)
         rows.append(row)
     return sorted(rows, key=lambda r: (r["standard"]["total"] is None, r["standard"]["total"]))

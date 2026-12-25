@@ -4,47 +4,57 @@ The estimates are as good as the quotes they were made from. If JLCPCB's form sh
 is worth keeping.
 
 What counts is the options you chose, the date, the price and its breakdown. No design files are needed. For a printed part,
-give the volume, surface and size that the form shows. Write the quote into a file as below, let `jlcq` check it, and send it
-as a [pull request](https://github.com/kovalev-org/jlc-quoter/pulls) that adds the file to `observations/`.
+give the volume, surface and size that the form shows. Write the quote into a text file as below. Then
+[add the file to `observations/` on GitHub](https://github.com/kovalev-org/jlc-quoter/new/patched/observations): with a GitHub
+account you can do that in the browser, and GitHub makes a pull request of it.
 
 ## A recorded quote
 
 ```toml
 [[quote]]
-name = "2L 100x100 q30"
-date = "2026-12-07"
+name = "2 layers, vias plugged"
+date = "2026-12-24"
 kind = "pcb"                 # pcb, pcba or print
 [quote.spec]                 # the options, as in an order file
 layers = 2
 size = "100x100"
-qty = 30
+qty = 5
+via_covering = "plugged"
 [quote.observed]             # what the form showed: the total, and any lines of the breakdown
-total = 7.9
+total = 18.62
+"opt.via_covering" = 16.62
 
 [[quote]]
-name = "bracket in PA12"
+name = "cube in black PA12"
 date = "2026-12-25"
 kind = "print"
 [quote.spec]
 material = "pa12-hp-nylon"
+color = "Black"
 finish = "dyeing"
-volume_cm3 = 19.98           # as the form shows it, not as another program measures it
-area_cm2 = 58.03
-size = "40x30x20"
+volume_cm3 = 1.88            # as the form shows it, not as another program measures it
+area_cm2 = 9.14
+size = "12.34x12.34x12.34"
 [quote.observed]
-total = 7.53
-hours = 72                   # the build time, if it is there
+total = 1.05                 # also `hours`, if the form shows the build time
 ```
 
 - For `pcba`, the spec is `{ pcb = {…}, pcba = {…} }`.
 - The names of the lines are the ones in square brackets in `jlcq`'s output, such as `board`, `material` or `finishing`.
 - Record what you saw, also when it looks wrong, and leave out names, order numbers and links.
 
-Then compare:
+With `jlcq` installed you can compare your file with its prices first:
 
 ```sh
-jlcq check observations/                     # every recorded number against the model
 jlcq check my-quotes.toml --tol 0.1          # mark differences above 0.1%
+```
+
+All recorded quotes are in the project's repository:
+
+```sh
+git clone -b patched https://github.com/kovalev-org/jlc-quoter
+cd jlc-quoter
+jlcq check                                   # every recorded number against the model
 ```
 
 ## When something differs

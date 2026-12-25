@@ -55,7 +55,7 @@ class BomLine:
     price_from: str          # bom | lcsc | jlc | none
     joints_from: str = ""
     refs: list[str] = field(default_factory=list)
-    in_library: bool = True  # False: JLC may refuse to assemble it
+    in_library: bool | None = None  # False: JLC may refuse to assemble it. None: not looked up
 
 
 @dataclass
@@ -233,7 +233,8 @@ def analyze(path: str | Path, boards: int, params: dict, db: PartDB | None = Non
                 geometry_cache[key] = infer_pads(gerbers, placements)
             inferred = geometry_cache[key]
     if gerbers and not pads_by_ref and not inferred:
-        st.warnings.append("No matching Gerber pad labels or isolated CPL patterns. Check CPL origin and units.")
+        st.warnings.append("No matching Gerber pad labels or isolated CPL patterns. Check CPL origin and units." if cpl else
+                           "The Gerbers don't name their pads. Joints are counted there only with a CPL.")
     if not cpl and gerbers:
         st.warnings.append("No CPL supplied. Using BOM sides or assuming top.")
     seen: set = set()
@@ -378,7 +379,7 @@ def analyze(path: str | Path, boards: int, params: dict, db: PartDB | None = Non
         st.parts_cost += cost
         desc = (info.description if info else "") or r.get("comment", "")
         st.lines.append(BomLine(part, desc, kind, mount, qty, joints, buy, unit, cost, frm, origin, refs,
-                                in_library=info is None or info.in_library))
+                                in_library=info.in_library if info else None))
 
     if expired:
         st.warnings.append(f"Cached part data older than {db.ttl / 86400:g} days (oldest {day(min(expired.values()))}). "

@@ -159,7 +159,7 @@ class Workspace:
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=aq.tier if aq else None,
                     incomplete=bool(aq and aq.incomplete),
-                    not_in_library=[line.part for line in stats.lines if not line.in_library] if stats else [],
+                    not_in_library=[line.part for line in stats.lines if line.in_library is False] if stats else [],
                     warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
 
     def alternatives(self, data, *, allow_partial=False, known=None):

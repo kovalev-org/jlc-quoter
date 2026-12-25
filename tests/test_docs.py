@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from build_pages import PAGES, SITE, documentation
-from jlcq import cli, parts
+from jlcq import calibrate, cli, parts
 from make_test_parts import blocks, box, write_stl
 
 ROOT = Path(__file__).parents[1]
@@ -47,6 +47,11 @@ def test_commands_in_the_documentation(folder, command, capsys):
     except SystemExit as e:
         assert e.code in (0, cli.NO_PRICE), e.code
     assert capsys.readouterr().out
+
+
+def test_recorded_quotes_in_the_documentation(folder, p):
+    rows = calibrate.residuals(calibrate.load_observations(["observations"]), p)
+    assert len(rows) == 3 and all(modelled == pytest.approx(seen) for _, _, seen, modelled in rows), rows
 
 
 def test_pages_and_their_links(tmp_path):

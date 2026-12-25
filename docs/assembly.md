@@ -8,8 +8,11 @@ jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5,10,50 --offline
 ```
 
 The first run looks up the part numbers online. Your design files stay on your computer; only part numbers are sent.
-`--offline` uses what was looked up before and the prices in the BOM. A part without a price makes the total partial:
-the command says so and [exits with code 3](agents.md#exit-codes).
+`--offline` uses what was looked up before and the prices in the BOM. When a part has no price, the command shows a partial
+total, names the part and [exits with code 3](agents.md#exit-codes). `--json` then has no total.
+
+`-q` is the number of assembled boards. JLCPCB sells bare boards in fixed quantities, so for 7 assembled ones it adds the
+price of 10. To assemble fewer than you buy, leave `-q` out: `-s pcb.qty=10 -s pcba.qty=5`.
 
 ## The files
 
@@ -28,8 +31,9 @@ gives a warning and stays in the price.
 ## Economic or Standard
 
 JLCPCB assembles in two ways. `jlcq` takes Economic when JLCPCB does, and says why when it takes Standard. Economic is for
-up to 50 boards, parts on one side, 1 oz copper, and the thicknesses, colours and finishes in JLCPCB's table. Half holes, gold fingers,
-edge plating, 1-layer boards, "Panel by JLCPCB" and some parts need Standard. `-s pcba.tier=standard` sets it yourself.
+up to 50 boards, parts on one side, 1 oz copper, and the thicknesses, colours and finishes in
+[JLCPCB's table](https://jlcpcb.com/capabilities/pcb-assembly-capabilities), of which 1.6 mm green is the widest choice.
+Half holes, gold fingers, edge plating, 1-layer boards, "Panel by JLCPCB" and some parts need Standard. `-s pcba.tier=standard` sets it yourself.
 
 | | Economic | Standard |
 |---|---|---|
@@ -52,9 +56,10 @@ larger board. Set `pcba.edge_rails = true` to include that, or `false` if your b
 
 ## Joints
 
-JLCPCB charges by soldered pad. The best source is the board itself, `design = "board.kicad_pcb"` or
-`gerbers = "gerbers.zip"`: `jlcq` counts each part's pads there. For plain Gerbers it matches the placement file with the
-pads. Without files it uses LCSC's pin count or the name of the package, and marks a guess with `!`. You can set the count yourself:
+JLCPCB charges by soldered pad, and for the pads of the spare parts it buys as well. The best source is the board itself,
+`design = "board.kicad_pcb"` or `gerbers = "gerbers.zip"`: `jlcq` counts each part's pads there. For plain Gerbers it matches
+the placement file with the pads. Without files it uses LCSC's pin count or the name of the package, and marks a guess with
+`!`. You can set the count yourself:
 
 ```toml
 [pcba.joints]

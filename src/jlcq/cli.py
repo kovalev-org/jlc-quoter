@@ -17,6 +17,7 @@ from .parts import PartDB
 from .model import PcbSpec, Quote, quote_pcb
 from .jobs import EXCLUDES, Item, _detect_files, _pads, order_json, pcb_title, quote_order
 from .printing import catalogue, mm
+from .shape import FORMATS
 
 NO_PRICE = 3     # exit code when something in the order has no price
 
@@ -48,21 +49,22 @@ def _sets(pairs: list[str] | None) -> dict:
 
 
 def _qtys(s: str | None) -> list[int] | None:
-    return [int(x) for x in s.split(",")] if s else None
+    try:
+        return [int(x) for x in s.split(",")] if s else None
+    except ValueError:
+        raise ValueError(f"-q takes whole numbers, like 5 or 5,10,50, not {s!r}") from None
 
 
-def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board") -> None:
+def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board", facts: list[str] = []) -> None:
     print(f"== {title}")
     if q.price is None and not q.lines:
-        print("  NO PRICE")
+        print("\n".join(["  NO PRICE", *facts]))
         return print_warnings(q.warnings)
     for l in q.lines:
         note = f"  ({l.note})" if l.note else ""
         print(f"  {l.label:<34} {l.amount:>10.2f}  [{l.key}]{note}")
     each = f"   ${q.total / per:.4f}/{unit}" if per else ""
-    print(f"  {'TOTAL' if q.price is not None else 'PARTIAL TOTAL':<34} {q.total:>10.2f}{each}")
-    if hours := getattr(q, "hours", 0):
-        print(f"  Build time {hours / 24:g} days, without delivery")
+    print("\n".join([f"  {'TOTAL' if q.price is not None else 'PARTIAL TOTAL':<34} {q.total:>10.2f}{each}", *facts]))
     print_warnings(q.warnings)
 
 
@@ -104,6 +106,8 @@ def _quote(a, p, db) -> None:
         if a.bom or a.cpl:
             raise ValueError("Set bom and cpl in the job or supply a Gerber zip/folder directly")
         job = tomllib.loads(path.read_text())
+    elif path.suffix.lower() in FORMATS:
+        raise ValueError(f"{path.name} is a model of a printed part: use `jlcq print {path.name}`")
     else:
         key = "design" if path.suffix == ".kicad_pcb" else "gerbers"
         job = {"pcb": {key: str(path.resolve())}}
@@ -117,7 +121,7 @@ def _quote(a, p, db) -> None:
     for k, v in _sets(a.set).items():
         sect, _, key = k.partition(".")
         if sect not in ("pcb", "pcba") or not key:
-            raise ValueError(f"expected pcb.FIELD or pcba.FIELD, got {k}")
+            raise ValueError(f"-s takes pcb.KEY=VAL or pcba.KEY=VAL here, not {k}. Printed parts are changed in the order file")
         job.setdefault(sect, {})[key] = v
     show_order(job, path.parent, a, p, db)
 
@@ -163,7 +167,13 @@ def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
             print(f"\n  BOM: {i.bom.smt_joints} SMT + {i.bom.tht_joints} THT joints/{i.unit}, "
                   f"{i.bom.unique_basic} basic / {i.bom.unique_extended} extended / "
                   f"{i.bom.unique_preferred} preferred unique, {i.bom.sides} side(s)\n")
-        print_quote(i.title, i.quote, i.qty, i.unit)
+        facts = []
+        if i.kind == "print":
+            surface = f", {i.spec.area_cm2:g} cm2 of surface" if i.spec.area_cm2 else ""
+            facts.append(f"  Each piece {i.spec.volume_cm3:g} cm3{surface}{f', {mm(i.spec.size)}' if i.spec.size[0] else ''}")
+            if i.quote.hours:
+                facts.append(f"  Build time {i.quote.hours / 24:g} days, without delivery")
+        print_quote(i.title, i.quote, i.qty, i.unit, facts)
         if with_materials:
             print_materials(order["items"][n]["materials"])
     if len(items) > 1:
@@ -172,20 +182,21 @@ def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
         boards = [i for i in items if i.kind != "print"]
         each = f"   ${total / boards[-1].qty:.4f}/{boards[-1].unit}" if boards else ""
         print(f"\n== {label} (excl. shipping/tax) {total:.2f}{each}")
-    missing = [l.part for i in items if i.bom for l in i.bom.lines if not l.in_library]
+    missing = [l.part for i in items if i.bom for l in i.bom.lines if l.in_library is False]
     if missing:
         print(f"  ! Not in JLC's assembly library according to jlcsearch: {', '.join(missing)}. JLC may refuse "
               "to place them. Check them on the order form before relying on this total.")
     if d := order.get("print_delivery"):
         weight = f", {d['kg']:.2f} kg packed" if d["kg"] else ""
-        print(f"\n== Delivery of the printed parts to {d['country']}{weight} (prices of {d['read']})")
+        print(f"\n== Delivery of the printed parts to {d['country']}{weight} (prices of {d['read']}, not in the total)")
         for s in d["services"]:
             print(f"  {s['service']:<34} {s['cost']:>10.2f}  {s['days']}")
         print_warnings([d["note"]] if "note" in d else [])
 
 
 def print_materials(rows: list[dict]) -> None:
-    print(f"\n  {'material':<24} {'':<4} {'standard':>10} {'days':>5} {'expedited':>10} {'days':>5}  colours")
+    print("\n  Every material in its first colour, with the finish the form preselects and without inserts:")
+    print(f"  {'material':<24} {'':<4} {'standard':>10} {'days':>5} {'expedited':>10} {'days':>5}  colours")
     for r in rows:
         cells = "".join(f" {b['total']:>10.2f} {b['hours'] / 24:>5g}" if b["total"] is not None else f" {'-':>10} {'':>5}"
                         for b in (r["standard"], r["expedited"]))
@@ -219,6 +230,10 @@ def _print_breaks(orders: list[tuple[list[Item], dict]]) -> None:
         per = first.qty if first.kind == "pcb" and not built else qty
         print(f"{qty:>6}" + "".join(f" {cost[k]:>10.2f}" for k in columns) + f" {total:>10.2f} {total / per:>10.4f}"
               + (f"  {built.tier} / {first.unit}" if built else ""))
+    for _, order in orders:
+        if d := order.get("print_delivery"):
+            best = f"{d['services'][0]['cost']:.2f}, {d['services'][0]['service']}" if d["services"] else d.get("note", "no service takes it")
+            print(f"  Cheapest delivery of the printed parts to {d['country']}, not in the total, for {order['qty']}: {best}")
     print_warnings(warnings)
 
 
@@ -350,7 +365,8 @@ def cmd_parts(a, p) -> None:
 
 def cmd_report(a, p) -> None:
     from .reports import agent_report
-    agent_report(a, p)
+    if agent_report(a, p)["status"] != "estimated":
+        sys.exit(NO_PRICE)
 
 
 def cmd_web(a, p) -> None:
@@ -459,6 +475,8 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     try:
         globals()["cmd_" + a.cmd](a, P.rates(a.params))
+    except FileNotFoundError as e:
+        sys.exit(f"error: file not found: {e.filename}")
     except (ValueError, OSError, zipfile.BadZipFile) as e:
         sys.exit(f"error: {e}")
 

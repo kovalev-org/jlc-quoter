@@ -15,7 +15,9 @@ uvx --from git+https://github.com/kovalev-org/jlc-quoter@patched jlcq print brac
 uvx --from "jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched" jlcq print bracket.step --json
 ```
 
-The commands below leave that prefix out.
+The commands below leave that prefix out. On a Linux system without a desktop, STEP files also need
+`sudo apt-get update && sudo apt-get install -y libgl1`. If `print` is an "invalid choice", uv has kept an older version:
+add `--refresh` after `uvx`.
 
 | Task | Command |
 |---|---|
@@ -29,6 +31,9 @@ The commands below leave that prefix out.
 
 `print` and `quote` take `--to COUNTRY` for the delivery of printed parts, and all three take `--html FILE` for a page to
 show to a person. [Order files](orders.md) describe the third kind of input.
+
+With a BOM, `quote` looks up the part numbers at LCSC, jlcsearch and JLCPCB. Nothing else is sent, and `--offline` prevents
+it: then only prices from earlier lookups and from the BOM itself count.
 
 ### Result
 
@@ -63,23 +68,33 @@ show to a person. [Order files](orders.md) describe the third kind of input.
 
 - `orders` has one entry for each quantity in `-q`.
 - `kind` is `pcb`, `assembly` or `print`. `assembly` items also have `tier` and, with a BOM, `parts`.
-- **`total` is `null` when something has no price** or JLC doesn't offer it, and `complete` is then `false`. `refused` says
-  why. Report that; don't add up the other lines and call it the price.
-- `warnings` holds what the price leaves out or assumes, such as a mesh that isn't closed. Pass them on.
+- **`total` is `null` when something has no price** or JLC doesn't offer it, and `complete` is then `false`. Report that;
+  don't add up the other lines and call it the price. `refused` says why JLC doesn't take the order. If it is empty in every
+  item, a part on the BOM has no price: it has `price_from: "none"` in `parts`, and `warnings` names it.
+- `warnings` holds what the price leaves out or assumes, such as a mesh that isn't closed, and the sentences of `refused`
+  again. Pass them on.
+- The `spec` of a printed part has what was measured in its file. `kg` is the weight JLC3DP reckons with for the delivery, of
+  all pieces and with 40% on top; `null` if the size is unknown.
 - With `--to`, `print_delivery` has `kg` and `services`, cheapest first. It isn't part of `total`. If `services` is empty,
-  `note` says why.
+  `note` says why. It is missing when an item has no price or nothing is printed.
 - With `--compare`, each printed item also has `materials`: for every material `standard` and `expedited` with `total` and
-  `hours`, or `total: null` and `why`.
-- `error` appears in place of the items when one quantity of several can't be ordered.
+  `hours`, or `total: null` and `why`. These are the prices of the `color` and `finish` named there, the ones the form starts
+  with, and without inserts. `total`, `complete` and the exit code still speak of the material you asked for.
+- With several quantities, one that makes no sense, such as 0, has an `error` and no items. One that JLC doesn't sell, such
+  as 7 boards, is in `refused`.
+
+`jlcq materials --json` has `materials`, a record by name. `materials["pa12-hp-nylon"].colors["Black"].finishes` maps each
+finish to its looks: write `finish/look`, or only the finish if the list is empty. `none` is possible unless `required` names
+a finish.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Every price is there. |
-| 1 | An error: a missing file, an option that doesn't exist, an unreadable model. The reason is on stderr. |
-| 2 | The command line is wrong. |
-| 3 | The result was printed, but something in it has no price or can't be ordered that way: see `refused`. |
+| 1 | An error: a missing file, an option that doesn't exist, an unreadable model. The reason is on stderr, and nothing on stdout. |
+| 2 | The command line is wrong. The reason is on stderr. |
+| 3 | The result was printed, but something in it has no price or can't be ordered that way. |
 
 ## Browser
 
@@ -96,9 +111,12 @@ const order = await window.jlcq.print([
 const catalogue = await window.jlcq.materials()
 ```
 
-A part is a File or the numbers, with any of the [print options](prints.md#options). `order` is one entry of `orders`
-above, with `materials` in every item and a `url` that shows the same order to somebody else. The link holds the parts as
-numbers, not their model files.
+A part is an object with `file` or with the numbers, and any of the [print options](prints.md#options). `file` is a `File`: its
+name tells the type. STEP is [less exact here](accuracy.md#3d-printed-parts) than on the command line.
+
+`order` is one entry of `orders` above, with `materials` in every item and a `url` that shows the same order, delivery
+country included, to somebody else. The link holds the parts as numbers, not their model files. The call throws where the
+command line exits with 1, such as for an unknown material or a broken file.
 
 ### Boards
 
@@ -152,5 +170,6 @@ with urlopen(request) as response:
 print(result["status"], result["review_url"])
 ```
 
-Without a server, `jlcq report gerbers.zip --bom bom.csv --cpl positions.csv -q 10 -o board.html` prints the same JSON and
-writes the page to a file (`report_path`). It uses part prices looked up before; add `--lookup` to ask online.
+Without a server, `jlcq report gerbers.zip --bom bom.csv --cpl positions.csv -q 10 -o board.html` prints this result too and
+writes the page to a file (`report_path`). It uses part prices looked up before; add `--lookup` to ask online. Its `total` can
+be partial, as in the browser: read `status`. The exit code is 3 unless `status` is `estimated`.

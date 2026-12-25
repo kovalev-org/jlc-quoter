@@ -50,6 +50,11 @@ def test_user_mistakes_end_in_one_error_line(tmp_path):
     for quantity in "1", "1,10":
         with pytest.raises(SystemExit, match="error: part.3mf: .*password"):
             cli.main(["print", str(model), "-q", quantity])
+    for command, why in (("print", "gone.stl"), "file not found: .*gone.stl"), (("quote", "part.stl"), "use `jlcq print part.stl`"), (
+            ("check", "gone"), "gone not found. .* git clone"), (("quote", "order.toml", "-s", "print.qty=3"), "changed in the order file"):
+        (tmp_path / "order.toml").write_text("[[print]]\nvolume_cm3 = 1\n")
+        with pytest.raises(SystemExit, match="error: .*" + why):
+            cli.main([command[0], str(tmp_path / command[1]), *command[2:]])
     for wrong, why in ("qty=abc", "qty must be a number, not 'abc'"), ("qty=0", "qty must be positive"):
         with pytest.raises(SystemExit, match="error: " + why):
             cli.main(["pcb", "-s", wrong])

@@ -157,6 +157,7 @@ def agent_report(args, params):
         raise ValueError("Use an .html report destination.")
     dest.write_text(snapshot(ws, result))
     print(json.dumps(dict(result, report_path=str(dest)), allow_nan=False))
+    return result
 
 
 def snapshot(ws, result):

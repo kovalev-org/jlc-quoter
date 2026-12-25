@@ -2,7 +2,7 @@
 
 The rates come from real quotes on JLCPCB's and JLC3DP's order forms. The quotes are in the project's
 [`observations/`](https://github.com/kovalev-org/jlc-quoter/tree/patched/observations) folder, and the tests price every one of
-them again. `jlcq check` shows the comparison number by number.
+them again. `jlcq check` shows the comparison number by number, [in a copy of the repository](observations.md#a-recorded-quote).
 
 **Prices change.** The dates below say when the quotes were read. If the form shows something else today, the form is
 right: [tell us](observations.md).
