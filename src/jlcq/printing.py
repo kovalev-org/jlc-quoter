@@ -51,12 +51,10 @@ class PrintSpec:
             if not isinstance(d["finish"], list) or not all(isinstance(f, str) for f in d["finish"]):
                 raise ValueError(f"finish must be text or a list of texts, not {finish!r}")
         s = _from_dict(cls, d)
-        if not 0 < s.volume_cm3 < math.inf:
+        if not s.volume_cm3:
             raise ValueError("a printed part needs its volume: name a model file, or set volume_cm3")
-        if not 0 <= s.area_cm2 < math.inf:
-            raise ValueError("area_cm2 can't be negative or infinite")
         for name, n, least in (("qty", s.qty, 1), ("inserts", s.inserts, 0)):
-            if n % 1 or not least <= n < math.inf:
+            if n % 1 or n < least:
                 raise ValueError(f"{name} must be a whole number, at least {least}")
         if s.build not in BUILDS:
             raise ValueError(f"build must be one of {', '.join(BUILDS)}, not {s.build!r}")
@@ -103,7 +101,7 @@ def _finishes(s: PrintSpec, m: dict, q: PrintQuote, rules: dict) -> list[str]:
         q.warnings.append(f"Not sanded: JLC3DP sands no part whose box is under {small:g} cm3.")
         wanted = []
     else:
-        wanted = list(filter(None, [color["preselected"]]))
+        wanted = [color["preselected"]] if color["preselected"] else []
     for w in wanted:
         kind, _, look = w.partition("/")
         rate = rules["finishes"].get(kind)

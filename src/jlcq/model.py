@@ -55,8 +55,11 @@ def _from_dict(cls, data: dict[str, Any]):
         raise ValueError("unknown option " + ", ".join(
             name + "".join(f" (did you mean {near}?)" for near in get_close_matches(name, types, 1)) for name in unknown))
     for name, v in data.items():
-        if types[name] in ("int", "float") and (isinstance(v, bool) or not isinstance(v, (int, float))):
-            raise ValueError(f"{name} must be a number, not {v!r}")
+        if types[name] in ("int", "float"):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ValueError(f"{name} must be a number, not {v!r}")
+            if not 0 <= v < math.inf:
+                raise ValueError(f"{name} can't be negative or infinite, like {v!r}")
         if types[name] == "str" and not isinstance(v, str):
             raise ValueError(f"{name} must be text, not {v!r}")
     return cls(**data)

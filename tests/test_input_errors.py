@@ -55,7 +55,8 @@ def test_user_mistakes_end_in_one_error_line(tmp_path):
             ("check", "gone"), "gone not found. .* git clone"), (("quote", "order.toml", "-s", "print.qty=3"), "changed in the order file"):
         with pytest.raises(SystemExit, match="error: .*" + why):
             cli.main([command[0], str(tmp_path / command[1]), *command[2:]])
-    for wrong, why in ("qty=abc", "qty must be a number, not 'abc'"), ("qty=0", "qty must be positive"):
+    for wrong, why in (("qty=abc", "qty must be a number, not 'abc'"), ("qty=0", "qty must be positive"),
+                       ("qty=-5", "qty can't be negative"), ("qty=inf", "qty can't be .* infinite")):
         with pytest.raises(SystemExit, match="error: " + why):
             cli.main(["pcb", "-s", wrong])
         with pytest.raises(SystemExit, match="error: " + why):

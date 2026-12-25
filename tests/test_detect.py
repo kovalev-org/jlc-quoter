@@ -2,10 +2,8 @@
 and the bare-PCB option prices measured on JLC's quote API (observations/pcb-options-2026-12-11.toml)."""
 from pathlib import Path
 
-import pytest
-
 from jlcq import calibrate as C
-from jlcq.cli import NO_PRICE, main
+from jlcq.cli import NO_PRICE
 from jlcq.detect import detect, pcb_fields
 from jlcq.gerbers import load
 from jlcq.model import PcbSpec, quote_pcb
@@ -67,13 +65,10 @@ def test_job_fills_pcb_from_design(tmp_path, run):
     assert "Edge plating" in out and "Backdrill" in out
 
 
-def test_cli_detect(capsys):
-    main(["detect", str(DATA / "plain2-gerbers.zip"), "-q", "5"])
-    out = capsys.readouterr().out
+def test_cli_detect(run):
+    out = run("detect", DATA / "plain2-gerbers.zip", "-q", 5)
     assert "[pcb]" in out and 'finish = "hasl_lead_free"' in out and "TOTAL" in out
-    with pytest.raises(SystemExit) as exit:
-        main(["detect", str(DATA / "plain2-gerbers.zip"), "-q", "7"])
-    assert exit.value.code == NO_PRICE               # JLCPCB sells 5 or 10
+    run("detect", DATA / "plain2-gerbers.zip", "-q", 7, code=NO_PRICE)               # JLCPCB sells 5 or 10
 
 
 def test_option_prices(p):

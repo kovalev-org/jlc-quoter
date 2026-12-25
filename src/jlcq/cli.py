@@ -376,8 +376,7 @@ def cmd_parts(a, p) -> None:
 
 def cmd_report(a, p) -> bool:
     from .reports import agent_report
-    report = agent_report(a, p)
-    return not (report["refused"] or report["incomplete"])
+    return agent_report(a, p)["status"] == "estimated"
 
 
 def cmd_web(a, p) -> None:

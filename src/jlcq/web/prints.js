@@ -2,7 +2,7 @@
 // Prices of 3D printed parts. The same page shows a saved order of boards and parts (window.savedOrder) without an engine.
 const $ = id => document.getElementById(id);
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"}), money = n => usd.format(n);
-const text = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const text = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const words = s => s.replaceAll("-", " ").replaceAll("/", ", ");
 const days = hours => `${+(hours / 24).toFixed(1)} day${hours === 24 ? "" : "s"}`;
 const filled = part => Object.fromEntries(Object.entries(part).filter(([, v]) => v !== "" && v != null));
@@ -37,7 +37,7 @@ const fresh = part => ({...part, id: ++made});         // for every part that co
 const field = (name, label, control) => `<label data-key="${name}">${label}${control}</label>`;
 const select = (name, label, options) => field(name, label, `<select name="${name}">${options}</select>`);
 const option = (value, chosen, shown = value) => `<option value="${text(value)}"${value === chosen ? " selected" : ""}>${text(shown)}</option>`;
-const number = (name, value, label, step = 1) => field(name, label, `<input name="${name}" type="number" min="0" step="${step}" value="${text(value ?? "")}">`);
+const number = (name, value, label, step = 1) => field(name, label, `<input name="${name}" type="number" min="0" step="${step}" value="${text(value)}">`);
 const chosen = (item, kind) => item.finish.find(f => f.split("/")[0] === kind) ?? "";
 
 function controls(part, item) {
@@ -51,7 +51,7 @@ function controls(part, item) {
     return select(`finish/${kind}`, text(words(kind)), (color.required.includes(kind) ? "" : option("", now, "no")) +
       (looks.length ? looks.map(l => option(`${kind}/${l}`, now, words(l))) : [option(kind, now, "yes")]).join(""));
   });
-  const measures = part.problems ? [] : [field("size", "Size in mm", `<input name="size" value="${text(part.size ?? "")}" placeholder="40x30x20">`),
+  const measures = part.problems ? [] : [field("size", "Size in mm", `<input name="size" value="${text(part.size)}" placeholder="40x30x20">`),
     number("volume_cm3", part.volume_cm3, "Volume, cm³", "any"), number("area_cm2", part.area_cm2, "Surface, cm²", "any")];
   return `<form class="controls" data-part="${part.id}">${[...measures, select("material", "Material", materials),
     select("color", "Colour", Object.keys(m.colors).map(c => option(c, item.color)).join("")), ...finishes,
@@ -122,7 +122,7 @@ function draw() {
   const d = order.print_delivery;
   render($("delivery"), `<div class="flex"><h2>Delivery</h2>${window.savedOrder ? "" : `<select id="country" aria-label="Country">${option("", country, "Choose a country")}${catalogue.countries.map(c =>
     option(c, country, new Intl.DisplayNames("en", {type: "region"}).of(c))).join("")}</select>`}</div>` +
-    (d ? `<p>${text(d.country)}, ${d.kg ? d.kg + " kg packed, " : ""}prices of ${text(d.read)}. ${text(d.note ?? "")}</p>` + d.services.map(s => `<div class="row"><span>${text(s.service)}<small>${text(s.days)}</small></span><b>${money(s.cost)}</b></div>`).join("") : ""));
+    (d ? `<p>${text(d.country)}, ${d.kg ? d.kg + " kg packed, " : ""}prices of ${text(d.read)}. ${text(d.note)}</p>` + d.services.map(s => `<div class="row"><span>${text(s.service)}<small>${text(s.days)}</small></span><b>${money(s.cost)}</b></div>`).join("") : ""));
   $("delivery").hidden = !d && !!window.savedOrder;
   $("foot").textContent = `USD · Shipping, duties and taxes excluded${order.print_prices_read ? ` · JLC3DP's catalogue of ${order.print_prices_read}` : ""} · Not affiliated with JLCPCB`;
   $("json").hidden = false;
@@ -131,14 +131,14 @@ function draw() {
 
 // From the press of a button to its click nothing is drawn: a new price can move the rows, and the click must hit the one it was meant
 // for. On a touch screen the click comes some time after the finger is gone, and if the finger has slipped, none comes.
-let held = false, stale = false, notice = "", timer;
-function paint() {
-  stale = held;
+let held = false, waiting = null, timer;           // `waiting`: the notice of a drawing that was held back
+function paint(notice) {
+  waiting = held ? notice : null;
   if (held) return;
   draw();
   $("notice").textContent = notice;
 }
-const releaseIn = ms => { clearTimeout(timer); timer = setTimeout(() => { held = false; if (stale) paint(); }, ms); };
+const releaseIn = ms => { clearTimeout(timer); timer = setTimeout(() => { held = false; if (waiting != null) paint(waiting); }, ms); };
 document.addEventListener("pointerdown", e => { if (e.target.closest("button")) { held = true; releaseIn(3000); } });
 document.addEventListener("pointerup", () => releaseIn(400));
 for (const end of ["click", "pointercancel"]) document.addEventListener(end, () => releaseIn(0));
@@ -162,8 +162,7 @@ function show(edit, to) {
       bad.push(e.message);
       throw e;
     } finally {
-      notice = bad.join(" ");
-      paint();
+      paint(bad.join(" "));
     }
   });
   queue = answer.catch(() => {});

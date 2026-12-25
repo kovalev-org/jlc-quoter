@@ -375,7 +375,7 @@ def _3mf(data: bytes) -> Iterable[Triangle]:
             size += 100 + len(faces)            # copies of copies add up quickly, even of nothing
             if size > 5_000_000:
                 raise ValueError("the 3MF file has too many triangles or copies of its parts")
-            points =[tuple(scale * c for c in p) for p in points]
+            points = [tuple(scale * c for c in p) for p in points]
             for a, b, c in faces:
                 yield points[a], points[b], points[c]
 

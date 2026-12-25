@@ -152,7 +152,7 @@ def agent_report(args, params):
             ws.db.offline = False
         result = analyze(ws, dict(files=files, name=board.stem, qty=args.qty))
         ws.db.save()
-    dest = Path(args.output or board.with_suffix(".quote.html")).resolve()
+    dest = (args.output or board.with_suffix(".quote.html")).resolve()
     dest.write_text(snapshot(ws, result))
     print(json.dumps(dict(result, report_path=str(dest)), allow_nan=False))
     return result
