@@ -91,6 +91,7 @@ function render(box, html) {
 const key = node => node.dataset?.key ?? node.nodeName;
 function become(old, next) {
   if (old.nodeName === "#text") { old.data = next.data; return old; }
+  const {value} = next;             // a menu loses it along with the options that move
   for (const {name} of [...old.attributes]) if (name !== "open" && !next.hasAttribute(name)) old.removeAttribute(name);
   for (const {name, value} of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
   const left = [...old.childNodes];
@@ -105,7 +106,7 @@ function become(old, next) {
     if (child.parentNode === old && old.moveBefore) old.moveBefore(child, here);       // keeps the focus, in browsers that have it
     else old.insertBefore(child, here);
   });
-  if (old.nodeName === "SELECT" || old.nodeName === "INPUT" && old !== document.activeElement) old.value = next.value;
+  if (old.nodeName === "SELECT" || old.nodeName === "INPUT" && old !== document.activeElement) old.value = value;
   return old;
 }
 
@@ -177,7 +178,7 @@ const addFiles = files => add(...[...files].map(file => ({file})));
 
 // `fields` makes the changed fields of a part from the last answer about it
 const change = (id, fields) => update(parts => parts.map((part, n) => part.id === +id ? {...part, ...fields(order.items[n])} : part));
-const inMaterial = material => ({material, color: undefined, finish: undefined, inserts: undefined});
+const inMaterial = material => ({material, color: undefined, finish: undefined, inserts: undefined, insert_size: undefined});
 
 function changed(form, {name, type, value}) {
   const [field, kind] = name.split("/");

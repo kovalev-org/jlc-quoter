@@ -38,9 +38,55 @@ function printPage(hash="") {
   const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash,reload(){asked.push("reload")}};
   const page=readFileSync(new URL("../src/jlcq/web/prints.js",import.meta.url),"utf8");
   const draw="\nrender=(box,html)=>{box.innerHTML=html};";       // there are no real elements here
-  vm.runInNewContext(page.replace('"use strict";',"")+draw,{window,document,location,history:{replaceState(){}},invoke,setTimeout,clearTimeout});
-  return {window,elements,asked,on,settled:()=>new Promise(done=>setTimeout(done,5))};
+  const context={window,document,location,history:{replaceState(){}},invoke,setTimeout,clearTimeout};
+  vm.runInNewContext(page.replace('"use strict";',"")+draw,context);
+  return {window,elements,asked,on,become:context.become,settled:()=>new Promise(done=>setTimeout(done,5))};
 }
+
+// As much of an element as `become` touches
+class Element {
+  constructor(nodeName,attributes={},...children){
+    this.nodeName=nodeName; this.map=new Map(Object.entries(attributes)); this.childNodes=[];
+    for(const child of children)this.insertBefore(child,null);
+  }
+  get attributes(){return [...this.map].map(([name,value])=>({name,value}))}
+  get dataset(){return {key:this.map.get("data-key")}}
+  hasAttribute(name){return this.map.has(name)}
+  getAttribute(name){return this.map.get(name)??null}
+  setAttribute(name,value){this.map.set(name,value)}
+  removeAttribute(name){this.map.delete(name)}
+  remove(){
+    const all=this.parentNode?.childNodes;
+    all?.splice(all.indexOf(this),1);
+    this.parentNode=null;
+  }
+  insertBefore(child,before){
+    child.remove();
+    this.childNodes.splice(before?this.childNodes.indexOf(before):this.childNodes.length,0,child);
+    child.parentNode=this;
+  }
+  get value(){                       // of a menu
+    const all=this.childNodes;
+    return (all.includes(this.picked)?this.picked:all.find(o=>o.map.has("selected"))??all[0])?.map.get("value")??"";
+  }
+  set value(value){this.picked=this.childNodes.find(o=>o.map.get("value")===value)}
+}
+
+test("printed parts: a menu shows what is chosen by now, and rows stay the same elements in a new order",()=>{
+  const {become}=printPage();
+  const option=(value,selected)=>new Element("OPTION",{value,...selected&&{selected:""}});
+  const menu=new Element("SELECT",{},option("oil-spraying",true));
+  assert.equal(become(menu,new Element("SELECT",{},option(""),option("oil-spraying",true))),menu);
+  assert.equal(menu.value,"oil-spraying");
+  menu.value="";                     // picked by hand, and refused
+  become(menu,new Element("SELECT",{},option(""),option("oil-spraying",true)));
+  assert.equal(menu.value,"oil-spraying");
+  const row=key=>new Element("TR",{"data-key":key}), rows=(...keys)=>new Element("TBODY",{},...keys.map(row));
+  const table=rows("a","b","c"), [a,,c]=table.childNodes;
+  become(table,rows("c","d","a"));
+  assert.deepEqual(table.childNodes.map(r=>r.dataset.key),["c","d","a"]);
+  assert.ok(table.childNodes[0]===c&&table.childNodes[2]===a);
+});
 
 test("printed parts: a model file is measured once and leaves the page as numbers only",async()=>{
   const {window,elements,asked}=printPage();

@@ -87,7 +87,7 @@ def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, p: dict, cache) -> tupl
         for k, v in (("width_mm", w), ("height_mm", h)):
             if k not in pcb_d:
                 filled[k] = float(v)
-    notes = [f"detected from {', '.join(srcs)}: " + ", ".join(f"{k}={v}" for k, v in filled.items())]
+    notes = [f"detected from {', '.join(path.name for path in paths)}: " + ", ".join(f"{k}={v}" for k, v in filled.items())]
     defaults = [f.key for f in rep.findings if f.source == "default" and f.key in filled]
     if defaults:
         notes.append("Assumed defaults (absent from files): " + ", ".join(defaults))
@@ -236,14 +236,15 @@ def measure(name: str, data: bytes, step_meshes: list[int] | None = None) -> dic
 
 
 def quote_order(job: dict, folder: Path, p: dict, qty: int | None, db: PartDB | None = None, *, cache=None) -> list[Item]:
-    """Price every section of a job. `qty` is the number of boards or, in an order without any, of each printed part."""
+    """Price every section of a job. `qty` is the number of boards (of panels, if they aren't assembled) or, in an order
+    without any, of each printed part."""
     cache = {} if cache is None else cache
     if qty is not None and qty <= 0:
         raise ValueError("quantity must be positive")
     parts = job.get("print", [])
-    if not isinstance(parts, list):
-        raise ValueError("write [[print]] with double brackets: an order can have several printed parts")
-    items, boards = [], None
+    if not isinstance(parts, list) or not all(isinstance(part, dict) for part in parts):
+        raise ValueError("write [[print]] with double brackets, once for each printed part, and its options below")
+    items, boards, unit = [], None, ""
     if set(job) != {"print"}:
         pcb, pq, aq, stats = _job_quotes({k: v for k, v in job.items() if k != "print"}, folder, p, qty, db, cache=cache)
         unit = "panel" if pcb.panel == "customer" and pcb.boards_per_panel == 1 else "board"
@@ -256,14 +257,18 @@ def quote_order(job: dict, folder: Path, p: dict, qty: int | None, db: PartDB | 
     for part in parts:
         part = {"other_inserts": several_inserts, **part}
         if file := part.pop("file", None):       # keys set in the job win over what the file measures
+            if not isinstance(file, str):
+                raise ValueError(f"file names one model, not {file!r}. Write a [[print]] section for each")
             path = folder / file
             if path not in cache:
-                cache[path] = measure(file, path.read_bytes())
+                cache[path] = measure(path.name, path.read_bytes())
             part = {**cache[path], **part}
         name, problems, per_board = part.pop("name", ""), part.pop("problems", []), part.pop("per_board", None)
         if per_board is not None:
             if boards is None or "qty" in part:
                 raise ValueError("per_board needs a [pcb] section in the same job, and no qty")
+            if unit == "panel":
+                raise ValueError("per_board: this order counts your own panels, not the boards on them. Set qty for the printed part")
             part["qty"] = per_board * boards
         elif boards is None and qty is not None:
             part["qty"] = qty

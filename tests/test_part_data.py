@@ -166,6 +166,21 @@ def test_old_offline_data_is_named(analyze, db):
     assert "older than 14 days" in old and "'jlcq parts C1 C3'" in old
 
 
+def test_where_an_installed_package_keeps_its_cache(monkeypatch, tmp_path):
+    monkeypatch.setattr(parts, "__file__", str(tmp_path / "lib/jlcq/parts.py"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    assert PartDB().path == tmp_path / "cache/jlcq/parts.json"
+    monkeypatch.delenv("XDG_CACHE_HOME")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert PartDB().path == tmp_path / ".cache/jlcq/parts.json"
+
+    def nobody():
+        raise RuntimeError("Could not determine home directory.")
+    monkeypatch.setattr(Path, "home", nobody)
+    with pytest.raises(ValueError, match="set XDG_CACHE_HOME"):
+        PartDB()
+
+
 def test_cache_file_survives(tmp_path, network, capsys):
     f = tmp_path / "parts.json"
     one, two = PartDB(f), PartDB(f)

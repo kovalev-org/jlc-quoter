@@ -56,6 +56,8 @@ class PrintSpec:
         for name, n, least in (("qty", s.qty, 1), ("inserts", s.inserts, 0)):
             if n % 1 or n < least:
                 raise ValueError(f"{name} must be a whole number, at least {least}")
+        if s.insert_size and "inserts" not in d:
+            raise ValueError("insert_size also needs inserts, their number in each piece")
         if s.build not in BUILDS:
             raise ValueError(f"build must be one of {', '.join(BUILDS)}, not {s.build!r}")
         return s

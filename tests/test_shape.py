@@ -109,7 +109,9 @@ def test_ascii_stl_and_obj():
     approx(read_shape("a.STL", ascii_stl(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE, quads=True)), 27, 54, (30, 30, 30))
-    with pytest.raises(ValueError, match="in capitals"):        # "Failed to parse", says the form
+    with pytest.raises(ValueError, match="a point or a part that isn't in it"):
+        read_shape("a.obj", obj_file([(0, 0, 0), (30, 0, 0), (0, 30, 0), (0, 0, 30)], [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]))
+    with pytest.raises(ValueError, match="in capitals"):       # "Failed to parse", says the form
         read_shape("a.stl", ascii_stl(CUBE).upper())
 
 

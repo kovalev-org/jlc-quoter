@@ -65,7 +65,7 @@ with a space or a `*`: `-s "color=Natural Gray"`.
 | `color` | the material's first | `White`, `Black`, … |
 | `finish` | what the form preselects | `none`, `sanding`, `spray-painting/matte/black`, …; several as `sanding,spray-painting/matte/black` |
 | `inserts` | 0 | brass threaded inserts in each piece |
-| `insert_size` | | `M3*5.8*0.56`, `M3*4*5`, `M3*6.25`, `M4*5*4`, `M5*6*5`, `DPLK-M3`, `M4*5*8`, `M3*4*3`; all cost the same |
+| `insert_size` | | `M3*5.8*0.56`, `M3*4*5`, `M3*6.25`, `M4*5*4`, `M5*6*5`, `DPLK-M3`, `M4*5*8`, `M3*4*3`; all cost the same. Needs `inserts` |
 | `qty` | 1 | pieces |
 | `build` | `standard` | `expedited` |
 

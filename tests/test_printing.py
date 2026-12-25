@@ -1,6 +1,7 @@
 """3D printed parts: what JLC3DP takes, what it refuses, and orders that hold them. Prices are checked against the form's
 in test_observations.py."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -67,7 +68,8 @@ def test_what_the_form_refuses_gets_no_price(quote, spec, why):
 @pytest.mark.parametrize("wrong", [
     dict(volume_cm3=0), dict(volume_cm3=float("inf")), dict(volume_cm3="big"), dict(size="40x30"), dict(size="axbxc"),
     dict(size="nanx1x1"), dict(size=[40, -30, 20]), dict(size=40), dict(area_cm2=-9), dict(area_cm2=float("inf")),
-    dict(qty=0), dict(qty=1.5), dict(inserts=-1), dict(build="slow"), dict(infill=20), dict(finish=3), dict(finish=True), dict(finish=["sanding", 3]),
+    dict(qty=0), dict(qty=1.5), dict(inserts=-1), dict(insert_size="M3*4*5"), dict(build="slow"),
+    dict(infill=20), dict(finish=3), dict(finish=True), dict(finish=["sanding", 3]),
 ])
 def test_unusable_numbers(quote, wrong):
     with pytest.raises(ValueError):
@@ -139,7 +141,9 @@ def test_order_of_boards_and_prints(p, tmp_path):
     assert [i.qty for i in quote_order({"pcb": panel, "pcba": {"smt_joints": 9}, **each}, tmp_path, p, 6)] == [20, 6, 6]
     inserts = quote_order({"print": [{**PART, "inserts": 1}, {**PART, "inserts": 1}]}, tmp_path, p, None)
     assert [i.quote.items()["finishing"] for i in inserts] == [1.05, 1.05]
-    for wrong in {"print": [{**PART, "per_board": 1}]}, {"pcb": BOARD, "print": [{**PART, "per_board": 1, "qty": 2}]}, {"print": PART}:
+    own_panel = {**BOARD, "panel": "customer"}            # nobody knows how many boards are on it
+    for wrong in ({"print": [{**PART, "per_board": 1}]}, {"pcb": BOARD, "print": [{**PART, "per_board": 1, "qty": 2}]}, {"print": PART},
+                  {"print": ["lid.stl"]}, {"print": [{"file": ["a.stl", "b.stl"]}]}, {"pcb": own_panel, **each}):
         with pytest.raises(ValueError):
             quote_order(wrong, tmp_path, p, None)
 
@@ -213,6 +217,14 @@ def test_order_as_a_web_page(run, tmp_path):
     order = job.read_text()
     run("quote", job, "--html", job, code=2)             # like `jlcq print --html *.stl`, it would overwrite the user's file
     assert job.read_text() == order
+
+
+def test_a_page_to_pass_on_names_no_folders(run, tmp_path):
+    board, lid, page = Path(__file__).parent / "data/plain2-gerbers.zip", tmp_path / "lid.stl", tmp_path / "order.html"
+    write_stl(blocks([box(20, 20, 20)]), lid)
+    for command, file in ("quote", board), ("print", lid):
+        shown = run(command, file, "--html", page) + page.read_text()
+        assert file.name in shown and str(file.parent) not in shown
 
 
 def test_model_files_in_an_order(run, tmp_path):

@@ -271,6 +271,8 @@ def _obj(data: bytes) -> Iterable[Triangle]:
             points.append(tuple(map(float, rest[:3])))
         elif word == b"f":
             face = [int(r.split(b"/")[0]) for r in rest]
+            if 0 in face:           # they count from 1, or from -1 backwards
+                raise IndexError
             yield from _cut([points[n - 1 if n > 0 else n] for n in face])
 
 
@@ -328,6 +330,8 @@ class _Model:
             self.points.append((float(a["x"]), float(a["y"]), float(a["z"])))
         elif tag == "triangle":
             self.faces.append((int(a["v1"]), int(a["v2"]), int(a["v3"])))
+            if min(self.faces[-1]) < 0:
+                raise IndexError
         elif tag == "object":
             self.points, self.faces, self.components = self.objects[a["id"]] = [], [], []
         elif tag == "component":

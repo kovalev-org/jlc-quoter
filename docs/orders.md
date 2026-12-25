@@ -66,6 +66,9 @@ All three sections are optional, but there has to be at least one.
 `-q` sets the number of boards. Printed parts follow it with `per_board` and keep their own `qty` otherwise. In an order
 without boards, `-q` sets the pieces of every part.
 
+For [panels](boards.md#panels) of bare boards, `-q` counts the panels, as JLCPCB's form does; with a `[pcba]` section it
+counts the boards. `per_board` counts boards either way.
+
 JLCPCB sells bare boards in fixed quantities. To assemble 7, write `qty = 7` under `[pcba]` and `qty = 10` under `[pcb]`, or
 use `-q 7`: either way the price covers all 10 boards.
 

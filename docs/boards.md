@@ -69,7 +69,7 @@ An option that JLCPCB doesn't offer for your number of layers has no price: `jlc
 
 - **"Panel by JLCPCB"**, `panel = "jlc"`: `size` is one board, `panel_x` and `panel_y` count the boards along its width
   and height, `rails` is `x`, `y` or `both`. JLCPCB cuts the boards with V-cuts and no gap; set `panel_spacing_mm` if
-  you need one. `qty` counts panels.
+  you need one. `qty` counts panels, and so does `-q` unless the boards get assembled.
 - **"Panel by Customer"**, `panel = "customer"`: your files already hold the panel, and `size` is the whole panel.
 - **Different boards on one panel**: set `designs`. Each design after the first adds $4.06 to the board and a second
   setup fee to the assembly. `jlcq` counts designs by comparing the sizes of the boards, so set the number yourself when

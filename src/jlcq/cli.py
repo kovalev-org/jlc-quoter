@@ -219,7 +219,8 @@ def _print_breaks(orders: list[tuple[list[Item], dict]]) -> None:
     if len(kinds) == 1:
         columns = []            # it would repeat the total
     heads = {"parts": "(parts)", "print": "printed"}
-    print(f"{'qty':>6}" + "".join(f" {heads.get(k, k):>10}" for k in columns) + f" {'total':>10} {'per unit':>10}"
+    panels = not assembly and any(i.kind == "pcb" and i.qty != order["qty"] for items, order in orders for i in items)
+    print(f"{'panels' if panels else 'qty':>6}" + "".join(f" {heads.get(k, k):>10}" for k in columns) + f" {'total':>10} {'per unit':>10}"
           + "  tier / unit" * assembly)
     warnings = []
     for items, order in orders:
