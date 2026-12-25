@@ -543,6 +543,9 @@ def _drilled(shapes: list[Shape], attrs: dict[str, str]) -> list[Hole]:
 
 # --------------------------------------------------------------------------- loading
 
+BAD_ZIP = (zipfile.BadZipFile, zlib.error, RuntimeError)        # RuntimeError: a password, an unknown compression
+
+
 def _read_files(path: str | Path) -> list[tuple[str, str]]:
     path = Path(path)
     out = []
@@ -557,7 +560,7 @@ def _read_files(path: str | Path) -> list[tuple[str, str]]:
                 if n.lower().endswith(("/", ".zip")) or "__MACOSX" in n:
                     continue
                 out.append((n, z.read(n).decode(errors="replace")))
-    except (zipfile.BadZipFile, zlib.error, RuntimeError) as e:     # RuntimeError: a password, an unknown compression
+    except BAD_ZIP as e:
         raise ValueError(f"{path.name}: {e}") from None
     return out
 

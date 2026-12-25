@@ -25,6 +25,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .gerbers import _read_files, parse_gerber
+from .shape import joined
 
 MERGE_MM = 1.6           # same-pin pads closer than this are pieces of one pad
 
@@ -44,20 +45,9 @@ def _count(pads: list[tuple[str, float, float]]) -> int:
     for pin, x, y in pads:
         spots[(round(x, 2), round(y, 2))].add(pin)
     keys = list(spots)
-    parent = list(range(len(keys)))
-
-    def find(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for i in range(len(keys)):
-        for j in range(i + 1, len(keys)):
-            (xi, yi), (xj, yj) = keys[i], keys[j]
-            if spots[keys[i]] & spots[keys[j]] - {""} and (xi - xj) ** 2 + (yi - yj) ** 2 < MERGE_MM ** 2:
-                parent[find(i)] = find(j)
-    return len({find(i) for i in range(len(keys))})
+    near = ((i, j) for i, a in enumerate(keys) for j, b in enumerate(keys[:i])
+            if spots[a] & spots[b] - {""} and (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 < MERGE_MM ** 2)
+    return len(set(joined(len(keys), near)))
 
 
 def _sexpr(text: str) -> list:
