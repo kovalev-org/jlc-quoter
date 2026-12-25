@@ -6,7 +6,7 @@ import runpy
 
 import pytest
 
-from jlcq.web import STATIC, print_request
+from jlcq.web import STATIC
 from make_test_parts import blocks, box, write_stl
 
 
@@ -91,7 +91,6 @@ def test_printed_parts(browser, tmp_path):
     model = b"v 0 0 0\nv 30 0 0\nv 0 30 0\nv 0 0 30\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n"
     measure = runpy.run_path(str(STATIC / "browser_engine.py"))["call_measure"]
     part = json.loads(measure("corner.obj", model))
-    assert part == print_request("measure", dict(name="corner.obj", data=base64.b64encode(model).decode()), {})   # local server
     assert (part["volume_cm3"], part["size"], part["problems"]) == (4.5, "30x30x30", [])
     order = browser("print", parts=[{**part, "qty": 2, "problems": ["The mesh isn't closed"]},dict(volume_cm3=5, size="20x20x20", material="x-resin", qty=9)], to="US")
     cube, refused = order["items"]

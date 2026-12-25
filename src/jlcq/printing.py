@@ -95,15 +95,16 @@ def _finishes(s: PrintSpec, m: dict, q: PrintQuote, rules: dict) -> list[str]:
     color, name = m["colors"][q.color], f"{m['name']} {q.color}"
     offered, small = color["finishes"], rules["sanding_min_cm3"]        # nothing is sanded in a smaller box
     too_small = 0 < math.prod(s.size) < small * 1000
-    if s.finish is None:
-        kind = color["preselected"]
-        if kind == "sanding" and too_small:
-            q.warnings.append(f"Not sanded: JLC3DP sands no part whose box is under {small:g} cm3.")
-            return []
-        return [kind] if kind else []
-    wanted = ["/".join(map(slug, w.split("/"))) for w in s.finish]
+    if s.finish is not None:
+        wanted = ["/".join(map(slug, w.split("/"))) for w in s.finish]
+    elif color["preselected"] == "sanding" and too_small:
+        q.warnings.append(f"Not sanded: JLC3DP sands no part whose box is under {small:g} cm3.")
+        wanted = []
+    else:
+        wanted = list(filter(None, [color["preselected"]]))
     for w in wanted:
         kind, _, look = w.partition("/")
+        rate = rules["finishes"].get(kind)
         if kind not in offered:
             others = [c for c, other in m["colors"].items() if kind in other["finishes"]]
             q.refuse(f"JLC3DP offers no {kind.replace('-', ' ')} for {name}, only: {', '.join(offered) or 'no finish at all'}."
@@ -114,6 +115,10 @@ def _finishes(s: PrintSpec, m: dict, q: PrintQuote, rules: dict) -> list[str]:
             q.refuse(f"{kind} comes in one kind only: write {kind!r}.")
         elif kind == "sanding" and too_small:
             q.refuse(f"JLC3DP sands no part whose box is under {small:g} cm3. Set finish = \"none\".")
+        elif rate is None:
+            q.refuse(f"The price of {kind.replace('-', ' ')} hasn't been measured yet.")
+        elif rate.get("per_cm2") and not s.area_cm2:
+            q.refuse(f"{kind.replace('-', ' ').capitalize()} is charged by surface: set area_cm2.")
     kinds = [w.partition("/")[0] for w in wanted]
     if len(set(kinds)) < len(kinds):
         q.refuse("The same finish is there twice.")
@@ -171,13 +176,6 @@ def quote_print(s: PrintSpec, p: dict) -> PrintQuote:
     elif batch and not lead["batch_hours"]:
         q.refuse(f"JLC3DP has no {s.build} build for {m['batch']['pieces']} pieces or more that weigh "
                  f"{m['batch']['kg']} kg together.")
-    for kind in (f.partition("/")[0] for f in finishes):
-        if kind not in color["finishes"]:
-            continue                 # refused above
-        if kind not in rules["finishes"]:
-            q.refuse(f"The price of {kind.replace('-', ' ')} hasn't been measured yet.")
-        elif rules["finishes"][kind].get("per_cm2") and not s.area_cm2:
-            q.refuse(f"{kind.replace('-', ' ').capitalize()} is charged by surface: set area_cm2.")
     if q.refused:
         return q
 
@@ -261,7 +259,6 @@ def compare(s: PrintSpec, p: dict) -> list[dict]:
         row = dict(material=key, name=m["name"], technology=m["technology"], colors=list(m["colors"]))
         for build in BUILDS:
             q = quote_print(replace(s, material=key, color="", finish=None, inserts=0, insert_size="", build=build), p)
-            row.update(color=q.color, finish=q.finish)
             row[build] = dict(total=None, why=next(iter(q.refused.values()))) if q.refused else dict(total=q.total, hours=q.hours)
-        rows.append(row)
+        rows.append(dict(row, color=q.color, finish=q.finish))
     return sorted(rows, key=lambda r: (r["standard"]["total"] is None, r["standard"]["total"]))

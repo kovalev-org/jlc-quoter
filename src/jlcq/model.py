@@ -52,8 +52,8 @@ class Quote:
 def _from_dict(cls, data: dict[str, Any]):
     types = {f.name: f.type for f in fields(cls)}
     if unknown := sorted(set(data) - types.keys()):
-        near = [get_close_matches(name, types, 1) for name in unknown]
-        raise ValueError("unknown option " + ", ".join(name + (f" (did you mean {n[0]}?)" if n else "") for name, n in zip(unknown, near)))
+        raise ValueError("unknown option " + ", ".join(
+            name + "".join(f" (did you mean {near}?)" for near in get_close_matches(name, types, 1)) for name in unknown))
     for name, v in data.items():
         if types[name] in ("int", "float") and (isinstance(v, bool) or not isinstance(v, (int, float))):
             raise ValueError(f"{name} must be a number, not {v!r}")

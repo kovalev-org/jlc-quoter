@@ -7,6 +7,7 @@ import json
 import sys
 import tomllib
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from . import bom as B
@@ -48,23 +49,25 @@ def _sets(pairs: list[str] | None) -> dict:
     return out
 
 
-def _qtys(s: str | None) -> list[int] | None:
+def _numbers(text: str) -> list[int]:
     try:
-        return [int(x) for x in s.split(",")] if s else None
+        return [int(x) for x in text.split(",")]
     except ValueError:
-        raise ValueError(f"-q takes whole numbers, like 5 or 5,10,50, not {s!r}") from None
+        raise argparse.ArgumentTypeError(f"expected whole numbers, like 5 or 5,10,50, not {text!r}") from None
 
 
-def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board", facts: list[str] = []) -> None:
+def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board", facts: Iterable[str] = ()) -> None:
     print(f"== {title}")
-    if q.price is None and not q.lines:
-        print("\n".join(["  NO PRICE", *facts]))
-        return print_warnings(q.warnings)
     for l in q.lines:
         note = f"  ({l.note})" if l.note else ""
         print(f"  {l.label:<34} {l.amount:>10.2f}  [{l.key}]{note}")
-    each = f"   ${q.total / per:.4f}/{unit}" if per else ""
-    print("\n".join([f"  {'TOTAL' if q.price is not None else 'PARTIAL TOTAL':<34} {q.total:>10.2f}{each}", *facts]))
+    if q.price is None and not q.lines:
+        print("  NO PRICE")
+    else:
+        each = f"   ${q.total / per:.4f}/{unit}" if per else ""
+        print(f"  {'TOTAL' if q.price is not None else 'PARTIAL TOTAL':<34} {q.total:>10.2f}{each}")
+    for fact in facts:
+        print(f"  {fact}")
     print_warnings(q.warnings)
 
 
@@ -74,9 +77,10 @@ def print_warnings(warnings: list[str]) -> None:
 
 
 # ---------------------------------------------------------------------------
+# The commands. Those that quote return whether everything has a price; main() makes the exit code of it.
 
-def cmd_pcb(a, p) -> None:
-    show_order({"pcb": {"qty": PcbSpec.qty, **_sets(a.set)}}, Path(), a, p)
+def cmd_pcb(a, p) -> bool:
+    return show_order({"pcb": {"qty": PcbSpec.qty, **_sets(a.set)}}, Path(), a, p)
 
 
 def _db(a) -> PartDB:
@@ -92,15 +96,15 @@ def print_bom(st: B.BomStats) -> None:
         print(f"  ! {w}")
 
 
-def cmd_quote(a, p) -> None:
+def cmd_quote(a, p) -> bool:
     db = _db(a)
     try:
-        _quote(a, p, db)
+        return _quote(a, p, db)
     finally:
         db.save()      # what was looked up stays, even when the BOM has an error
 
 
-def _quote(a, p, db) -> None:
+def _quote(a, p, db) -> bool:
     path = Path(a.job)
     if path.suffix.lower() == ".toml":
         if a.bom or a.cpl:
@@ -123,17 +127,17 @@ def _quote(a, p, db) -> None:
         if sect not in ("pcb", "pcba") or not key:
             raise ValueError(f"-s takes pcb.KEY=VAL or pcba.KEY=VAL here, not {k}. Printed parts are changed in the order file")
         job.setdefault(sect, {})[key] = v
-    show_order(job, path.parent, a, p, db)
+    return show_order(job, path.parent, a, p, db)
 
 
-def cmd_print(a, p) -> None:
+def cmd_print(a, p) -> bool:
     sets = _sets(a.set)
-    show_order({"print": [{"file": f, **sets} for f in a.files] or [sets]}, Path(), a, p)
+    return show_order({"print": [{"file": f, **sets} for f in a.files] or [sets]}, Path(), a, p)
 
 
-def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) -> None:
+def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) -> bool:
     """Print an order for each quantity asked for: in full for one, as a table of price breaks for several."""
-    qtys, cache, orders, errors = _qtys(a.qty) or [None], {}, [], []
+    qtys, cache, orders, errors = a.qty or [None], {}, [], []
     if (a.html or a.compare) and len(qtys) > 1:
         raise ValueError(f"--{'html' if a.html else 'compare'} takes one quantity")
     for q in qtys:
@@ -154,8 +158,7 @@ def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) ->
         _print_order(*orders[0], with_materials=a.compare)
     else:
         _print_breaks(orders)
-    if not all(order["complete"] for _, order in orders):
-        sys.exit(NO_PRICE)
+    return all(order["complete"] for _, order in orders)
 
 
 def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
@@ -170,9 +173,9 @@ def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
         facts = []
         if i.kind == "print":
             surface = f", {i.spec.area_cm2:g} cm2 of surface" if i.spec.area_cm2 else ""
-            facts.append(f"  Each piece {i.spec.volume_cm3:g} cm3{surface}{f', {mm(i.spec.size)}' if i.spec.size[0] else ''}")
+            facts.append(f"Each piece {i.spec.volume_cm3:g} cm3{surface}{f', {mm(i.spec.size)}' if i.spec.size[0] else ''}")
             if i.quote.hours:
-                facts.append(f"  Build time {i.quote.hours / 24:g} days, without delivery")
+                facts.append(f"Build time {i.quote.hours / 24:g} days, without delivery")
         print_quote(i.title, i.quote, i.qty, i.unit, facts)
         if with_materials:
             print_materials(order["items"][n]["materials"])
@@ -182,7 +185,7 @@ def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
         boards = [i for i in items if i.kind != "print"]
         each = f"   ${total / boards[-1].qty:.4f}/{boards[-1].unit}" if boards else ""
         print(f"\n== {label} (excl. shipping/tax) {total:.2f}{each}")
-    missing = [l.part for i in items if i.bom for l in i.bom.lines if l.in_library is False]
+    missing = [part for i in items if i.bom for part in i.bom.not_in_library]
     if missing:
         print(f"  ! Not in JLC's assembly library according to jlcsearch: {', '.join(missing)}. JLC may refuse "
               "to place them. Check them on the order form before relying on this total.")
@@ -245,7 +248,7 @@ def _toml_val(v) -> str:
     return f'"{v}"'
 
 
-def cmd_detect(a, p) -> None:
+def cmd_detect(a, p) -> bool | None:
     from .detect import pcb_fields
     rep = _detect_files([Path(f) for f in a.files])
     print(f"{'option':<22} {'value':<16} {'from':<9} based on")
@@ -258,21 +261,23 @@ def cmd_detect(a, p) -> None:
         for c in rep.choices:
             print(f"  - {c}")
     fields_ = pcb_fields(rep)
-    if a.qty:
-        fields_["qty"] = int(a.qty)
+    if a.qty is not None:
+        fields_["qty"] = a.qty
     print("\n[pcb]")
     for k, v in fields_.items():
         if k == "via_in_pad":
             print(f"# via_in_pad = {v}   (vias inside SMD pads; consider via_covering = \"epoxy_filled\")")
             continue
         print(f"{k} = {_toml_val(v)}")
-    if a.qty:
+    if a.qty is not None:
         if "size" not in fields_:
             raise ValueError("No board dimensions detected. Set pcb.size or include the outline.")
         fields_.pop("via_in_pad", None)
         spec = PcbSpec.from_dict(fields_)
+        q = quote_pcb(spec, p)
         print()
-        print_quote(pcb_title(spec), quote_pcb(spec, p), spec.qty * spec.boards_per_panel)
+        print_quote(pcb_title(spec), q, spec.qty * spec.boards_per_panel)
+        return q.price is not None
 
 
 def cmd_check(a, p) -> None:
@@ -363,10 +368,10 @@ def cmd_parts(a, p) -> None:
     db.save()
 
 
-def cmd_report(a, p) -> None:
+def cmd_report(a, p) -> bool:
     from .reports import agent_report
-    if agent_report(a, p)["status"] != "estimated":
-        sys.exit(NO_PRICE)
+    report = agent_report(a, p)
+    return not (report["refused"] or report["incomplete"])
 
 
 def cmd_web(a, p) -> None:
@@ -380,7 +385,7 @@ def cmd_probe(a, p) -> None:
 
 def cmd_boards(a, p) -> None:
     from .boards import generate
-    files = generate(Path(a.out), [int(x) for x in a.layers.split(",")], a.only)
+    files = generate(Path(a.out), a.layers, a.only)
     print(f"wrote {sum(f.suffix == '.zip' for f in files)} gerber zips under {a.out}/")
     for f in files:
         if f.name.startswith("plan-"):
@@ -407,20 +412,20 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("pcb", help="quote a bare PCB from flags")
     s.add_argument("-s", "--set", action="append", metavar="KEY=VAL",
                    help="PcbSpec field, e.g. -s layers=4 -s size=80x60 -s finish=enig")
-    s.add_argument("-q", "--qty", help="qty or comma list for a price-break table")
+    s.add_argument("-q", "--qty", type=_numbers, help="qty or comma list for a price-break table")
 
     s = sub.add_parser("quote", help="quote an order file (boards, their assembly, 3D prints) or a board's production files")
     s.add_argument("job", help="job TOML, Gerber zip/folder or .kicad_pcb")
     s.add_argument("--bom", help="production BOM CSV for a direct board quote")
     s.add_argument("--cpl", help="component placement CSV for a direct board quote")
     s.add_argument("-s", "--set", action="append", metavar="SECTION.KEY=VAL", help="override, e.g. pcba.tier=standard")
-    s.add_argument("-q", "--qty", help="qty or comma list for a price-break table")
+    s.add_argument("-q", "--qty", type=_numbers, help="qty or comma list for a price-break table")
 
     s = sub.add_parser("print", help="quote 3D printed parts (JLC3DP) from model files or plain numbers")
     s.add_argument("files", nargs="*", help="STL, STEP, OBJ or 3MF files; without any, set volume_cm3, size and area_cm2")
     s.add_argument("-s", "--set", action="append", metavar="KEY=VAL",
                    help="PrintSpec field for every part, e.g. -s material=pa12-hp -s finish=dyeing -s build=expedited")
-    s.add_argument("-q", "--qty", help="pieces of each part, or a comma list for a price-break table")
+    s.add_argument("-q", "--qty", type=_numbers, help="pieces of each part, or a comma list for a price-break table")
     s.add_argument("--compare", action="store_true", help="price the part in every material")
 
     s = sub.add_parser("materials", help="list JLC3DP's materials, colours and finishes")
@@ -435,7 +440,7 @@ def main(argv: list[str] | None = None) -> None:
 
     s = sub.add_parser("detect", help="read the PCB order options a board needs from its .kicad_pcb and/or gerbers")
     s.add_argument("files", nargs="+", help=".kicad_pcb, gerber zip or folder, .gbrjob")
-    s.add_argument("-q", "--qty", help="also quote this many boards")
+    s.add_argument("-q", "--qty", type=int, help="also quote this many boards")
 
     s = sub.add_parser("parts", help="look up LCSC parts (price ladder, JLC type), caching them")
     s.add_argument("codes", nargs="+")
@@ -455,7 +460,7 @@ def main(argv: list[str] | None = None) -> None:
 
     s = sub.add_parser("boards", help="generate probe boards (gerber zips, BOM/CPL) + plans to upload to JLC")
     s.add_argument("-o", "--out", default="probe-boards")
-    s.add_argument("--layers", default="1,2,4", help="layer counts for bare-PCB probes")
+    s.add_argument("--layers", type=_numbers, default=[1, 2, 4], help="layer counts for bare-PCB probes, default 1,2,4")
     s.add_argument("--only", choices=["all", "pcb", "pcba"], default="all")
 
     for name in ("pcb", "quote", "print"):
@@ -474,11 +479,13 @@ def main(argv: list[str] | None = None) -> None:
 
     a = ap.parse_args(argv)
     try:
-        globals()["cmd_" + a.cmd](a, P.rates(a.params))
+        complete = globals()["cmd_" + a.cmd](a, P.rates(a.params))
     except FileNotFoundError as e:
         sys.exit(f"error: file not found: {e.filename}")
     except (ValueError, OSError, zipfile.BadZipFile) as e:
         sys.exit(f"error: {e}")
+    if complete is False:
+        sys.exit(NO_PRICE)
 
 
 if __name__ == "__main__":

@@ -96,16 +96,13 @@ def obj(tris, quads=False):
     return b"vn 0 0 1\n" + obj_file(points, [[f"{points.index(p) - len(points)}//1" for p in f] for f in faces])
 
 
-def test_ascii_stl_and_obj(tmp_path):
+def test_ascii_stl_and_obj():
     approx(read_shape("a.stl", ascii_stl(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.STL", ascii_stl(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE, quads=True)), 27, 54, (30, 30, 30))
     with pytest.raises(ValueError, match="in capitals"):        # "Failed to parse", says the form
         read_shape("a.stl", ascii_stl(CUBE).upper())
-    write_stl(CUBE, tmp_path / "a.stl")
-    named = b"FACET made".ljust(80) + (tmp_path / "a.stl").read_bytes()[80:]        # a binary file may say anything there
-    approx(read_shape("a.stl", named), 27, 54, (30, 30, 30))
 
 
 def prism(outline, height):
@@ -138,9 +135,10 @@ def test_obj_face_that_is_bent(first):
     approx(read_shape("a.obj", bent), 37.33333, 73.798, (40, 40, 40), rel=1e-5)          # as on the form
 
 
-def test_binary_stl_that_starts_like_a_text_one(tmp_path):
+@pytest.mark.parametrize("header", [b"solid facet", b"FACET made"])
+def test_binary_stl_that_starts_like_a_text_one(tmp_path, header):
     write_stl(CUBE, tmp_path / "a.stl")
-    data = b"solid facet".ljust(80) + (tmp_path / "a.stl").read_bytes()[80:]
+    data = header.ljust(80) + (tmp_path / "a.stl").read_bytes()[80:]
     approx(read_shape("a.stl", data), 27, 54, (30, 30, 30))
 
 

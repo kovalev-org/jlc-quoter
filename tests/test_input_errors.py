@@ -50,9 +50,9 @@ def test_user_mistakes_end_in_one_error_line(tmp_path):
     for quantity in "1", "1,10":
         with pytest.raises(SystemExit, match="error: part.3mf: .*password"):
             cli.main(["print", str(model), "-q", quantity])
+    (tmp_path / "order.toml").write_text("[[print]]\nvolume_cm3 = 1\n")
     for command, why in (("print", "gone.stl"), "file not found: .*gone.stl"), (("quote", "part.stl"), "use `jlcq print part.stl`"), (
             ("check", "gone"), "gone not found. .* git clone"), (("quote", "order.toml", "-s", "print.qty=3"), "changed in the order file"):
-        (tmp_path / "order.toml").write_text("[[print]]\nvolume_cm3 = 1\n")
         with pytest.raises(SystemExit, match="error: .*" + why):
             cli.main([command[0], str(tmp_path / command[1]), *command[2:]])
     for wrong, why in ("qty=abc", "qty must be a number, not 'abc'"), ("qty=0", "qty must be positive"):
@@ -98,26 +98,28 @@ def test_server_answers_every_error(monkeypatch, p):
         port = s.getsockname()[1]
     threading.Thread(target=serve, args=(p, port), daemon=True).start()
 
-    def post(body, path="/agent"):
-        page = {} if path == "/agent" else {"Origin": f"http://127.0.0.1:{port}"}
+    def post(body, path="/agent", headers={"Content-Type": "application/json"}):
         for _ in range(50):
             conn = HTTPConnection("127.0.0.1", port, timeout=20)
             try:
-                conn.request("POST", path, body, {"Content-Type": "application/json", **page})
+                conn.request("POST", path, body, headers)
                 break
             except ConnectionRefusedError:    # the server is still starting
                 time.sleep(.1)
         res = conn.getresponse()
-        return res.status, json.loads(res.read())["error"]
+        return res.status, json.loads(res.read())
 
-    status, error = post(json.dumps({"files": {"gerbers": b64encode(encrypted_zip()).decode()}}))
-    assert status == 400 and "password" in error
-    large = b"[" + b" " * (32 * 2 ** 20) + b"]"
-    assert post(large) == (400, "Upload fewer than 24 MB of files.")
-    assert post(large, "/measure") == (400, "Expected a JSON object.")       # a model file may be larger
+    status, answer = post(json.dumps({"files": {"gerbers": b64encode(encrypted_zip()).decode()}}))
+    assert status == 400 and "password" in answer["error"]
+    large = b"v 1 1 1\n" + b"\n" * (32 * 2 ** 20)
+    assert post(large) == (400, {"error": "Upload less than 24 MB of files."})
+    model = {"Content-Type": "application/octet-stream", "Origin": f"http://127.0.0.1:{port}"}        # may be larger
+    assert post(large, "/measure?name=a%20b.obj", model) == (400, {"error": "a b.obj: no triangles in the file"})
+    status, answer = post(b"v 0 0 0\nv 30 0 0\nv 0 30 0\nv 0 0 30\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n", "/measure?name=a.obj", model)
+    assert (status, answer["name"], answer["volume_cm3"]) == (200, "a.obj", 4.5)
 
     def broken(ws, data):
         raise AttributeError("unexpected")
     monkeypatch.setattr(reports, "analyze", broken)
-    status, error = post("{}")
-    assert status == 500 and "unexpected" in error
+    status, answer = post("{}")
+    assert status == 500 and "unexpected" in answer["error"]

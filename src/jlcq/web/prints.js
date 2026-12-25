@@ -8,17 +8,10 @@ const days = hours => `${+(hours / 24).toFixed(1)} day${hours === 24 ? "" : "s"}
 const filled = part => Object.fromEntries(Object.entries(part).filter(([, v]) => v !== "" && v != null));
 
 // ---- the engine: a worker on the public site, the local program behind `jlcq web`
+const post = (url, type, body) => fetch(url, {method: "POST", headers: {"Content-Type": type}, body});
 async function local(method, {file, ...data}) {
-  if (file) {
-    const url = await new Promise((done, failed) => {
-      const reader = new FileReader();
-      reader.onload = () => done(reader.result);
-      reader.onerror = () => failed(reader.error);
-      reader.readAsDataURL(file);
-    });
-    data = {name: file.name, data: url.split(",")[1]};
-  }
-  const response = await fetch(method, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  const response = await (file ? post(`${method}?${new URLSearchParams({name: file.name})}`, "application/octet-stream", file) :
+    post(method, "application/json", JSON.stringify(data)));
   const answer = await response.json();
   if (!response.ok) throw Error(answer.error);
   return answer;
@@ -42,6 +35,7 @@ const field = (name, label, control) => `<label data-key="${name}">${label}${con
 const select = (name, label, options) => field(name, label, `<select name="${name}">${options}</select>`);
 const option = (value, chosen, shown = value) => `<option value="${text(value)}"${value === chosen ? " selected" : ""}>${text(shown)}</option>`;
 const number = (name, value, label, step = 1) => field(name, label, `<input name="${name}" type="number" min="0" step="${step}" value="${text(value ?? "")}">`);
+const chosen = (item, kind) => item.finish.find(f => f.split("/")[0] === kind) ?? "";
 
 function controls(part, item) {
   const m = catalogue.materials[item.material], color = m.colors[item.color];
@@ -50,7 +44,7 @@ function controls(part, item) {
     Object.entries(catalogue.materials).filter(([, x]) => x.technology === tech).map(([k, x]) =>
       option(k, item.material, `${x.name}  ${cost[k] == null ? "–" : money(cost[k])}`)).join("") + "</optgroup>").join("");
   const finishes = Object.entries(color.finishes).map(([kind, looks]) => {
-    const now = item.finish.find(f => f.split("/")[0] === kind) ?? "";
+    const now = chosen(item, kind);
     return select(`finish/${kind}`, text(words(kind)), (color.required.includes(kind) ? "" : option("", now, "no")) +
       (looks.length ? looks.map(l => option(`${kind}/${l}`, now, words(l))) : [option(kind, now, "yes")]).join(""));
   });
@@ -65,7 +59,7 @@ function controls(part, item) {
 function materialTable(rows, current, part) {
   const cell = b => b.total == null ? `<td class="muted" title="${text(b.why)}">–</td>` : `<td>${money(b.total)}<small>${days(b.hours)}</small></td>`;
   return `<details><summary><strong>The same part in every material</strong></summary><div class="parts"><table>
-    <thead><tr><th>Material</th><th>Standard</th><th>Expedited</th></tr></thead><tbody>${rows.map(r => `<tr${r.material === current ? ' class="current"' : ""}>
+    <thead><tr><th>Material</th><th>Standard</th><th>Expedited</th></tr></thead><tbody>${rows.map(r => `<tr data-key="${text(r.material)}"${r.material === current ? ' class="current"' : ""}>
     <td>${!part ? text(r.name) : `<button data-part="${part.id}" data-material="${text(r.material)}">${text(r.name)}</button>`}<small>${text(r.technology.toUpperCase())} · ${text(r.colors.join(", "))}${r.standard.why ? " · " + text(r.standard.why) : ""}</small></td>
     ${cell(r.standard)}${cell(r.expedited)}</tr>`).join("")}</tbody></table></div>
     <p class="foot">All materials with their first colour and the finish the form preselects, without inserts.</p></details>`;
@@ -93,18 +87,23 @@ function render(box, html) {
 }
 const key = node => node.dataset?.key ?? node.nodeName;
 function become(old, next) {
-  if (old.nodeName === "#text") { old.data = next.data; return; }
+  if (old.nodeName === "#text") { old.data = next.data; return old; }
   for (const {name} of [...old.attributes]) if (name !== "open" && !next.hasAttribute(name)) old.removeAttribute(name);
   for (const {name, value} of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
-  const children = [...next.childNodes], keys = children.map(key);
-  for (const child of [...old.childNodes]) if (!keys.includes(key(child))) child.remove();
-  children.forEach((child, n) => {
-    const here = old.childNodes[n];
-    if (here && key(here) === keys[n]) become(here, child);
-    else old.insertBefore(child, here ?? null);
+  const left = [...old.childNodes];
+  const children = [...next.childNodes].map(child => {
+    const n = left.findIndex(node => key(node) === key(child));
+    return n < 0 ? child : become(left.splice(n, 1)[0], child);
   });
-  while (old.childNodes.length > keys.length) old.lastChild.remove();
+  for (const node of left) node.remove();
+  children.forEach((child, n) => {
+    const here = old.childNodes[n] ?? null;
+    if (child === here) return;
+    if (child.parentNode === old && old.moveBefore) old.moveBefore(child, here);       // keeps the focus, in browsers that have it
+    else old.insertBefore(child, here);
+  });
   if (old.nodeName === "SELECT" || old.nodeName === "INPUT" && old !== document.activeElement) old.value = next.value;
+  return old;
 }
 
 function draw() {
@@ -129,14 +128,15 @@ function draw() {
 
 // From the press of a button to its click nothing is drawn: a new price can move the rows, and the click must hit the one it was meant
 // for. On a touch screen the click comes some time after the finger is gone, and if the finger has slipped, none comes.
-let pressed, release = () => {}, timer;
-const releaseIn = ms => { clearTimeout(timer); timer = setTimeout(() => release(), ms); };
-document.addEventListener("pointerdown", e => {
-  if (!e.isPrimary || !e.target.closest("button")) return;
-  release();
-  pressed = new Promise(done => { release = done; });
-  releaseIn(3000);
-});
+let held = false, stale = false, notice = "", timer;
+function paint() {
+  stale = held;
+  if (held) return;
+  draw();
+  $("notice").textContent = notice;
+}
+const releaseIn = ms => { clearTimeout(timer); timer = setTimeout(() => { held = false; if (stale) paint(); }, ms); };
+document.addEventListener("pointerdown", e => { if (e.target.closest("button")) { held = true; releaseIn(3000); } });
 document.addEventListener("pointerup", () => releaseIn(400));
 for (const end of ["click", "pointercancel"]) document.addEventListener(end, () => releaseIn(0));
 
@@ -159,9 +159,8 @@ function show(edit, to) {
       bad.push(e.message);
       throw e;
     } finally {
-      await pressed;
-      draw();
-      $("notice").textContent = bad.join(" ");
+      notice = bad.join(" ");
+      paint();
     }
   });
   queue = answer.catch(() => {});
@@ -176,16 +175,18 @@ const addFiles = files => add(...[...files].map(file => ({file})));
 
 // `fields` makes the changed fields of a part from the last answer about it
 const change = (id, fields) => update(parts => parts.map((part, n) => part.id === +id ? {...part, ...fields(order.items[n])} : part));
-const inMaterial = material => () => ({material, color: undefined, finish: undefined, inserts: undefined});
+const inMaterial = material => ({material, color: undefined, finish: undefined, inserts: undefined});
 
 function changed(form, {name, type, value}) {
   const [field, kind] = name.split("/");
-  change(form.dataset.part, field === "material" ? inMaterial(value) : field === "color" ? () => ({color: value, finish: undefined}) :
-    field !== "finish" ? () => ({[field]: type === "number" ? Number(value) : value}) : item => {
-      const offered = Object.keys(catalogue.materials[item.material].colors[item.color].finishes);
-      const all = offered.map(k => k === kind ? value : item.finish.find(f => f.split("/")[0] === k)).filter(Boolean);
-      return {finish: all.length ? all : "none"};
-    });
+  change(form.dataset.part, item => {
+    if (field === "material") return inMaterial(value);
+    if (field === "color") return {color: value, finish: undefined};
+    if (field !== "finish") return {[field]: type === "number" ? Number(value) : value};
+    const offered = Object.keys(catalogue.materials[item.material].colors[item.color].finishes);
+    const all = offered.map(k => k === kind ? value : chosen(item, k)).filter(Boolean);
+    return {finish: all.length ? all : "none"};
+  });
 }
 
 if (window.savedOrder) {
@@ -201,7 +202,7 @@ if (window.savedOrder) {
   document.addEventListener("click", e => {
     const {remove, part, material} = e.target.dataset;
     if (remove) update(parts => parts.filter(p => p.id !== +remove));
-    if (material) change(part, inMaterial(material));
+    if (material) change(part, () => inMaterial(material));
   });
   window.addEventListener("hashchange", () => location.reload());       // another shared link, opened in the same tab
   document.addEventListener("dragover", e => e.preventDefault());

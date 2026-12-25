@@ -8,6 +8,7 @@ import traceback
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from .jobs import EXCLUDES, _job_quotes, measure, order_json, quote_order
 from .detect import detect, pcb_fields
@@ -159,7 +160,7 @@ class Workspace:
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=aq.tier if aq else None,
                     incomplete=bool(aq and aq.incomplete),
-                    not_in_library=[line.part for line in stats.lines if line.in_library is False] if stats else [],
+                    not_in_library=stats.not_in_library if stats else [],
                     warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
 
     def alternatives(self, data, *, allow_partial=False, known=None):
@@ -205,11 +206,9 @@ class Workspace:
 
 
 def print_request(method, data, params):
-    """What the page for printed parts asks: the catalogue, the measures of a model file, or an order's prices."""
+    """What the page for printed parts asks: the catalogue, or an order's prices."""
     if method == "materials":
         return catalogue(params)
-    if method == "measure":
-        return measure(data["name"], base64.b64decode(data["data"], validate=True))
     if any("file" in part for part in data["parts"]):
         raise ValueError("measure the model file first and pass its volume_cm3, area_cm2 and size")
     order = order_json(None, quote_order({"print": data["parts"]}, Path(), params, None), data.get("to"), params, compare_prints=True)
@@ -251,20 +250,25 @@ def serve(params, port=8765):
                 return self.send_error(403)
             if not agent and self.headers.get("Origin") not in local:
                 return self.send_error(403)
-            if self.headers.get_content_type() != "application/json":
+            path, _, query = self.path.partition("?")
+            model = path == "/measure"              # comes as it is, everything else in JSON
+            if self.headers.get_content_type() != ("application/octet-stream" if model else "application/json"):
                 return self.send_error(415)
             try:
                 length = int(self.headers["Content-Length"])
-                limit = 4 * LIMIT if self.path == "/measure" else LIMIT
+                limit, files = (4 * LIMIT, "128 MB") if model else (LIMIT, "24 MB of files")       # base64 adds a third
                 if not 0 < length <= limit:
                     # A browser reads the answer only after it has sent everything
                     while length > 0 and (chunk := self.rfile.read(min(length, LIMIT))):
                         length -= len(chunk)
-                    raise ValueError(f"Upload fewer than {limit * 3 // 4 // 2 ** 20} MB of files.")       # base64 adds a third
-                data = json.loads(self.rfile.read(length))
+                    raise ValueError(f"Upload less than {files}.")
+                body = self.rfile.read(length)
+                if model:
+                    return self.respond(measure(parse_qs(query)["name"][0], body))
+                data = json.loads(body)
                 if not isinstance(data, dict):
                     raise ValueError("Expected a JSON object.")
-                if self.path in ("/materials", "/measure", "/print"):
+                if self.path in ("/materials", "/print"):
                     return self.respond(print_request(self.path[1:], data, params))
                 if self.path == "/reprice":
                     from .reports import reprice

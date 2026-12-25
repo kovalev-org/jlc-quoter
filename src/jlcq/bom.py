@@ -80,6 +80,10 @@ class BomStats:
     def incomplete(self) -> bool:
         return any(line.price_from == "none" for line in self.lines)
 
+    @property
+    def not_in_library(self) -> list[str]:
+        return [line.part for line in self.lines if line.in_library is False]
+
 
 def unit_price(spec: str, n: int) -> float:
     spec = (spec or "0").replace("$", "").strip()

@@ -94,22 +94,22 @@ test("printed parts: a changed finish keeps the others as they are by then, not 
 
 test("printed parts: nothing is drawn between the press of a button and its click, and no press stops the page",async()=>{
   const {window,elements,on,settled}=printPage();
-  const button={closest:()=>true}, page={closest:()=>null}, wait=ms=>new Promise(done=>setTimeout(done,ms));
-  await window.jlcq.print([{name:"a",size:"10x10x10",volume_cm3:1}]);
-  on.pointerdown({isPrimary:true,target:button});
-  on.pointerdown({isPrimary:false,target:button});
-  const next=window.jlcq.print([{name:"b",size:"10x10x10",volume_cm3:1}]);
+  const press={target:{closest:()=>true}}, shown=()=>/<h2>(.*?)<\/h2>/.exec(elements.parts.innerHTML)[1];
+  const print=name=>window.jlcq.print([{name,size:"10x10x10",volume_cm3:1}]);
+  await print("a");
+  assert.equal(shown(),"a");
+  on.pointerdown(press);
+  await print("b");
   await settled();
-  assert.ok(elements.parts.innerHTML.includes("<h2>a</h2>"));
-  on.pointerup({}); on.click({target:{...page,dataset:{}}});
-  await next;
-  assert.ok(elements.parts.innerHTML.includes("<h2>b</h2>"));
-  on.pointerdown({isPrimary:true,target:button});             // its pointerup went to a menu
-  const last=window.jlcq.print([{name:"c",size:"10x10x10",volume_cm3:1}]);
-  on.pointerdown({isPrimary:true,target:button});
-  on.pointerup({});
-  await Promise.race([last,wait(1000).then(()=>assert.fail("the page is stuck"))]);
-  assert.ok(elements.parts.innerHTML.includes("<h2>c</h2>"));
+  assert.equal(shown(),"a");
+  on.pointerup({}); on.click({target:{dataset:{}}});
+  await settled();
+  assert.equal(shown(),"b");
+  on.pointerdown(press); on.pointerdown(press); on.pointerup({});           // two fingers, and one slips off
+  await print("c");
+  assert.equal(shown(),"b");
+  await new Promise(done=>setTimeout(done,450));
+  assert.equal(shown(),"c");
 });
 
 test("printed parts: a link can't bring markup into the page, and a broken one says so",async()=>{
