@@ -264,7 +264,8 @@ def _stl(data: bytes) -> Iterable[Triangle]:
         for v in struct.iter_unpack("<12x9f2x", memoryview(data)[84:84 + 50 * count]):
             yield v[:3], v[3:6], v[6:]
         return
-    corners = (tuple(map(float, m.groups())) for m in re.finditer(rb"(?m)^\s*vertex\s+(\S+)\s+(\S+)\s+(\S+)", data))
+    data = re.sub(rb"solid\b[^\r\n]*?(?=[\r\n]|\sfacet\s|\Z)", b"", data)      # a name can have any word in it
+    corners = (tuple(map(float, m.groups())) for m in re.finditer(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", data))
     for a in corners:
         b, c = next(corners, None), next(corners, None)
         if c is None:
@@ -277,9 +278,10 @@ def _obj(data: bytes) -> Iterable[Triangle]:
     words = lambda line: line.partition(b"#")[0].split()
     lines = io.BytesIO(data)
     for line in lines:
-        word, *rest = words(line) or [b""]
-        while word in (b"v", b"f") and rest and rest[-1].endswith(b"\\"):       # it goes on in the next line
-            rest[-1:] = words(rest[-1][:-1] + b" " + next(lines, b""))
+        word, *rest = entry = words(line) or [b""]
+        while word.rstrip(b"\\") in (b"v", b"f") and entry[-1].endswith(b"\\"):         # it goes on in the next line
+            entry[-1:] = words(entry[-1][:-1] + b" " + next(lines, b""))
+            word, *rest = entry
         if word == b"v":
             points.append(tuple(map(float, rest[:3])))
         elif word == b"f":
@@ -304,7 +306,7 @@ def _cut(corners: list[Point]) -> Iterable[Triangle]:
             return
     up = tuple(map(sum, zip(*(_normal(corners[0], b, c) for b, c in zip(corners[1:], corners[2:])))))
     left = dict.fromkeys(range(len(corners)))           # the corners that aren't cut off yet, in order
-    before, after = [len(left) - 1, *range(len(left) - 1)], [*range(1, len(left)), 0]
+    before, after, first = [len(left) - 1, *range(len(left) - 1)], [*range(1, len(left)), 0], 0
     ears: list[tuple[float, int, int, int]] = []        # the corners that point outwards, by the length of the cut
     inner: dict[int, list] = {}                         # the others, each with the ears that it lies in
 
@@ -342,7 +344,7 @@ def _cut(corners: list[Point]) -> Iterable[Triangle]:
                 if (other := blocker(a, n, c)) is None:
                     return n
                 inner[other].append(ear)
-        return next(islice(left, 1, None))              # not a proper outline: any cut will do
+        return after[first]             # not a proper outline: any cut will do
 
     for n in left:
         look(n)
@@ -352,6 +354,7 @@ def _cut(corners: list[Point]) -> Iterable[Triangle]:
         yield corners[a], corners[n], corners[c]
         del left[n]
         after[a], before[c] = c, a
+        first = c if n == first else first
         for ear in inner.pop(n, ()):
             heappush(ears, ear)
         look(a)

@@ -116,8 +116,11 @@ def test_ascii_stl_and_obj():
     continued = obj(CUBE).replace(b"\nf ", b" # corner\r\nf \\\r\n ").replace(b" 30\n", b" \\\n30\n")
     for head in b"", b"# C:\\models\\\n", b"o part\\\nmtllib C:\\x\\\n":
         approx(read_shape("a.obj", head + continued), 27, 54, (30, 30, 30))
-    for name in b"cube_vertex", b"vertex", b"vertex holder for a lamp":
-        approx(read_shape("a.stl", ascii_stl(CUBE).replace(b"solid x", b"solid " + name)), 27, 54, (30, 30, 30))
+    approx(read_shape("a.obj", obj(CUBE).replace(b"\nf ", b"\nf\\\n").replace(b"\nv ", b"\nv\\\n")), 27, 54, (30, 30, 30))
+    for name in b"cube_vertex", b"vertex", b"vertex holder for a lamp", b"solid vertex 1 2 3":
+        text = ascii_stl(CUBE).replace(b"solid x", b"solid " + name)
+        for written in text, text.replace(b"\n", b"\r"), text.replace(b"\n", b" "), text.replace(b"\nvertex", b" vertex"), text + b"\n" * 10 ** 6:
+            approx(read_shape("a.stl", written), 27, 54, (30, 30, 30))
     with pytest.raises(ValueError, match="in capitals"):       # "Failed to parse", says the form
         read_shape("a.stl", ascii_stl(CUBE).upper())
 
