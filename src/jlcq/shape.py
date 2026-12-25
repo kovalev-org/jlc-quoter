@@ -264,7 +264,7 @@ def _stl(data: bytes) -> Iterable[Triangle]:
         for v in struct.iter_unpack("<12x9f2x", memoryview(data)[84:84 + 50 * count]):
             yield v[:3], v[3:6], v[6:]
         return
-    data = re.sub(rb"solid\b[^\r\n]*?(?=[\r\n]|\sfacet\s|\Z)", b"", data)      # a name can have any word in it
+    data = re.sub(rb"solid\b[^\r\n]*?(?=[\r\n]|\sfacet\s+normal\s|\Z)", b"", data)      # a name can have any word in it
     corners = (tuple(map(float, m.groups())) for m in re.finditer(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", data))
     for a in corners:
         b, c = next(corners, None), next(corners, None)
@@ -276,12 +276,12 @@ def _stl(data: bytes) -> Iterable[Triangle]:
 def _obj(data: bytes) -> Iterable[Triangle]:
     points: list[Point] = []
     words = lambda line: line.partition(b"#")[0].split()
-    lines = io.BytesIO(data)
+    lines = io.BytesIO(data.replace(b"\r\n", b"\n").replace(b"\r", b"\n"))
     for line in lines:
-        word, *rest = entry = words(line) or [b""]
-        while word.rstrip(b"\\") in (b"v", b"f") and entry[-1].endswith(b"\\"):         # it goes on in the next line
+        entry = words(line) or [b""]
+        while entry[0].rstrip(b"\\") in (b"v", b"f") and entry[-1].endswith(b"\\"):     # it goes on in the next line
             entry[-1:] = words(entry[-1][:-1] + b" " + next(lines, b""))
-            word, *rest = entry
+        word, *rest = entry
         if word == b"v":
             points.append(tuple(map(float, rest[:3])))
         elif word == b"f":
