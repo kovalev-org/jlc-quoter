@@ -21,6 +21,12 @@ class Quote:
     warnings: list[str] = field(default_factory=list)
     tier: str = ""       # assembly quotes: "economic" or "standard"
     refused: dict[str, str] = field(default_factory=dict)    # the warnings about what JLC doesn't offer
+    incomplete: bool = False     # a part on the BOM has no price
+
+    @property
+    def price(self) -> float | None:
+        """The total, unless something is missing in it or JLC doesn't offer what was asked."""
+        return None if self.incomplete or self.refused else self.total
 
     def refuse(self, why: str, key: str = "") -> None:
         self.refused[key or why] = why
@@ -543,9 +549,9 @@ def economic_refusal(s: PcbaSpec, p: dict) -> str:
     return ""
 
 
-def _round_cents(x: float) -> float:
-    """Round half up to the cent (JLC: 10 x 8.2705 = 82.71)."""
-    return math.floor(round(x * 100, 6) + 0.5) / 100
+def _round_cents(x: float, digits: int = 2) -> float:
+    """Round half up to the cent, or to other digits (JLC: 10 x 8.2705 = 82.71)."""
+    return math.floor(round(x * 10 ** digits, 6) + 0.5) / 10 ** digits
 
 
 def _floor_cents(x: float) -> float:
