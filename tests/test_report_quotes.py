@@ -35,30 +35,55 @@ def test_assembly_order_rounds_up_to_sold_quantity(ws, order):
     assert ws.calculate(dict(data, enabled=False))["count"] == 120
 
 
-def test_detected_values_jlc_lacks_are_priced_as_default(ws, run):
+@pytest.fixture
+def unsold():
+    """A board with colours, a copper weight and a TG that JLC doesn't sell"""
     board = (DATA / "feat4.kicad_pcb").read_text()
-    q = analyze(ws, dict(files={"design": b64encode(board.encode())}))
-    assert not any(w.startswith("Defaults for missing fields") for w in q["warnings"])
-    for old, new in (('(color "Black")', '(color "#2D3E50FF")'), ('(color "White")', '(color "Yellow")'),
-                     ('(thickness 0.035)', '(thickness 0.105)'), ('(material "FR4")', '(material "FR4 TG130")')):
+    for old, new in (("(via blind", "(via"), ("(via micro", "(via"), ('"F.Cu" "In1.Cu"', '"F.Cu" "B.Cu"'),
+                     ('(color "Black")', '(color "#2D3E50FF")'), ('(color "White")', '(color "Yellow")'),
+                     ("(thickness 0.035)", "(thickness 0.105)"), ('(material "FR4")', '(material "FR4 TG130")')):
         assert old in board
         board = board.replace(old, new)
-    q = analyze(ws, dict(files={"design": b64encode(board.encode())}))
+    return board.encode()
+
+
+def test_detected_values_jlc_lacks(ws, run, unsold):
+    q = analyze(ws, dict(files={"design": b64encode(unsold)}))
+    assert not any(w.startswith("Defaults for missing fields") for w in q["warnings"])
     for key, value, default in (("color", "#2d3e50ff", "green"), ("silk_color", "yellow", "white"),
                                 ("inner_copper_oz", 3.5, 0.5), ("material", "tg130", "tg135")):
         assert q["settings"][key] == default and q["sources"][key] == "Assumed"
         assert any(w.startswith(f"JLC has no {key.replace('_', ' ')} {value}") for w in q["warnings"])
-    chosen = reprice(ws, {"color": "black"})["warnings"]    # the note stays, so it must stay true
-    assert any(w.startswith("JLC has no color") and w.endswith("until you choose the option you will order.") for w in chosen)
+    # Another colour is a guess that the note tells of. With another copper or laminate it wouldn't be the same board
+    assert (q["status"], q["price"], list(q["unsold"])) == ("refused", None, ["inner_copper_oz", "material"])
+    offered = {s["key"]: [o["value"] for o in s["options"]] for s in q["switches"]}
+    assert "tg135" in offered["material"] and 0.5 in offered["inner_copper_oz"] and "green" not in offered["color"]
+    q = reprice(ws, {"color": "black", "material": "tg135"})
+    assert q["status"] == "refused" and list(q["unsold"]) == ["inner_copper_oz"]
+    assert any(w.startswith("JLC has no color") and w.endswith("until you choose the option you will order.") for w in q["warnings"])
+    q = reprice(ws, {"material": "tg135", "inner_copper_oz": 0.5})
+    assert q["status"] == "estimated" and q["price"] == q["total"]
     with pytest.raises(ValueError, match="Unsupported color"):
         ws.calculate(dict(ws.baseline, pcb=dict(q["settings"], color="#2d3e50ff")))
-    (ws.root / "b.kicad_pcb").write_text(board)                                       # the command line does the same
-    spec, pq, *_ = _job_quotes({"pcb": {"design": "b.kicad_pcb"}}, ws.root, ws.params, None)
+
+
+def test_the_command_line_treats_them_the_same_way(ws, run, unsold):
+    board = ws.root / "b.kicad_pcb"
+    board.write_bytes(unsold)
+    spec, pq, *_ = _job_quotes({"pcb": {"design": board.name}}, ws.root, ws.params, None)
     assert (spec.color, spec.silk_color, spec.inner_copper_oz, spec.material) == ("green", "white", 0.5, "tg135")
-    assert sum(w.startswith("JLC has no ") for w in pq.warnings) == 4
-    assert len(pq.refused) == 1 and "base material hdi" in str(pq.refused)
-    out = run("detect", ws.root / "b.kicad_pcb", "-q", 5, code=NO_PRICE)
-    assert 'material = "tg135"' in out and "JLC has no material tg130. Assuming tg135" in out and "unknown" not in out
+    assert sum(w.startswith("JLC has no ") for w in pq.warnings) == 4 and list(pq.refused) == ["inner_copper_oz", "material"]
+    out = run("detect", board, "-q", 5, code=NO_PRICE)
+    assert "# material: JLC has no material tg130. Choose" in out and 'color = "green"' in out and "PARTIAL TOTAL" in out
+    job = {"pcb": {"design": board.name, "material": "tg135", "inner_copper_oz": 1}}
+    assert _job_quotes(job, ws.root, ws.params, None)[1].price
+
+
+def test_saved_report_of_a_refused_board(ws, unsold):
+    saved = snapshot_data(ws, analyze(ws, dict(files={"design": b64encode(unsold.replace(b"(thickness 0.105)", b"(thickness 0.035)"))})))
+    results = {(s["key"], s["value"]): s["result"] for s in saved["simulations"]}
+    assert saved["price"] is None and results["material", "tg135"]["price"] == saved["total"]
+    assert results["material", "tg150"]["status"] == "estimated" and results["qty", 10]["status"] == "refused"
 
 
 def test_saved_report_keeps_design_warnings(ws):

@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const money = n => Number(n).toLocaleString("en-US",{style:"currency",currency:"USD"});
+const amount = r => r.status==="refused"?"No price":money(r.total);
 const escapeText = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labels = {
  width_mm:"Width",height_mm:"Height",qty:"Quantity",thickness:"PCB thickness",color:"Solder mask",silk_color:"Silkscreen color",
@@ -153,6 +154,7 @@ function layout(){
  '<div class="viewport"><div style="width:'+zoom*100+'%;max-width:'+zoom*(560*(report.artwork.width+2)/(report.artwork.height+2)+44)+'px;margin:auto">'+drawing()+'</div></div><p class="foot">'+(report.example?"Illustrative layout":"Original file geometry")+' · Outline, outer traces, pads and drills. The preview omits copper pours, part bodies and printed markings. Pricing changes do not reroute the board.</p>';
 }
 
+const sum = () => report.price===null?"subtotal":"total";
 function impact(n){
  return '<b class="'+(n>0?"up":n<0?"down":"")+'">'+(n===0?"Same price":(n<0?"Save ":"Add ")+money(Math.abs(n)))+'</b>';
 }
@@ -162,7 +164,7 @@ function switchRow(s){
  const tier=t=>t?esc(pretty(t))+" assembly":"PCB only";
  const options=s.options.map((r,i)=>`<button class="pick" data-set="${key}" data-index="${i}">
  <span>${esc(display(s.key,r.value))}<small>${tier(r.tier)}</small></span>
- ${impact(r.change)}<strong>${money(r.total)}<small>New ${report.incomplete?"subtotal":"total"}</small></strong><span class="use">Select</span></button>`).join("");
+ ${impact(r.change)}<strong>${money(r.total)}<small>New ${sum()}</small></strong><span class="use">Select</span></button>`).join("");
  const ref=s.options[0];
  return `<details class="choice" id="choice-${key}"><summary class="setting">
  <strong>${help(s.key,label(s.key))}</strong>
@@ -171,14 +173,14 @@ function switchRow(s){
  <span class="edit"><span>Change</span><span>Close</span></span></summary>
  <div class="detail"><p>${esc(glossary[s.key]||"")}</p>
  <div class="pick chosen"><span>${current}<small>${tier(report.tier)}</small></span>
- <strong>${money(report.total)}<small>Current ${report.incomplete?"subtotal":"total"}</small></strong><span>Selected</span></div>
+ <strong>${money(report.total)}<small>Current ${sum()}</small></strong><span>Selected</span></div>
  ${options}</div></details>`;
 }
 function switches(){
  const main=report.switches.filter(s=>!s.optional);
  const additional=report.switches.filter(s=>s.optional);
  const single=window.savedReport&&Object.keys(report.changes).length;
- return `<p class="guide"><strong>${money(report.total)} · Current ${report.incomplete?"subtotal":"order"}</strong>
+ return `<p class="guide"><strong>${money(report.total)} · Current ${sum()}</strong>
  ${single?"Reset to try a different feature in this saved report.":"Open Change to see all prices. Select an option to update the estimate."}</p>
  ${report.switches.length?'<div class="setting headings"><span>Feature</span><span>Selected now</span><span>Example change</span></div>':""}
  ${main.map(switchRow).join("")}
@@ -222,7 +224,7 @@ function availability(){
  const tier=alt.assembly_tier?pretty(alt.assembly_tier)+" assembly":"Bare boards only";
  return `<section class="stock" aria-label="Order estimates">
  <div class="estimates">
- ${card("Full assembly"+(report.incomplete?" · partial":""),report.incomplete?report.total:report.full_assembly.total,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
+ ${card("Full assembly"+(report.incomplete?" · partial":""),report.incomplete?report.total:report.price,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
  ${card("Excluding shortages & unpriced",alt.total,tier+" · "+alt.hand_solder.length+" lines removed")}
  ${card("Bare PCB",bare.total,"Fabrication only")}
  </div>
@@ -253,7 +255,7 @@ function scale(){
  const factor=report.count/report.settings.qty;
  const max=Math.max(...rows.map(([q,n])=>n/q));
  if(!rows.length)return '<p class="foot">Quantity pricing is unavailable until all component prices are known.</p>';
- return `<div class="head qty"><span>${report.settings.panel==="none"?"Boards":"Panels"}</span><span>Unit cost</span><span>Per ${unit()}</span><span>${report.incomplete?"Subtotal":"Order"}</span></div>`+
+ return `<div class="head qty"><span>${report.settings.panel==="none"?"Boards":"Panels"}</span><span>Unit cost</span><span>Per ${unit()}</span><span>${report.price===null?"Subtotal":"Order"}</span></div>`+
  rows.map(([q,n])=>`<button data-qty="${esc(q)}" class="qtyrow ${+q===report.settings.qty?"active":""}"><span>${esc(q)}${+q===report.settings.qty?" · current":""}</span><i style="width:${n/q/max*100}%"></i><span>${money(n/q/factor)}</span><span>${money(n)}</span></button>`).join("")+
  '<p class="foot">Select a quantity to update the report.</p>';
 }
@@ -273,12 +275,14 @@ function focusOption(key){
 async function change(key,value){
  if(pending)return;
  const changes={...report.changes,[key]:value};
- if((original.settings[key]??original.assembly[key])===value)delete changes[key];
+ // Taking the default that stands in for an option that JLC doesn't sell is a change too
+ const same=(original.settings[key]??original.assembly[key])===value&&!original.unsold?.[key];
+ if(same)delete changes[key];
  pending=true;$("notice").textContent="Updating estimate…";
  try{
   let next;
   if(window.savedReport){
-   if(value===original.settings[key] || value===original.assembly[key]){
+   if(same){
     render(original,true);
     if(active==="switches")focusOption(key);
     return;
@@ -288,7 +292,7 @@ async function change(key,value){
    next={...original,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
    const base=original.switches.find(s=>s.key===key);
    if(base){
-    const choices=[{value:base.current,total:original.total,tier:original.tier},...base.options];
+    const choices=[...(original.unsold?.[key]?[]:[{value:base.current,total:original.total,tier:original.tier}]),...base.options];
     const options=choices.filter(r=>r.value!==value).map(r=>({...r,change:+(r.total-next.total).toFixed(2)}));
     next.switches=[{...base,current:value,source:"Modified",optional:false,options}];
    }
@@ -332,19 +336,20 @@ function render(data,update=false){
  $("project").textContent=data.name;
  $("status").textContent=window.savedReport?"Shared estimate · One change at a time":data.example?"Example report":data.incomplete?"Partial estimate":"Design report";
  $("spec").textContent=`${p.width_mm} × ${p.height_mm} mm · ${p.layers} layers · ${data.tier?pretty(data.tier)+" assembly":"PCB only"}`;
- $("total").textContent=money(data.total);
- $("caption").textContent=data.incomplete?"Priced items only":"Estimated total";
- $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${money(data.total/data.count)} each`;
+ const refused=Object.values(data.refused||{});
+ $("total").textContent=amount(data);
+ $("caption").textContent=refused.length?"JLCPCB doesn't take this order":data.incomplete?"Priced items only":"Estimated total";
+ $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${refused.length?"the fees below add up to "+money(data.total):money(data.total/data.count)+" each"}`;
  const saving=data.switches.filter(s=>!s.optional&&s.delta>0&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
  let text;
  if(data.incomplete)text=`Missing prices for ${esc(data.missing_prices.join(", "))}. The full subtotal still includes placement fees. ${data.available_assembly?"Cost breakdown also shows the price without those placements.":"Add unit_price to the BOM to complete the estimate."}`;
  else if(window.savedReport&&edits.length){text="Saved report · One change at a time. Reset to try a different feature."}
- else if(saving){
+ else if(saving&&!refused.length){
   const alt=saving.options[0];
   const feature=saving.key==="finish"?display(saving.key,saving.current):label(saving.key)+" ("+display(saving.key,saving.current)+")";
   text=`<b>${esc(feature)} adds ${money(saving.delta)}</b> vs. ${esc(display(saving.key,alt.value))} for this order. Alternative total ${money(alt.total)}. <button id="why">Change ↗</button>`;
  }else text=`The largest charge is ${esc(categories().sort((a,b)=>b.amount-a.amount)[0]?.name.toLowerCase()||"unavailable")}. <button id="why">View fees ↗</button>`;
- const missing=data.not_in_library||[],refused=Object.values(data.refused||{});
+ const missing=data.not_in_library||[];
  if(missing.length)text=`<b>${esc(missing.join(", "))} not in JLC's assembly library</b> according to JLCSearch. JLC may refuse to place ${missing.length>1?"them":"it"}, even with stock shown. Check the order form before relying on this total. ${text}`;
  if(refused.length)text=`<b>${esc(refused.join(" "))}</b> ${text}`;
  $("insight").classList.toggle("alert",data.incomplete||missing.length>0||refused.length>0);
@@ -358,7 +363,7 @@ function render(data,update=false){
 }
 document.querySelectorAll("[data-view]").forEach(btn=>btn.onclick=()=>showView(btn.dataset.view));
 $("export").onclick=()=>{
- const rows=[["Board",report.name,report.status,report.total],["Feature","Selected now","Alternative","Change to order total"]];
+ const rows=[["Board",report.name,report.status,report.status==="refused"?"No price":report.total],["Feature","Selected now","Alternative","Change to order total"]];
  for(const s of report.switches)for(const r of s.options)rows.push([label(s.key),display(s.key,s.current),display(s.key,r.value),r.change]);
  for(const c of categories())for(const l of c.items)rows.push([c.name,l.label,l.note,l.amount]);
  rows.push(["Component","Description","References","Per board","Extra","Bought","Unit price","Cost","Source"]);
@@ -402,7 +407,7 @@ function groupFiles(){
  return [...groups.values()];
 }
 function batchMenu(designs,results){
- $("batch").innerHTML=results.map((r,i)=>`<button data-board="${i}" ${r.status==="error"?"disabled":""}>${esc(r.name||designs[i].name)} · ${r.error?esc(r.error):(r.incomplete?"Partial ":"")+money(r.total)}</button>`).join("");
+ $("batch").innerHTML=results.map((r,i)=>`<button data-board="${i}" ${r.status==="error"?"disabled":""}>${esc(r.name||designs[i].name)} · ${r.error?esc(r.error):(r.status==="partial"?"Partial ":"")+amount(r)}</button>`).join("");
  $("batch").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
   try{render(await request(designs[+b.dataset.board]))}catch(e){$("notice").textContent=e.message}
  });

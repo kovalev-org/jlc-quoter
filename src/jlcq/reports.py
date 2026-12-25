@@ -19,7 +19,7 @@ def analyze(ws, request):
         supplied = dict(width_mm=80, height_mm=60, layers=4, finish="enig", min_via="0.3")
         from .demo import populate
         populate(ws)
-        assembly = {}
+        assembly, unsold = {}, {}
         enabled, warnings = True, []
         sources = {key: "Example" for key in ws.schema["pcb"]}
         name = "Orchid controller"
@@ -30,12 +30,12 @@ def analyze(ws, request):
         if not files.get("gerbers") and not files.get("design"):
             raise ValueError("Include a Gerber ZIP or KiCad board for automatic detection.")
         imported = ws.upload(files)
-        supplied, assembly = imported["pcb"], {}
+        supplied, assembly, unsold = imported["pcb"], {}, imported["unsold"]
         enabled, warnings = imported["bom"], imported["warnings"]
         sources = imported["sources"]
         name = str(request.get("name") or "Untitled board")[:120]
     data = dict(pcb={**ws.schema["pcb"], **supplied, "qty": qty},
-                pcba={**ws.schema["pcba"], **assembly}, enabled=enabled)
+                pcba={**ws.schema["pcba"], **assembly}, enabled=enabled, unsold=unsold)
     if enabled and "assembly" in request:
         data["pcba"]["tier"] = request["assembly"]
     ws.baseline = data
@@ -70,6 +70,7 @@ def reprice(ws, changes):
             raise ValueError("Unknown setting")
         section = "pcb" if key in ws.schema["pcb"] else "pcba"
         data[section][key] = value
+        data["unsold"].pop(key, None)
     quote = ws.calculate(data)
     known = quote["refused"]
     quote["breaks"] = {}
@@ -80,7 +81,6 @@ def reprice(ws, changes):
         except ValueError:
             quote["breaks"][n] = None
     quote["warnings"] = list(dict.fromkeys(ws.metadata["warnings"] + quote["warnings"]))
-    quote["status"] = "refused" if quote["refused"] else "partial" if quote["incomplete"] else "estimated"
     quote["missing_prices"] = [p["part"] for p in quote["parts"] if p["price_from"] == "none"]
     quote.update(name=ws.metadata["name"], example=ws.metadata["example"], settings=data["pcb"],
                  assembly=data["pcba"], sources=ws.metadata["sources"], changes=changes)
@@ -93,7 +93,7 @@ def reprice(ws, changes):
         if key == "base_material" or (key == "min_via" and data["pcb"]["layers"] == 1):
             continue
         rows = ws.alternatives(dict(data, key=key), allow_partial=True, known=known)
-        options = [r for r in rows if r["total"] is not None and r["value"] != current
+        options = [r for r in rows if r["total"] is not None and (r["value"] != current or key in data["unsold"])
                    and r["value"] is not None]
         if not options:
             continue
@@ -112,7 +112,7 @@ def reprice(ws, changes):
             opt["change"] = round(opt["total"] - quote["total"], 2)
         quote["switches"].append(dict(key=key, current=current,
                                      source="Modified" if key in changes else ws.metadata["sources"].get(key, "Default"),
-                                     optional=key not in changes and key not in ("layers", "finish", "color", "thickness",
+                                     optional=not {key} & {*changes, *data["unsold"]} and key not in ("layers", "finish", "color", "thickness",
                                          "outer_copper_oz", "inner_copper_oz", "via_covering", "min_via", "tier")
                                          and current == ws.schema[section][key],
                                      delta=round(-reference["change"], 2), options=options))
@@ -170,7 +170,8 @@ def snapshot_data(ws, result, decorate=None):
     variants.extend(("qty", n) for n, total in result["breaks"].items() if total is not None)
     for key, value in variants:
         section = "pcb" if key in ws.schema["pcb"] else "pcba"
-        data = dict(pcb=result["settings"], pcba=result["assembly"], enabled=ws.baseline["enabled"])
+        data = dict(pcb=result["settings"], pcba=result["assembly"], enabled=ws.baseline["enabled"],
+                    unsold={k: why for k, why in result["unsold"].items() if k != key})
         data[section] = dict(data[section], **{key: value})
         alt = ws.calculate(data)
         alt["warnings"] = list(dict.fromkeys(ws.metadata["warnings"] + alt["warnings"]))

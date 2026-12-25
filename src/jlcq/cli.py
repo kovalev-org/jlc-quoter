@@ -98,8 +98,7 @@ def print_bom(st: B.BomStats) -> None:
     for l in st.lines:
         print(f"  {l.part[:10]:<10} {l.type:<9} {l.mount:<3} {l.per_board:>4} {l.joints:>4} {l.buy:>6} "
               f"{l.unit:>9.4f} {l.cost:>9.2f} {l.price_from:<4} {l.joints_from:<11} {l.desc[:40]}")
-    for w in st.warnings:
-        print(f"  ! {w}")
+    print_warnings(st.warnings)
 
 
 def cmd_quote(a, p) -> bool:
@@ -219,7 +218,7 @@ def _print_breaks(orders: list[tuple[list[Item], dict]]) -> None:
     if len(kinds) == 1:
         columns = []            # it would repeat the total
     heads = {"parts": "(parts)", "print": "printed"}
-    panels = not assembly and any(i.kind == "pcb" and i.qty != order["qty"] for items, order in orders for i in items)
+    panels = not assembly and any(i.unit == "panel" or i.kind == "pcb" and i.qty != order["qty"] for items, order in orders for i in items)
     print(f"{'panels' if panels else 'qty':>6}" + "".join(f" {heads.get(k, k):>10}" for k in columns) + f" {'total':>10} {'per unit':>10}"
           + "  tier / unit" * assembly)
     warnings = []
@@ -262,8 +261,8 @@ def cmd_detect(a, p) -> bool | None:
     for f in sorted(rep.findings, key=lambda f: (f.source == "default", f.key)):
         print(f"{f.key:<22} {str(f.value):<16} {f.source:<9} {f.note}")
     fields_ = pcb_fields(rep)
-    for w in [*replace_unsold(fields_, p).values(), *rep.warnings]:
-        print(f"  ! {w}")
+    colors, unsold = replace_unsold(fields_, p)
+    print_warnings([*colors, *unsold.values(), *rep.warnings])
     if rep.choices:
         print("\nNot in the files (JLC defaults; set them in the job if you want them):")
         for c in rep.choices:
@@ -275,13 +274,15 @@ def cmd_detect(a, p) -> bool | None:
         if k == "via_in_pad":
             print(f"# via_in_pad = {v}   (vias inside SMD pads; consider via_covering = \"epoxy_filled\")")
             continue
-        print(f"{k} = {_toml_val(v)}")
+        print(f"# {k}: {unsold[k]}" if k in unsold else f"{k} = {_toml_val(v)}")
     if a.qty is not None:
         if "size" not in fields_:
             raise ValueError("No board dimensions detected. Set pcb.size or include the outline.")
         fields_.pop("via_in_pad", None)
         spec = PcbSpec.from_dict(fields_)
         q = quote_pcb(spec, p)
+        for k, why in unsold.items():
+            q.refuse(why, k)
         print()
         print_quote(pcb_title(spec), q, spec.qty * spec.boards_per_panel)
         return q.price is not None

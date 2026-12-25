@@ -67,7 +67,7 @@ class Workspace:
                 if len(z.filelist) > 500 or sum(i.file_size for i in z.filelist) > 4 * LIMIT:
                     raise ValueError("Uncompressed Gerbers exceed 128 MB or 500 entries.")
         paths = [folder / files[k] for k in ("design", "gerbers") if k in files]
-        pcb, warnings, sources = {}, [], {}
+        pcb, warnings, sources, unsold = {}, [], {}, {}
         if paths:
             report = detect(paths)
             self.artwork = report.facts.get("artwork")
@@ -85,9 +85,10 @@ class Workspace:
             defaults = [f.key.replace("_", " ") for f in report.findings if f.source == "default"]
             if defaults:
                 warnings.append("Defaults for missing fields: " + ", ".join(defaults))
-            unsold = replace_unsold(pcb, self.params)
-            sources.update(dict.fromkeys(unsold, "Assumed"))
-            warnings.extend(unsold.values())
+            found = dict(pcb)
+            colors, unsold = replace_unsold(pcb, self.params)
+            sources.update({key: "Assumed" for key in pcb if pcb[key] != found[key]})
+            warnings.extend(colors)
             if "bom" in files and any(f.key == "finish" and f.source == "default" for f in report.findings):
                 pcb["finish"] = assumed_finish(pcb, self.params)
         elif "bom" in files:
@@ -95,7 +96,7 @@ class Workspace:
             pcb["finish"] = "hasl_lead_free"
         self.root = folder
         self.files, self.cache = files, {}
-        return dict(pcb=pcb, warnings=warnings, bom="bom" in files, sources=sources)
+        return dict(pcb=pcb, warnings=warnings, bom="bom" in files, sources=sources, unsold=unsold)
 
     def validate(self, section, values):
         allowed = self.schema[section]
@@ -119,6 +120,7 @@ class Workspace:
                 raise ValueError(k + " must be positive")
 
     def calculate(self, data):
+        """data: pcb and pcba (their settings), enabled (assembly) and, from an upload, unsold (see replace_unsold)"""
         pcb, assembly = dict(data["pcb"]), dict(data["pcba"])
         self.validate("pcb", pcb)
         self.validate("pcba", assembly)
@@ -144,6 +146,9 @@ class Workspace:
         # With the number of boards to assemble, the PCB order is rounded up to a quantity JLC sells.
         spec, pq, aq, stats = _job_quotes(job, self.root, self.params, count if enabled else None,
                                           self.db, cache=self.cache)
+        unsold = data.get("unsold", {})
+        for key, why in unsold.items():
+            pq.refuse(why, key)
         total = round(pq.total + (aq.total if aq else 0), 2)
         warnings = pq.warnings + (aq.warnings if aq else []) + (stats.warnings if stats else [])
         ordered = spec.qty * spec.boards_per_panel
@@ -151,12 +156,16 @@ class Workspace:
             warnings.append(f"JLC sells PCBs in fixed quantities. The price covers {ordered} for {count} assembled.")
         if enabled and not stats and not assembly.get("parts_cost"):
             warnings.append("Component cost is $0. Enter the order's parts cost or import a BOM.")
-        return dict(total=total, count=count, pcb=asdict(pq), pcba=asdict(aq) if aq else None,
+        refused = {**pq.refused, **(aq.refused if aq else {})}
+        incomplete = bool(aq and aq.incomplete)
+        return dict(total=total, price=None if refused or incomplete else total, count=count, pcb_qty=spec.qty,
+                    status="refused" if refused else "partial" if incomplete else "estimated",
+                    pcb=asdict(pq), pcba=asdict(aq) if aq else None,
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=aq.tier if aq else None,
-                    incomplete=bool(aq and aq.incomplete),
+                    incomplete=incomplete,
                     not_in_library=stats.not_in_library if stats else [],
-                    warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
+                    warnings=warnings, refused=refused, unsold=unsold)
 
     def alternatives(self, data, *, allow_partial=False, known=None):
         key = data["key"]
@@ -166,8 +175,9 @@ class Workspace:
         if known is None:       # already true of the current order, whatever this choice is
             known = self.calculate(data)["refused"]
         rows = []
+        unsold = {k: why for k, why in data.get("unsold", {}).items() if k != key}
         for value in choices:
-            variant = {**data, section: {**data[section], key: value}}
+            variant = {**data, section: {**data[section], key: value}, "unsold": unsold}
             try:
                 result = self.calculate(variant)
                 unavailable = next((w for k, w in result["refused"].items() if k not in known), None)

@@ -133,8 +133,11 @@ const review = await window.jlcq.share()                       // { url, filenam
 
 Files can be `File` or `Blob` objects, or base64 text without a prefix.
 
-- `status` is `estimated`, `partial` or `refused`. A partial `total` leaves out the parts in `missing_prices`: never pass it on
-  as the full price. A refused board can't be ordered this way at any of the totals: `refused` says why.
+- `price` is the price of the order, or `null`. `status` says why it is: `partial`, a part has no price (see `missing_prices`),
+  or `refused`, JLCPCB doesn't take the order (see `refused`). `total` is only the sum of the lines: don't pass it on as a
+  price when `price` is `null`.
+- `unsold` has the options found in the files that JLCPCB doesn't sell, such as a copper weight. The board is refused until
+  `reprice` or the order sets each of them to something it does sell.
 - `assembly` is `auto`, `economic` or `standard`. `lookupParts` sends the LCSC numbers, and nothing else, to
   [jlcsearch](https://jlcsearch.tscircuit.com). Without it, prices come from the BOM or from `catalog`: records keyed by
   part number, as in the command line's `parts.json`.

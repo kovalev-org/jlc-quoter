@@ -15,6 +15,9 @@ A ZIP or folder needs the copper, outline, mask, paste and drill files. `jlcq` r
 smallest via, half holes, panel and more from them, and lists what it assumed because the files don't say it.
 `jlcq detect board.kicad_pcb` shows every option it found and where each one comes from.
 
+If the files name something that JLCPCB doesn't sell, such as 1.5 oz copper or a laminate of TG130, there is no price until
+you choose what it does sell: `-s pcb.material=tg135`. An unknown colour is only replaced by the default, with a note.
+
 ## From numbers
 
 ```sh

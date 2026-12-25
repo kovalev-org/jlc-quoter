@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from jlcq.bom import _group_rows, read_bom
-from jlcq.jobs import _min_pcb_qty, measure
+from jlcq.jobs import measure
 from jlcq.web import Workspace, print_request
 from jlcq.reports import analyze, reprice, snapshot_data
 
@@ -46,10 +46,6 @@ def reasons(part):
     return why
 
 
-def price(result):
-    return None if result["refused"] else result["total"]
-
-
 def available_quote(ws, q, unknown, bare):
     # Group indices distinguish unnamed rows with the same comment. Keep DNP rows
     # in place so fallback row numbers, CPL references and pooled purchases survive.
@@ -82,9 +78,9 @@ def available_quote(ws, q, unknown, bare):
             for i, row in enumerate(source):
                 writer.writerow(row if i in active else dict(row, dnp="1"))
         alt.cache = {k: v for k, v in ws.cache.items() if k == "geometry" or k[0] == "pads"}
-        result = alt.calculate(dict(pcb=q["settings"], pcba=q["assembly"], enabled=True))
+        result = alt.calculate(dict(pcb=q["settings"], pcba=q["assembly"], enabled=True, unsold=q["unsold"]))
         unknown = stock(ws, result)
-    return dict(total=price(result), assembly_tier=result["tier"], incomplete=result["incomplete"],
+    return dict(total=result["price"], assembly_tier=result["tier"], incomplete=result["incomplete"],
                 unknown_stock=unknown, hand_solder=hand, pcb=result["pcb"], pcba=result["pcba"],
                 warnings=result["warnings"], parts=result["parts"])
 
@@ -100,12 +96,10 @@ def enrich(ws, q):
     if unknown:
         q["warnings"].append("Stock unverified for " + ", ".join(unknown))
     if ws.alternates:
-        qty = q["settings"]["qty"]
-        if q["pcba"]:               # as many as that order buys: 10 for 7 assembled boards
-            qty = _min_pcb_qty(qty, params)
-        bare = ws.calculate(dict(pcb=dict(q["settings"], qty=qty), pcba=dict(q["assembly"], edge_rails=False), enabled=False))
-        q["bare_pcb"] = dict(total=price(bare), quantity=bare["count"], pcb=bare["pcb"], warnings=bare["warnings"])
-        q["full_assembly"] = dict(total=None if q["incomplete"] else price(q), subtotal=q["total"],
+        bare = ws.calculate(dict(pcb=dict(q["settings"], qty=q["pcb_qty"]), pcba=dict(q["assembly"], edge_rails=False),
+                                 enabled=False, unsold=q["unsold"]))
+        q["bare_pcb"] = dict(total=bare["price"], quantity=bare["count"], pcb=bare["pcb"], warnings=bare["warnings"])
+        q["full_assembly"] = dict(total=q["price"], subtotal=q["total"],
                                   incomplete=q["incomplete"], missing_prices=q["missing_prices"],
                                   assembly_tier=q["tier"], out_of_stock=short)
         q["available_assembly"] = available_quote(ws, q, unknown, bare)

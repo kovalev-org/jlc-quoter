@@ -15,6 +15,7 @@ def test_pcb_table_matches_single_quote(run):
     assert "PCB 2L 100x100mm x5" in run("pcb") and "PCB 2L 100x100mm x10" in run("pcb", "-q", 10)
     head, row = [line.split() for line in run(*panel, "-q", "5,10").splitlines()[:2]]
     assert head[0] == "panels" and run("pcb", "-q", "5,10").split()[0] == "qty"
+    assert run("pcb", "-s", "panel=customer", "-q", "5,10").split()[0] == "panels"
     assert row == ["5", total, each.removeprefix("$").removesuffix("/board")]
     assert float(row[2]) == pytest.approx(float(total) / 20)
 
