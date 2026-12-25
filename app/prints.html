@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace · 3D print prices</title><link rel="stylesheet" href="style.css">
+</head><body>
+<main id="prints">
+<header>
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4"><path d="M2 10h12l6-6h14M2 18h16l6-6h10M2 26h20l6-6h6"/></g><circle cx="30" cy="29" r="4" fill="#df6438"/></svg>Trace</div>
+<div class="actions"><a href="./" id="boards">Circuit boards</a><button id="link" hidden>Copy link</button><button id="json" hidden>JSON ↓</button><button id="add">Add models <span>↗</span></button></div>
+</header>
+<div id="notice" role="status"></div>
+<section id="start">
+<h1>What does it cost to print?</h1>
+<p>Prices of <span id="offer">all materials</span> of JLC3DP, worked out on this computer. Your models aren't sent anywhere.</p>
+<label class="drop" id="drop">Choose or drop your models
+<input id="picker" type="file" multiple accept=".stl,.step,.stp,.obj,.3mf">
+<span>STL, STEP, OBJ or 3MF</span></label>
+<p>No file yet? <button id="numbers">Enter volume and size</button></p>
+</section>
+<section id="order" hidden>
+<div class="identity"><div class="title"><div class="micro" id="status"></div><h1 id="project"></h1><div id="spec"></div></div>
+<div class="price"><div class="micro">Order total</div><strong id="total"></strong><div id="each">without delivery and tax</div></div></div>
+<div id="parts"></div>
+<div id="delivery"></div>
+<footer id="foot"></footer>
+</section>
+</main>
+<script src="engine.js"></script>
+<script src="prints.js"></script>
+</body></html>

@@ -1,6 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cGS4HuzO1hOZKQa7RSOF4C7is43Yn10PuA/JT11ajJ4='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace · Board cost report</title><style>*{box-sizing:border-box}
+:root{--ink:#202c28;--muted:#65726c;--line:#dce0d9;--paper:#f8f8f4;--green:#145e4c;--tint:#e6efe7;--hot:#ac4924;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+body{margin:0;background:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{width:min(1000px,91%);margin:auto;padding-bottom:50px}
+button,input{font:inherit;color:inherit}button,summary{cursor:pointer}button{background:none;border:0;padding:0;font-weight:550;font-size:14px}button:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:3px}button:hover{color:var(--green)}button:disabled{opacity:.5}
+header,.brand,.actions,.identity,.flex,summary,nav,.row,.legend,.bar{display:flex;align-items:center}header,.identity,.flex,summary,.row,.legend{justify-content:space-between;gap:12px}
+header{padding:21px 0;border-bottom:1px solid var(--line)}.brand{gap:9px;font-size:24px;letter-spacing:-1.25px;font-weight:700}.actions{gap:22px}.actions span{font-size:17px;margin-left:3px}
+#import,#add,.primary{background:var(--ink);color:#fff;padding:9px 15px;border-radius:7px}#import:hover,#add:hover,.primary:hover{background:var(--green)}
+.identity{padding:40px 0 27px;align-items:flex-start}.price{text-align:right;flex-shrink:0}
+.micro,.head,footer{font:11px/1.5 var(--mono);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}#status{color:var(--green)}#status:before{content:"";display:inline-block;vertical-align:1px;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:8px}
+h1,h2,p{margin:0}h1,#total{font:normal clamp(32px,4.7vw,48px)/1.13 Georgia,serif;letter-spacing:-.05em;margin:8px 0;display:block;overflow-wrap:anywhere}#total{font-family:inherit;font-weight:550;letter-spacing:-.06em}
+#spec,#each,.sub,.foot,p,footer{font-size:13px;color:var(--muted)}#each{white-space:nowrap}
+#insight{background:var(--tint);padding:17px 20px;display:flex;gap:13px;align-items:flex-start;border-radius:10px;font-size:14px;color:#234335;line-height:1.55}#insight svg{flex:none;margin-top:1px}#insight button{font-size:inherit;color:inherit;border-bottom:1px dotted currentColor}#insight.alert{color:#834023;background:#faebdd}
+nav{gap:28px;border-bottom:1px solid var(--line);margin:22px 0 0}nav button{padding:13px 0;color:var(--muted);border-bottom:2px solid transparent}nav button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.head,.switch,.qtyrow{display:grid;grid-template-columns:1.1fr 1fr 1fr .85fr 17px;gap:10px;align-items:center}.head{padding:18px 7px 9px 1px;letter-spacing:.7px;font-size:10.5px}.head span:nth-child(4),.switch b{text-align:right}
+details,.qtyrow{border-bottom:1px solid var(--line)}summary{list-style:none;padding:17px 5px 17px 1px;font-size:14px}summary::-webkit-details-marker{display:none}summary:hover,.qtyrow:hover{background:#8397870b}summary:after{content:"+";font:18px var(--mono);color:var(--muted);text-align:center;width:17px}details[open]>summary:after{content:"−"}summary strong,.row strong,b{font-weight:600}summary .ref{color:var(--muted)}.up{color:var(--hot)}.down{color:var(--green)}
+.sub{display:block;font-size:11.5px;margin-top:3px}.sub:first-letter{text-transform:uppercase}
+.detail{background:#858e800c;padding:15px 20px;margin:0 0 13px;border-radius:8px}.row{padding:7px 0;font-size:13px}.row span:first-child{overflow-wrap:anywhere}.row b{margin-left:auto;white-space:nowrap}.row .diff{min-width:78px;text-align:right}.row .tier{min-width:88px}.row small{display:block;color:var(--muted);font-size:12px}
+.foot{padding:16px 0;line-height:1.55}#notes{margin-top:13px}#notes summary{font-size:13px;color:var(--muted)}#notes p{padding-bottom:10px;overflow-wrap:anywhere}
+.bar{height:18px;gap:3px;margin:27px 0 13px;border-radius:4px;overflow:hidden}.bar i{height:18px}.cost i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:10px}.cost b{margin-left:auto}.cost .sub{width:50px;text-align:right}
+.qtyrow,.head.qty{grid-template-columns:.9fr 2fr .9fr .9fr}.qtyrow{padding:17px 7px 17px 1px;font-size:14px}.qtyrow i{height:12px;background:#adc2b9;display:block;border-radius:2px}.qtyrow.active i{background:var(--green)}.qtyrow.active{color:var(--green);font-weight:650}.qtyrow span:nth-child(n+3),.qty span:nth-child(n+3){text-align:right}
+footer{padding-top:21px;font-size:10px;letter-spacing:.8px}#notice:not(:empty){padding:20px 0;color:var(--hot)}
+dialog{width:min(470px,94%);background:var(--paper);padding:26px;border:1px solid var(--line);border-radius:14px;color:inherit}dialog::backdrop{background:#19272065}dialog p{margin:14px 0}dialog label{font-size:14px;display:block}dialog input{padding:8px;background:white;border:1px solid var(--line);border-radius:4px;width:100px;margin-left:10px}
+#close{font-size:27px}.primary{width:100%}.drop{cursor:pointer;padding:25px 15px;border:1px dashed var(--green);border-radius:7px;background:var(--tint);text-align:center;color:var(--green);font-weight:550}.drop span{display:block;font-size:12px;font-weight:400;margin-top:6px}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:2px solid var(--hot)}#picked{margin:16px 0;font-size:13px;overflow-wrap:anywhere}#fileerror{color:var(--hot)}
+@media(max-width:630px){.identity{padding:23px 0 19px;flex-wrap:wrap}.price{text-align:left}.price #total,.price #each{display:inline-block;margin:3px 8px 0 0}.price .micro{margin-top:6px}#insight{padding:14px;font-size:13px}nav{gap:16px;justify-content:space-between}nav button,.actions button{font-size:12px}.actions{gap:10px}.actions span{display:none}.brand{font-size:21px}#import{padding:8px 10px}.head,.switch{grid-template-columns:1fr .95fr .72fr 15px;gap:6px}.switch .ref,.head:not(.qty) span:nth-child(3){display:none}.head{font-size:10px}.switch,.qtyrow{font-size:12px}.row{font-size:12px;gap:5px}.row .tier{display:none}.detail{padding:12px}.qtyrow,.head.qty{grid-template-columns:.85fr 1fr 1fr 1fr}.row .diff{min-width:59px}.sub{font-size:11px}}
+@media(max-width:630px){.switch{grid-template-columns:1fr .95fr .76fr 15px;row-gap:2px}.switch .ref{display:block;grid-row:2;grid-column:2/5;font-size:11px}.switch .ref:before{content:"vs. "}.switch b{grid-column:3;grid-row:1}.switch:after{grid-column:4;grid-row:1}}
+[hidden]{display:none!important}
+.identity{align-items:center;gap:23px}.title{flex:1;min-width:0}
+#thumb{width:145px;flex:none;transition:transform .2s;filter:drop-shadow(0 4px 4px #1a34282b)}
+#thumb:hover{transform:scale(1.04)}#thumb svg{display:block;width:100%;height:108px}
+#scenario{border:1px solid var(--line);border-radius:8px;font-size:13px;padding:11px;margin-bottom:12px}
+#scenario button,.locate,.jump,#clearHighlight,.option span:last-child{color:var(--green);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.term{border-bottom:1px dotted #87968e;cursor:help}
+#tooltip{position:fixed;z-index:50;background:#142c26;color:white;padding:11px 14px;max-width:min(310px,90vw);font-size:13px;pointer-events:none;border-radius:7px;box-shadow:0 4px 20px #0002}
+.fee b{width:76px;margin-left:0;text-align:right}.jump{margin-left:auto}.fee{padding:9px 0}.fee+.fee{border-top:1px solid var(--line)}
+.option,.qtyrow{width:100%;text-align:left;font-weight:450}.option{padding:11px 6px}.option:hover,.qtyrow:hover{background:var(--tint)}
+.parts{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:right;padding:11px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td:first-child,th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:180px}
+td small{display:block;color:var(--muted);font-size:11px}th{font-size:12px;background:var(--tint);font-weight:550}tfoot,td:last-child{font-weight:600}
+.layoutbar{margin:16px 0}.layoutbar button{padding:7px 13px;border-radius:6px}.layoutbar [aria-pressed=true]{background:var(--ink);color:white}.viewport{margin-top:10px;max-height:620px;overflow:auto;border-radius:10px;background:radial-gradient(#c8d1ca 1px,transparent 1px) 0 0/16px 16px,#e9eee9}
+.viewport svg{display:block;width:100%;padding:22px;filter:drop-shadow(0 5px 6px #1a342835)}nav{overflow:auto;white-space:nowrap}
+@media(max-width:760px){#thumb{width:94px}#thumb svg{height:79px}.identity{gap:12px}.option{gap:8px}.option span:last-child{font-size:11px}.fee b{width:56px}.jump{font-size:11px}nav{gap:20px}}
+@media(max-width:630px){.title{min-width:55%}.identity .price{width:100%}#thumb{width:80px}.title h1{font-size:26px}.fee{font-size:12px}.option .diff{min-width:52px}nav{flex-wrap:wrap;column-gap:18px;row-gap:0;justify-content:start}nav button{padding:9px 0}}
+.guide{display:flex;flex-wrap:wrap;gap:4px 20px;margin:20px 0 12px}
+.guide strong{color:var(--ink)}
+.setting,.pick{display:grid;grid-template-columns:1.15fr 1fr 1.1fr 78px;align-items:center;gap:12px;padding:14px 5px}
+.setting:after,.choice[open]>.setting:after,.edit span+span,.choice[open]>.setting .edit span:first-child{display:none}
+.choice[open]>.setting .edit span+span{display:inline}
+.headings{font:11px var(--mono);text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--line)}
+.choice small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.selected strong,.chosen{color:var(--green);background:var(--tint);border-radius:5px}
+.selected strong{display:inline-block;padding:2px 7px}
+.selected small{padding-left:7px}
+.edit,.use{text-align:center;font-size:13px;padding:6px 0;border:1px solid var(--line);border-radius:6px;color:var(--green);font-weight:600}
+.setting:hover .edit,.use{background:var(--green);color:white;border-color:transparent}
+.choice .detail p{margin-bottom:12px}
+.pick{width:100%;text-align:left;font-size:14px;font-weight:500;padding:11px;grid-template-columns:1.35fr 1fr 1fr 78px}
+.pick strong{text-align:right}
+.pick+.pick{border-top:1px solid var(--line)}
+.pick:hover{background:var(--tint)}
+.chosen strong{grid-column:3}
+.chosen>span:last-child{text-align:center;font-size:13px;font-weight:600}
+@media(max-width:630px){
+ .headings{display:none}
+ .setting{grid-template-columns:1fr 1fr 66px;font-size:13px;gap:7px}
+ .setting>strong{grid-column:1/4}
+ .selected:before{content:"Selected";display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+ .pick{font-size:12px;grid-template-columns:1fr auto 62px;gap:6px;padding:10px 4px}
+ .pick b{grid-column:1;grid-row:2}
+ .pick strong{grid-column:2;grid-row:1/3}
+ .pick>span:last-child{grid-column:3;grid-row:1/3;font-size:12px}
+ .choice small{font-size:11px}
+}
+.stock{display:flex;gap:8px 24px;flex-wrap:wrap;background:var(--tint);padding:16px;border-radius:8px;margin-top:18px;font-size:14px}
+.stock p,.stock ul{width:100%;margin:0;overflow-wrap:anywhere}
+#batch{display:flex;flex-wrap:wrap;gap:12px}#batch button{padding:8px 12px;border:1px solid var(--line);border-radius:8px}
+.lookup{display:block;margin:15px 0;font-size:14px}
+@media(max-width:630px){.actions{flex-wrap:wrap;justify-content:end}}
+.estimates{display:grid;width:100%;grid-template-columns:repeat(3,1fr);gap:16px}
+.estimates strong{display:block;font-size:22px;letter-spacing:-.5px}
+.estimates small{color:var(--muted)}
+.stock details{width:100%}.stock summary{padding:10px 0;font-weight:600}.stock ul{padding:8px 20px}
+@media(max-width:660px){.estimates{grid-template-columns:1fr;gap:10px}.estimates>div{display:grid;grid-template-columns:1fr auto;align-items:center}.estimates small{grid-column:1/-1}.estimates strong{font-size:18px}}
+.actions a{color:inherit;font-size:14px;font-weight:550;text-decoration:none}.actions a:hover{color:var(--green)}
+#prints #notice:not(:empty){position:fixed;z-index:50;left:0;right:0;bottom:14px;margin:auto;width:fit-content;max-width:min(600px,91%);padding:11px 16px;background:#faebdd;border-radius:8px;box-shadow:0 4px 20px #0002;overflow-wrap:anywhere}
+#start{padding:40px 0}#start .drop{display:block;margin:25px 0;padding:55px 15px}#start p button{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.part,#delivery{border-top:1px solid var(--line);padding:24px 0}.part h2,#delivery h2{font-size:18px;overflow-wrap:anywhere}.part .price strong{font-size:22px;letter-spacing:-.5px}
+.controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px;margin:16px 0}.controls label{font-size:12px;color:var(--muted)}.controls label:first-letter{text-transform:uppercase}
+.controls input,select{font:inherit;font-size:14px;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;margin-top:4px;height:38px}#country{width:auto}
+.warning{border-left:3px solid var(--hot);padding:3px 0 3px 12px;margin:8px 0}.remove{color:var(--hot);margin-top:12px}
+.part td:last-child{font-weight:inherit}.part td button{font-weight:550;text-align:left}.part tr.current{background:var(--tint)}.muted{color:var(--muted)}td small{white-space:normal}@media print{.actions,.remove{display:none}}
+</style>
+</head><body>
+<main>
+<header>
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4"><path d="M2 10h12l6-6h14M2 18h16l6-6h10M2 26h20l6-6h6"/></g><circle cx="30" cy="29" r="4" fill="#df6438"/></svg>Trace</div>
+<div class="actions"><a href="prints.html" id="prints">3D prints</a><button id="share" hidden disabled>Share</button><button id="json" disabled>JSON ↓</button><button id="export" disabled>Export CSV <span>↓</span></button><button id="import">Read design <span>↗</span></button></div>
+</header>
+<div id="notice" role="status"></div>
+<div id="batch"></div>
+<section id="report" hidden>
+<div class="identity"><button id="thumb" aria-label="Inspect board layout" hidden></button><div class="title"><div class="micro" id="status"></div><h1 id="project"></h1><div id="spec"></div></div><div class="price"><div class="micro" id="caption"></div><strong id="total"></strong><div id="each"></div></div></div>
+<div class="flex" id="scenario" hidden></div><div id="insight"></div>
+<nav aria-label="Report views"><button data-view="fees">Cost breakdown</button><button data-view="switches">Design options</button><button data-view="parts">Components</button><button data-view="layout">Board view</button><button data-view="scale">Quantities</button></nav>
+<div id="tooltip" role="tooltip" hidden></div><div id="content"></div>
+<div id="notes"></div>
+<footer>USD · Shipping, duties and taxes excluded</footer>
+</section>
+</main>
+<dialog id="dialog"><form id="files">
+<div class="flex"><h2>Read a design</h2><button id="close" type="button" aria-label="Close">×</button></div>
+<p>Drop the production files together, or select them below. Files stay on this computer. Component prices come from the local parts cache or the BOM.</p>
+<label class="drop" id="drop">Choose design and assembly files
+<input id="picker" type="file" multiple accept=".zip,.kicad_pcb,.csv">
+<span>Gerber ZIP or KiCad board, optional BOM and placements CSV</span></label>
+<!-- lookup -->
+<div id="picked"></div>
+
+<p id="fileerror" role="alert"></p><button class="primary" id="load">Create report ↗</button>
+</form></dialog>
+<dialog id="sharing"><form method="dialog">
+<div class="flex"><h2>Share this quote</h2><button aria-label="Close">×</button></div>
+<p>Anyone with the link or file can see board geometry, components and prices. Your original uploads stay on this device.</p>
+<p>Recipients can explore one change at a time and reset to your selection.</p>
+<p id="shareStatus" role="status"></p>
+<div class="flex"><button type="button" id="copyLink">Copy link</button><button type="button" id="saveReview" class="primary">Download HTML</button></div>
+</form></dialog>
+<!-- browser runtime -->
+<script type="application/octet-stream" id="packed"></script><script>// This viewer receives data only. No engine, supplier calls or uploads.
+async function openReview(){
+ const embedded=document.getElementById("packed").textContent;
+ const encoded=embedded||location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]+$/.test(encoded))throw Error("Incomplete report");
+ const raw=atob(encoded.replaceAll("-","+").replaceAll("_","/"));
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+ const chunks=[];
+ let length=0;
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  length+=value.length;
+  if(length>64*1024*1024){await reader.cancel();throw Error("Oversized report")}
+  chunks.push(value);
+ }
+ window.savedReport=JSON.parse(await new Blob(chunks).text());
+ startViewer();
+}
+openReview().catch(()=>{
+ document.getElementById("notice").textContent="Could not open this report. Ask for the original HTML file or the complete link and open it in a current browser.";
+});
+
+window.addEventListener("hashchange",()=>location.reload());
+
+function startViewer(){
 "use strict";
 const $ = id => document.getElementById(id);
 const money = n => Number(n).toLocaleString("en-US",{style:"currency",currency:"USD"});
+const amount = r => r.status==="refused"?"No price":money(r.total);
 const escapeText = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labels = {
  width_mm:"Width",height_mm:"Height",qty:"Quantity",thickness:"PCB thickness",color:"Solder mask",silk_color:"Silkscreen color",
@@ -10,7 +169,7 @@ const labels = {
  no_xout:"Reject X-outs",paper_between:"Paper separators",panel:"Panelization",panel_x:"Boards across",panel_y:"Boards down",
  rail_mm:"Rail width (mm)",panel_spacing_mm:"Board spacing (mm)",designs:"Distinct designs",tier:"Assembly service",sides:"Assembly sides",
  smt_joints:"SMT joints / board",tht_joints:"THT joints / board",parts_cost:"Parts cost / board ($)",extra_smt_joints:"Spare SMT joints / order",
- extra_tht_joints:"Spare THT joints / order",xray_components:"X-ray parts / board",nitrogen:"Nitrogen reflow",unique_extended:"Unique extended parts",
+ extra_tht_joints:"Spare THT joints / order",xray_components:"X-ray parts / board",nitrogen:"Nitrogen reflow",depanel:"Depanel before delivery",baking:"Bake components",unique_extended:"Unique extended parts",
  unique_basic:"Unique basic parts",unique_preferred:"Unique preferred parts",auto_confirm_file:"Automatic file confirmation"
 };
 const pretty = s => String(s).replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
@@ -44,6 +203,7 @@ const glossary={
  etest:"Electrical testing for opens and shorts in the bare board.",
  designs:"Additional distinct circuit designs fabricated on the same panel.",
  big_board:"Extra handling for boards above the standard fabrication area.",
+ long_side:"Surcharge for boards or panels with a side of 600 mm or more.",
  edge_rounding:"Deburring or rounding the edges of small boards.",
  setup:"Preparing the assembly line and placement program for the run. This is a batch fee, not a fee per component.",
  panel:"Extra setup for multiple designs assembled on one panel.",
@@ -100,9 +260,11 @@ const glossary={
  paper_between:"Interleaving sheets to protect finished board surfaces.",
  humidity_card:"Indicator card for checking moisture exposure in the package.",
  flying_probe:"Moving probes test connections on the unassembled board.",
- tier:"Economic or Standard assembly pricing. Automatic selection uses the finish, quantity and component restrictions.",
+ tier:"Economic or Standard assembly pricing. Automatic selection follows what JLC accepts in Economic: board, quantity, sides and parts.",
  confirm_placement:"Request a placement preview for approval before assembly.",
- edge_rails:"Extra strips along the board edges for assembly-line handling.",
+ edge_rails:"Rails and fiducials added by JLC. Standard needs them, and the larger board is billed.",
+ depanel:"JLC separates the boards and removes the rails before delivery.",
+ baking:"Drying of moisture-sensitive parts before soldering.",
  per_board:"How many copies of this component are fitted to each board or quoted panel.",
  buy:"Total units purchased, including attrition allowances and minimum purchases.",
  extra:"Units purchased beyond the number placed, including spares and minimum order quantities.",
@@ -150,6 +312,7 @@ function layout(){
  '<div class="viewport"><div style="width:'+zoom*100+'%;max-width:'+zoom*(560*(report.artwork.width+2)/(report.artwork.height+2)+44)+'px;margin:auto">'+drawing()+'</div></div><p class="foot">'+(report.example?"Illustrative layout":"Original file geometry")+' · Outline, outer traces, pads and drills. The preview omits copper pours, part bodies and printed markings. Pricing changes do not reroute the board.</p>';
 }
 
+const sum = (r=report) => r.price===null?"subtotal":"total";
 function impact(n){
  return '<b class="'+(n>0?"up":n<0?"down":"")+'">'+(n===0?"Same price":(n<0?"Save ":"Add ")+money(Math.abs(n)))+'</b>';
 }
@@ -159,7 +322,7 @@ function switchRow(s){
  const tier=t=>t?esc(pretty(t))+" assembly":"PCB only";
  const options=s.options.map((r,i)=>`<button class="pick" data-set="${key}" data-index="${i}">
  <span>${esc(display(s.key,r.value))}<small>${tier(r.tier)}</small></span>
- ${impact(r.change)}<strong>${money(r.total)}<small>New ${report.incomplete?"subtotal":"total"}</small></strong><span class="use">Select</span></button>`).join("");
+ ${impact(r.change)}<strong>${money(r.total)}<small>New ${sum(r.price===undefined?report:r)}</small></strong><span class="use">Select</span></button>`).join("");
  const ref=s.options[0];
  return `<details class="choice" id="choice-${key}"><summary class="setting">
  <strong>${help(s.key,label(s.key))}</strong>
@@ -168,14 +331,14 @@ function switchRow(s){
  <span class="edit"><span>Change</span><span>Close</span></span></summary>
  <div class="detail"><p>${esc(glossary[s.key]||"")}</p>
  <div class="pick chosen"><span>${current}<small>${tier(report.tier)}</small></span>
- <strong>${money(report.total)}<small>Current ${report.incomplete?"subtotal":"total"}</small></strong><span>Selected</span></div>
+ <strong>${money(report.total)}<small>Current ${sum()}</small></strong><span>Selected</span></div>
  ${options}</div></details>`;
 }
 function switches(){
  const main=report.switches.filter(s=>!s.optional);
  const additional=report.switches.filter(s=>s.optional);
  const single=window.savedReport&&Object.keys(report.changes).length;
- return `<p class="guide"><strong>${money(report.total)} · Current ${report.incomplete?"subtotal":"order"}</strong>
+ return `<p class="guide"><strong>${money(report.total)} · Current ${sum()}</strong>
  ${single?"Reset to try a different feature in this saved report.":"Open Change to see all prices. Select an option to update the estimate."}</p>
  ${report.switches.length?'<div class="setting headings"><span>Feature</span><span>Selected now</span><span>Example change</span></div>':""}
  ${main.map(switchRow).join("")}
@@ -215,11 +378,11 @@ function availability(){
   const why=p.reasons.map(reason=>reason==="unpriced"?"No price":p.stock+" in stock, "+p.required+" needed").join(" · ");
   return `<li><b>${esc(p.part)}</b> · ${esc(p.quantity)} placements · ${esc(why)}<br>${esc(p.refs.join(", "))}</li>`;
  }).join("");
- const card=(title,total,note)=>`<div><span>${title}</span><strong>${money(total)}</strong><small>${esc(note)}</small></div>`;
+ const card=(title,total,note)=>`<div><span>${title}</span><strong>${total===null?"No price":money(total)}</strong><small>${esc(note)}</small></div>`;
  const tier=alt.assembly_tier?pretty(alt.assembly_tier)+" assembly":"Bare boards only";
  return `<section class="stock" aria-label="Order estimates">
  <div class="estimates">
- ${card("Full assembly"+(report.incomplete?" · partial":""),report.total,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
+ ${card("Full assembly"+(report.incomplete?" · partial":""),report.incomplete?report.total:report.price,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
  ${card("Excluding shortages & unpriced",alt.total,tier+" · "+alt.hand_solder.length+" lines removed")}
  ${card("Bare PCB",bare.total,"Fabrication only")}
  </div>
@@ -250,7 +413,7 @@ function scale(){
  const factor=report.count/report.settings.qty;
  const max=Math.max(...rows.map(([q,n])=>n/q));
  if(!rows.length)return '<p class="foot">Quantity pricing is unavailable until all component prices are known.</p>';
- return `<div class="head qty"><span>${report.settings.panel==="none"?"Boards":"Panels"}</span><span>Unit cost</span><span>Per ${unit()}</span><span>${report.incomplete?"Subtotal":"Order"}</span></div>`+
+ return `<div class="head qty"><span>${report.settings.panel==="none"?"Boards":"Panels"}</span><span>Unit cost</span><span>Per ${unit()}</span><span>${report.price===null?"Subtotal":"Order"}</span></div>`+
  rows.map(([q,n])=>`<button data-qty="${esc(q)}" class="qtyrow ${+q===report.settings.qty?"active":""}"><span>${esc(q)}${+q===report.settings.qty?" · current":""}</span><i style="width:${n/q/max*100}%"></i><span>${money(n/q/factor)}</span><span>${money(n)}</span></button>`).join("")+
  '<p class="foot">Select a quantity to update the report.</p>';
 }
@@ -270,22 +433,24 @@ function focusOption(key){
 async function change(key,value){
  if(pending)return;
  const changes={...report.changes,[key]:value};
- if((original.settings[key]??original.assembly[key])===value)delete changes[key];
+ // Taking the default that stands in for an option that JLC doesn't sell is a change too
+ const same=(original.settings[key]??original.assembly[key])===value&&!original.unsold?.[key];
+ if(same)delete changes[key];
  pending=true;$("notice").textContent="Updating estimate…";
  try{
   let next;
   if(window.savedReport){
-   if(value===original.settings[key] || value===original.assembly[key]){
+   if(same){
     render(original,true);
     if(active==="switches")focusOption(key);
     return;
    }
    const option=original.simulations.find(s=>s.key===key&&s.value===value);
    if(!option)throw Error("Reset the report before starting a new comparison.");
-   next={...original,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
+   next={...original,price:undefined,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
    const base=original.switches.find(s=>s.key===key);
    if(base){
-    const choices=[{value:base.current,total:original.total,tier:original.tier},...base.options];
+    const choices=[...(original.unsold?.[key]?[]:[{value:base.current,total:original.total,price:original.price,tier:original.tier}]),...base.options];
     const options=choices.filter(r=>r.value!==value).map(r=>({...r,change:+(r.total-next.total).toFixed(2)}));
     next.switches=[{...base,current:value,source:"Modified",optional:false,options}];
    }
@@ -329,10 +494,12 @@ function render(data,update=false){
  $("project").textContent=data.name;
  $("status").textContent=window.savedReport?"Shared estimate · One change at a time":data.example?"Example report":data.incomplete?"Partial estimate":"Design report";
  $("spec").textContent=`${p.width_mm} × ${p.height_mm} mm · ${p.layers} layers · ${data.tier?pretty(data.tier)+" assembly":"PCB only"}`;
- $("total").textContent=money(data.total);
- $("caption").textContent=data.incomplete?"Priced items only":"Estimated total";
- $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${money(data.total/data.count)} each`;
- const saving=data.switches.filter(s=>!s.optional&&s.delta>0&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
+ const refused=Object.values(data.refused||{});
+ data.price??=data.incomplete||refused.length?null:data.total;      // reports shared before 2026-12-25 don't have it
+ $("total").textContent=amount(data);
+ $("caption").textContent=refused.length?"JLCPCB doesn't take this order":data.incomplete?"Priced items only":"Estimated total";
+ $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${refused.length?"the fees below add up to "+money(data.total):money(data.total/data.count)+" each"}`;
+ const saving=!refused.length&&data.switches.filter(s=>!s.optional&&s.delta>0&&s.options[0].price!==null&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
  let text;
  if(data.incomplete)text=`Missing prices for ${esc(data.missing_prices.join(", "))}. The full subtotal still includes placement fees. ${data.available_assembly?"Cost breakdown also shows the price without those placements.":"Add unit_price to the BOM to complete the estimate."}`;
  else if(window.savedReport&&edits.length){text="Saved report · One change at a time. Reset to try a different feature."}
@@ -341,7 +508,10 @@ function render(data,update=false){
   const feature=saving.key==="finish"?display(saving.key,saving.current):label(saving.key)+" ("+display(saving.key,saving.current)+")";
   text=`<b>${esc(feature)} adds ${money(saving.delta)}</b> vs. ${esc(display(saving.key,alt.value))} for this order. Alternative total ${money(alt.total)}. <button id="why">Change ↗</button>`;
  }else text=`The largest charge is ${esc(categories().sort((a,b)=>b.amount-a.amount)[0]?.name.toLowerCase()||"unavailable")}. <button id="why">View fees ↗</button>`;
- $("insight").classList.toggle("alert",data.incomplete);
+ const missing=data.not_in_library||[];
+ if(missing.length)text=`<b>${esc(missing.join(", "))} not in JLC's assembly library</b> according to JLCSearch. JLC may refuse to place ${missing.length>1?"them":"it"}, even with stock shown. Check the order form before relying on this total. ${text}`;
+ if(refused.length)text=`<b>${esc(refused.join(" "))}</b> ${text}`;
+ $("insight").classList.toggle("alert",data.incomplete||missing.length>0||refused.length>0);
  $("insight").innerHTML=`<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M10 0v20M0 10h20M3 3l14 14M3 17 17 3"/></svg><div>${text}</div>`;
  if($("why"))$("why").onclick=()=>saving?focusOption(saving.key):showView("fees");
  $("notes").innerHTML=data.warnings.length?`<details><summary>Assumptions and notes · ${data.warnings.length}</summary>${data.warnings.map(n=>`<p>${esc(n)}</p>`).join("")}</details>`:"";
@@ -352,14 +522,14 @@ function render(data,update=false){
 }
 document.querySelectorAll("[data-view]").forEach(btn=>btn.onclick=()=>showView(btn.dataset.view));
 $("export").onclick=()=>{
- const rows=[["Board",report.name,report.status,report.total],["Feature","Selected now","Alternative","Change to order total"]];
+ const rows=[["Board",report.name,report.status,report.status==="refused"?"No price":report.total],["Feature","Selected now","Alternative","Change to order total"]];
  for(const s of report.switches)for(const r of s.options)rows.push([label(s.key),display(s.key,s.current),display(s.key,r.value),r.change]);
  for(const c of categories())for(const l of c.items)rows.push([c.name,l.label,l.note,l.amount]);
  rows.push(["Component","Description","References","Per board","Extra","Bought","Unit price","Cost","Source"]);
  for(const l of report.parts)rows.push([l.part,l.desc,l.refs.join(" "),l.per_board,l.buy-l.per_board*report.count,l.buy,l.price_from==="none"?"":l.unit,l.price_from==="none"?"Unpriced":l.cost,l.price_from]);
  if(report.available_assembly){
-  rows.push(["Order option","USD"],["Full assembly",report.full_assembly.total??"Incomplete"],
-   ["Excluding shortages and unpriced parts",report.available_assembly.total],["Bare PCB",report.bare_pcb.total],
+  rows.push(["Order option","USD"],["Full assembly",report.full_assembly.total??"No price"],
+   ["Excluding shortages and unpriced parts",report.available_assembly.total??"No price"],["Bare PCB",report.bare_pcb.total??"No price"],
    ["Hand solder","References","Quantity","Reasons"]);
   for(const p of report.available_assembly.hand_solder)rows.push([p.part,p.refs.join(" "),p.quantity,p.reasons.join(", ")]);
  }
@@ -396,7 +566,7 @@ function groupFiles(){
  return [...groups.values()];
 }
 function batchMenu(designs,results){
- $("batch").innerHTML=results.map((r,i)=>`<button data-board="${i}" ${r.status==="error"?"disabled":""}>${esc(r.name||designs[i].name)} · ${r.error?esc(r.error):(r.incomplete?"Partial ":"")+money(r.total)}</button>`).join("");
+ $("batch").innerHTML=results.map((r,i)=>`<button data-board="${i}" ${r.status==="error"?"disabled":""}>${esc(r.name||designs[i].name)} · ${r.error?esc(r.error):(r.status==="partial"?"Partial ":"")+amount(r)}</button>`).join("");
  $("batch").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
   try{render(await request(designs[+b.dataset.board]))}catch(e){$("notice").textContent=e.message}
  });
@@ -407,9 +577,9 @@ window.jlcqFiles=()=>{
  if(groups.length!==1)throw Error("Use Create report for multiple selected boards.");
  return groups[0];
 };
-window.jlcqShow=result=>{
- batchMenu([],[]);
- render(result);
+window.jlcqShow=(result,update=false)=>{
+ if(!update)batchMenu([],[]);
+ render(update?{...result,artwork:original.artwork,id:original.id}:result,update);
  if($("dialog").open){$("dialog").close();picked=[];choose([])}
 };
 window.jlcqCurrent=()=>report;
@@ -490,7 +660,7 @@ if(window.jlcqReview){
  };
 }
 if(window.savedReport){
- $("import").hidden=true;
+ $("import").hidden=$("prints").hidden=true;
  render(window.savedReport);
 }else{
  $("notice").textContent="Loading the pricing engine…";
@@ -499,3 +669,6 @@ if(window.savedReport){
  const initial=id&&!window.browserQuote?request({id},"review"):request({example:true});
  initial.then(render).catch(e=>$("notice").textContent=e.message).finally(()=>$("import").disabled=false);
 }
+
+}</script>
+</body></html>

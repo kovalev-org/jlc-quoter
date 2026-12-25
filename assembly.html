@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assembly · jlc-quoter</title><meta name="description" content="BOM and placement files, Economic and Standard, joints, parts and their prices">
+<link rel="alternate" type="text/markdown" href="assembly.md"><link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#202c28,#e3e9e4);--muted:light-dark(#5c6963,#9aa8a1);--line:light-dark(#dce0d9,#36423d);--paper:light-dark(#f8f8f4,#161d1a);--tint:light-dark(#e9efe8,#202a26);--green:light-dark(#145e4c,#7ccbb2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:190px minmax(0,800px);gap:56px;justify-content:center;padding:36px 24px 60px}
+nav{position:sticky;top:36px;align-self:start;font-size:15px}
+nav strong{display:block;margin-bottom:12px;font-size:17px}
+nav a{display:block;padding:5px 0;color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--green)}nav a[aria-current]{font-weight:600}
+nav hr,footer{border:0;border-top:1px solid var(--line)}nav hr{margin:12px 0}
+a{color:var(--green)}h1{font-size:33px;line-height:1.2;margin:0 0 20px}h2{font-size:23px;margin:42px 0 12px}h3{font-size:18px;margin:28px 0 8px}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--tint);padding:2px 5px;border-radius:4px}
+pre{background:var(--tint);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none}
+.table{overflow-x:auto}table{border-collapse:collapse;font-size:15px;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+footer{margin-top:48px;padding-top:14px;color:var(--muted);font-size:14px}
+@media(max-width:820px){.layout{display:block;padding:20px 18px 40px}nav{position:static;margin-bottom:28px;padding-bottom:14px;border-bottom:1px solid var(--line)}nav a{display:inline-block;margin-right:16px}nav hr{display:none}}
+</style></head><body><div class="layout">
+<nav aria-label="Pages"><strong>jlc-quoter</strong><a href="index.html">Start</a><a href="boards.html">Circuit boards</a><a href="assembly.html" aria-current=page>Assembly</a><a href="prints.html">3D printed parts</a><a href="orders.html">Order files</a><a href="accuracy.html">Accuracy</a><a href="agents.html">Agents and scripts</a><a href="observations.html">Report a price</a><hr><a href="app/">Price a board</a><a href="app/prints.html">Price a print</a></nav>
+<main><h1 id="price-an-assembled-board">Price an assembled board</h1>
+<p>Assembly needs a list of parts (BOM) and is better with a placement file (CPL):</p>
+<pre><code class="language-sh">jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5
+jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5,10,50 --offline
+</code></pre>
+<p>The first run looks up the part numbers online. Your design files stay on your computer; only part numbers are sent.
+<code>--offline</code> uses what was looked up before and the prices in the BOM. When a part has no price, the command shows a partial
+total, names the part and <a href="agents.html#exit-codes">exits with code 3</a>. <code>--json</code> then has no total.</p>
+<p><code>-q</code> is the number of assembled boards. JLCPCB sells bare boards in fixed quantities, so for 7 assembled ones it adds the
+price of 10. To assemble fewer than you buy, leave <code>-q</code> out: <code>-s pcb.qty=10 -s pcba.qty=5</code>.</p>
+<h2 id="the-files">The files</h2>
+<p><strong>BOM</strong>: JLCPCB's own format (<code>Comment,Designator,Footprint,LCSC Part #</code>), an export from KiCad or EasyEDA with a column
+of LCSC part numbers, or just <code>part,qty</code>. Commas, semicolons and tabs work, and UTF-8, UTF-16 and Windows-1252.
+Optional columns, which win over anything looked up: <code>unit_price</code> (USD), <code>type</code> (basic, preferred, extended), <code>joints</code>,
+<code>mount</code> (smt, tht), <code>extra</code>, <code>moq</code>, <code>xray</code>, <code>dnp</code>.</p>
+<ul>
+<li>A <code>dnp</code> column with <code>1</code>, <code>yes</code>, <code>true</code>, <code>x</code>, <code>DNP</code>, <code>DNF</code>, <code>DNI</code> or "Do not …" leaves the row out. Any other text gives
+  a warning and the part is placed.</li>
+<li>The same designator twice, or a quantity that doesn't match the designators, is an error.</li>
+</ul>
+<p><strong>CPL</strong>: placement files of JLCPCB, KiCad and Altium. They tell which side a part is on. A part that is missing there
+gives a warning and stays in the price.</p>
+<h2 id="economic-or-standard">Economic or Standard</h2>
+<p>JLCPCB assembles in two ways. <code>jlcq</code> takes Economic when JLCPCB does, and says why when it takes Standard. Economic is for
+up to 50 boards, parts on one side, 1 oz copper, and the thicknesses, colours and finishes in
+<a href="https://jlcpcb.com/capabilities/pcb-assembly-capabilities">JLCPCB's table</a>, of which 1.6 mm green is the widest choice.
+Half holes, gold fingers, edge plating, 1-layer boards, "Panel by JLCPCB" and some parts need Standard. <code>-s pcba.tier=standard</code> sets it yourself.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Economic</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Setup</td>
+<td>$8.24 per order</td>
+<td>$25.75 per side</td>
+</tr>
+<tr>
+<td>Stencil</td>
+<td>$1.55</td>
+<td>$8.27 per side</td>
+</tr>
+<tr>
+<td>SMT joints</td>
+<td>$0.0017</td>
+<td>$0.0017, $0.0013 above 50,000 joints, $0.0012 above 100,000</td>
+</tr>
+<tr>
+<td>Feeder</td>
+<td>$3.09 per different extended part</td>
+<td>$1.55 per different SMT part of any type</td>
+</tr>
+<tr>
+<td>Spare parts</td>
+<td>for extended parts</td>
+<td>for every part</td>
+</tr>
+<tr>
+<td>Through-hole parts</td>
+<td>$3.61, and $0.0165 per joint</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Packaging</td>
+<td>none</td>
+<td>$0.50, and $0.30 per m²</td>
+</tr>
+<tr>
+<td>Fixtures</td>
+<td>none</td>
+<td>thin boards, and double-sided boards with through-hole parts</td>
+</tr>
+<tr>
+<td>Nitrogen reflow</td>
+<td>always: $0.8279, and $0.01654 per board</td>
+<td>off; <code>pcba.nitrogen = true</code></td>
+</tr>
+<tr>
+<td>X-ray</td>
+<td>none</td>
+<td>$1.65 per placement of a part that JLCPCB flags</td>
+</tr>
+<tr>
+<td>"Handing fee"</td>
+<td>none</td>
+<td>when JLCPCB would also take the order in Economic: up to $15.04 above that price</td>
+</tr>
+</tbody>
+</table></div>
+<p>Prices of December 2026. <code>params.toml</code> holds all of them with their sources.</p>
+<p><strong>Edge rails.</strong> Standard needs rails and fiducials. When your board has none, JLCPCB adds them and charges for the
+larger board. Set <code>pcba.edge_rails = true</code> to include that, or <code>false</code> if your board has rails.</p>
+<h2 id="joints">Joints</h2>
+<p>JLCPCB charges by soldered pad, and for the pads of the spare parts it buys as well. The best source is the board itself,
+<code>design = "board.kicad_pcb"</code> or <code>gerbers = "gerbers.zip"</code>: <code>jlcq</code> counts each part's pads there. For plain Gerbers it matches
+the placement file with the pads. Without files it uses LCSC's pin count or the name of the package, and marks a guess with
+<code>!</code>. You can set the count yourself:</p>
+<pre><code class="language-toml">[pcba.joints]
+C356849 = 43       # pads per placement, as JLCPCB counts them
+</code></pre>
+<h2 id="parts">Parts</h2>
+<p>For every LCSC number <code>jlcq</code> asks <a href="https://www.lcsc.com">LCSC</a> (prices, stock, package),
+<a href="https://jlcsearch.tscircuit.com">jlcsearch</a> (basic, preferred or extended) and JLCPCB's public part page (its own prices,
+spares, minimum purchase, X-ray and Standard-only flags, stock). JLCPCB's prices win, because the order is billed with them.</p>
+<ul>
+<li>Answers are kept for 14 days in <code>.jlcq-cache/parts.json</code> inside a working copy of this project, otherwise in
+  <code>~/.cache/jlcq/parts.json</code>. <code>--refresh</code> asks again.</li>
+<li>A part without stock stays in the price, with a warning.</li>
+<li>A part that jlcsearch doesn't list is priced and named under the total: JLCPCB may refuse to place it even when its page
+  shows stock. Check it on the order form.</li>
+</ul>
+<p><code>jlcq bom bom.csv -n 10</code> shows joints, part types and the cost of the parts without pricing a board.
+<code>jlcq parts C25804 C2040</code> shows what is known about single parts.</p>
+<h2 id="more-options">More options</h2>
+<p>Keys of the <code>[pcba]</code> section, or <code>-s pcba.KEY=VALUE</code>: <code>tier</code>, <code>qty</code> (boards to assemble), <code>sides</code>, <code>nitrogen</code>,
+<code>edge_rails</code>, <code>depanel</code>, <code>baking</code>, <code>confirm_placement</code>, <code>flex</code>, <code>pre_reflow_joints</code>. Without a BOM, give the counts
+yourself: <code>smt_joints</code>, <code>tht_joints</code> (per board), <code>unique_basic</code>, <code>unique_extended</code>, <code>unique_preferred</code>, <code>parts_cost</code>
+(whole order), <code>xray_components</code>.</p>
+<p><code>depanel</code> and <code>baking</code> are charged after JLCPCB's review. The form shows them but leaves them out of its total; <code>jlcq</code>
+includes them.</p>
+<footer><a href="assembly.md">This page as Markdown</a> · <a href="https://github.com/kovalev-org/jlc-quoter">Source</a> · Not affiliated with JLCPCB</footer>
+</main></div></body></html>

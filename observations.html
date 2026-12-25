@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report a price · jlc-quoter</title><meta name="description" content="How a real quote is recorded and compared, and when a rate changes">
+<link rel="alternate" type="text/markdown" href="observations.md"><link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#202c28,#e3e9e4);--muted:light-dark(#5c6963,#9aa8a1);--line:light-dark(#dce0d9,#36423d);--paper:light-dark(#f8f8f4,#161d1a);--tint:light-dark(#e9efe8,#202a26);--green:light-dark(#145e4c,#7ccbb2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:190px minmax(0,800px);gap:56px;justify-content:center;padding:36px 24px 60px}
+nav{position:sticky;top:36px;align-self:start;font-size:15px}
+nav strong{display:block;margin-bottom:12px;font-size:17px}
+nav a{display:block;padding:5px 0;color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--green)}nav a[aria-current]{font-weight:600}
+nav hr,footer{border:0;border-top:1px solid var(--line)}nav hr{margin:12px 0}
+a{color:var(--green)}h1{font-size:33px;line-height:1.2;margin:0 0 20px}h2{font-size:23px;margin:42px 0 12px}h3{font-size:18px;margin:28px 0 8px}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--tint);padding:2px 5px;border-radius:4px}
+pre{background:var(--tint);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none}
+.table{overflow-x:auto}table{border-collapse:collapse;font-size:15px;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+footer{margin-top:48px;padding-top:14px;color:var(--muted);font-size:14px}
+@media(max-width:820px){.layout{display:block;padding:20px 18px 40px}nav{position:static;margin-bottom:28px;padding-bottom:14px;border-bottom:1px solid var(--line)}nav a{display:inline-block;margin-right:16px}nav hr{display:none}}
+</style></head><body><div class="layout">
+<nav aria-label="Pages"><strong>jlc-quoter</strong><a href="index.html">Start</a><a href="boards.html">Circuit boards</a><a href="assembly.html">Assembly</a><a href="prints.html">3D printed parts</a><a href="orders.html">Order files</a><a href="accuracy.html">Accuracy</a><a href="agents.html">Agents and scripts</a><a href="observations.html" aria-current=page>Report a price</a><hr><a href="app/">Price a board</a><a href="app/prints.html">Price a print</a></nav>
+<main><h1 id="report-or-record-a-price">Report or record a price</h1>
+<p>The estimates are as good as the quotes they were made from. If JLCPCB's form shows another price than <code>jlcq</code>, that quote
+is worth keeping.</p>
+<p>What counts is the options you chose, the date, the price and its breakdown. No design files are needed. For a printed part,
+give the volume, surface and size that the form shows. Write the quote into a text file as below. Then
+<a href="https://github.com/kovalev-org/jlc-quoter/new/patched/observations">add the file to <code>observations/</code> on GitHub</a>: with a GitHub
+account you can do that in the browser, and GitHub makes a pull request of it.</p>
+<h2 id="a-recorded-quote">A recorded quote</h2>
+<pre><code class="language-toml">[[quote]]
+name = &quot;2 layers, vias plugged&quot;
+date = &quot;2026-12-24&quot;
+kind = &quot;pcb&quot;                 # pcb, pcba or print
+[quote.spec]                 # the options, as in an order file
+layers = 2
+size = &quot;100x100&quot;
+qty = 5
+via_covering = &quot;plugged&quot;
+[quote.observed]             # what the form showed: the total, and any lines of the breakdown
+total = 18.62
+&quot;opt.via_covering&quot; = 16.62
+
+[[quote]]
+name = &quot;cube in black PA12&quot;
+date = &quot;2026-12-25&quot;
+kind = &quot;print&quot;
+[quote.spec]
+material = &quot;pa12-hp-nylon&quot;
+color = &quot;Black&quot;
+finish = &quot;dyeing&quot;
+volume_cm3 = 1.88            # as the form shows it, not as another program measures it
+area_cm2 = 9.14
+size = &quot;12.34x12.34x12.34&quot;
+[quote.observed]
+total = 1.05                 # also `hours`, if the form shows the build time
+</code></pre>
+<ul>
+<li>For <code>pcba</code>, the spec is <code>{ pcb = {…}, pcba = {…} }</code>.</li>
+<li>The names of the lines are the ones in square brackets in <code>jlcq</code>'s output, such as <code>board</code>, <code>material</code> or <code>finishing</code>.</li>
+<li>Record what you saw, also when it looks wrong, and leave out names, order numbers and links.</li>
+</ul>
+<p>With <code>jlcq</code> installed you can compare your file with its prices first:</p>
+<pre><code class="language-sh">jlcq check my-quotes.toml --tol 0.1          # mark differences above 0.1%
+</code></pre>
+<p>All recorded quotes are in the project's repository:</p>
+<pre><code class="language-sh">git clone -b patched https://github.com/kovalev-org/jlc-quoter
+cd jlc-quoter
+jlcq check                                   # every recorded number against the model
+</code></pre>
+<h2 id="when-something-differs">When something differs</h2>
+<ul>
+<li><strong>A rate has changed.</strong> Correct it in <code>src/jlcq/params.toml</code>, and keep the old one there as a <code>[[superseded]]</code> entry with
+  the last day it was seen, so that older quotes still match. <code>jlcq calibrate -f 'pcb.layers.2.regimes.*.rate'</code> fits
+  rates to the quotes; add <code>--write</code> to save them.</li>
+<li><strong>JLC3DP has a new material, colour or rate.</strong> <code>scripts/read_jlc3dp.mjs</code> reads the form's catalogue again and lists every
+  difference from <code>src/jlcq/printing.json</code>; <code>--write</code> saves it. An old rate goes into <code>[[superseded]]</code> too, with a path like
+  <code>printing.materials.imagine-black.discount_percent</code>. With <code>--delivery</code> the script reads the delivery prices.</li>
+<li><strong>No rate explains it.</strong> Then a rule is missing. Vary one thing at a time until the pattern shows, and write the rule in
+  <code>model.py</code> or <code>printing.py</code>. Afterwards read quotes that you haven't used, and check them too: a rule that fits its own
+  quotes proves little.</li>
+</ul>
+<h2 id="shapes-to-measure-with">Shapes to measure with</h2>
+<ul>
+<li><code>jlcq boards</code> writes blank boards and small assembly boards to upload, with a plan of what to vary. <code>jlcq probe --layers 2</code>
+  prints a plan without files.</li>
+<li><code>scripts/make_test_parts.py out/</code> writes simple 3D shapes whose volume, surface and size are known.</li>
+</ul>
+<p>Uploading a file to see the automatic price is all that is needed. Don't order anything and don't ask JLCPCB's staff for
+the sake of a measurement. If you read many prices with a script, make one request at a time, with pauses.</p>
+<p><a href="https://github.com/kovalev-org/jlc-quoter/blob/patched/CONTRIBUTING.md">CONTRIBUTING.md</a> has the setup for working on the code,
+and notes on reading prices from JLCPCB's order page.</p>
+<footer><a href="observations.md">This page as Markdown</a> · <a href="https://github.com/kovalev-org/jlc-quoter">Source</a> · Not affiliated with JLCPCB</footer>
+</main></div></body></html>

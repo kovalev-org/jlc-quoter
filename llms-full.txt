@@ -1,0 +1,861 @@
+<!-- https://kovalev-org.github.io/jlc-quoter/index.md -->
+
+# jlc-quoter
+
+What will JLCPCB charge? `jlcq` works out the price of circuit boards, their assembly and 3D printed parts from your
+production files, without uploading them, in a second, with every fee on its own line.
+
+**In the browser**, nothing to install:
+
+- [Circuit boards](https://kovalev-org.github.io/jlc-quoter/app/): drop a Gerber ZIP or KiCad board, and a BOM for the assembly
+- [3D printed parts](https://kovalev-org.github.io/jlc-quoter/app/prints.html): drop STL, STEP, OBJ or 3MF models
+
+**On the command line**:
+
+```sh
+jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv    # five assembled boards
+jlcq print bracket.stl --compare                            # a printed part in every material
+```
+
+## Install
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/), one of these:
+
+```sh
+uv tool install "jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched"    # reads STEP files too, 65 MB more
+uv tool install "jlcq @ git+https://github.com/kovalev-org/jlc-quoter@patched"
+```
+
+`uv tool upgrade jlcq` fetches the latest prices. On a Linux server without a desktop, reading STEP files also needs
+`sudo apt update && sudo apt install -y libgl1` (Debian and Ubuntu).
+
+## Find your way
+
+| You want to | Read |
+|---|---|
+| price a bare board | [Circuit boards](boards.md) |
+| add parts and soldering | [Assembly](assembly.md) |
+| price a 3D printed part | [3D printed parts](prints.md) |
+| put boards and printed parts into one order | [Order files](orders.md) |
+| know how far to trust the numbers | [Accuracy](accuracy.md) |
+| use it from a script or an AI agent | [For agents and scripts](agents.md) |
+| report a price that has changed | [Report or record a price](observations.md) |
+
+## What the numbers are
+
+All prices are in US dollars, without shipping, duties, taxes and coupons. They are what the order forms of
+[JLCPCB](https://cart.jlcpcb.com/quote) and [JLC3DP](https://jlc3dp.com/3d-printing-quote) showed in December 2026, to the cent
+in nearly every one of the 4,427 recorded quotes. JLCPCB can still add a charge after its staff have looked at your files, and
+prices change. The form has the last word.
+
+Where a form gives no price by itself, `jlcq` says so and gives none.
+
+## Who made this
+
+[RaemondBW](https://github.com/RaemondBW) wrote [jlc-quoter](https://github.com/RaemondBW/jlc-quoter): the board and assembly
+prices, the file readers and the browser app. This is a [fork](https://github.com/kovalev-org/jlc-quoter) that adds 3D printed
+parts, mixed orders and these pages. Neither has any connection to JLCPCB or JLC3DP.
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/boards.md -->
+
+# Price a circuit board
+
+The shortest way is the [browser app](app/): drop a Gerber ZIP or a `.kicad_pcb` file. Everything below is for the
+command line, which knows every option of JLCPCB's order form for FR-4 boards with 1, 2, 4 or 6 layers.
+
+## From production files
+
+```sh
+jlcq quote gerbers.zip                       # five boards
+jlcq quote board.kicad_pcb -q 5,10,50        # price breaks
+jlcq quote gerbers.zip -s pcb.finish=enig    # change what the files say, or don't say
+```
+
+A ZIP or folder needs the copper, outline, mask, paste and drill files. `jlcq` reads the layers, size, thinnest track,
+smallest via, half holes, panel and more from them, and lists what it assumed because the files don't say it.
+`jlcq detect board.kicad_pcb` shows every option it found and where each one comes from.
+
+If the files name something that JLCPCB doesn't sell, such as immersion silver, a 2.4 mm board or 1.5 oz copper, there is
+no price until you choose what it does sell: `-s pcb.finish=enig`. An unknown colour is only replaced by the default, with a note.
+
+## From numbers
+
+```sh
+jlcq pcb -s layers=2 -s size=100x100 -q 5
+jlcq pcb -s size=150x100 -s finish=enig -q 5,30,100,500
+```
+
+`jlcq pcb` takes the option alone (`-s finish=enig`). `jlcq quote`, which can hold more than a board, takes it with its
+section (`-s pcb.finish=enig`).
+
+```text
+== PCB 2L 100x100mm x5
+  Board (promo)                            2.00  [board]  (2L promo)
+  TOTAL                                    2.00   $0.4000/board
+```
+
+## Options
+
+These are the keys for `-s KEY=VALUE` and for the `[pcb]` section of an [order file](orders.md). The first value is the
+default, the one JLCPCB's form starts with.
+
+| Key | Values | Notes |
+|---|---|---|
+| `layers` | 2, 1, 4, 6 | |
+| `size` | `100x100` | mm, one board; or `width_mm` and `height_mm` |
+| `qty` | 5 | JLCPCB sells fixed quantities: 5, 10, 15, … |
+| `thickness` | 1.6, 0.4 to 2.0 | 0.4, 0.6 and 2.0 raise the price and end the promo price |
+| `color`, `silk_color` | green, purple, red, yellow, blue, white, black; white, black | |
+| `finish` | hasl_leaded, hasl_lead_free, enig, osp | |
+| `outer_copper_oz`, `inner_copper_oz` | 1, 2, 2.5, 3.5, 4.5; 0.5, 1, 2 | 2.5 and more on 2 layers only |
+| `via_covering` | tented, untented, plugged, epoxy_filled, copper_paste_filled | plugged is free on 4 layers, epoxy on 6 |
+| `min_via` | 0.3, 0.25, 0.2, 0.15, 0.1 | the hole in mm; follows from `min_hole_mm` when you leave it out |
+| `min_trace_mm` | 0.127 | |
+| `material`, `brand` | tg135, tg140, tg150, tg155, tg170; any, kb, shengyi, nanya | |
+| `via_plating` | default, conductive_adhesive, horizontal | |
+| `impedance`, `impedance_tolerance`, `impedance_report` | false; 20, 10 (%); false | ±10% and the report: 4 layers and more |
+| `appearance`, `silkscreen_tech` | standard, superb; standard, high_precision, multicolor, high_definition | |
+| `outline_tolerance` | 0.2, 0.1 | mm |
+| `countersink` | none, 90, 135 | degrees |
+| `castellated`, `edge_plating`, `blind_slots`, `press_fit`, `backdrill`, `kelvin_test` | false | press-fit and backdrill: 4 layers and more |
+| `gold_fingers`, `gold_fingers_bevel` | false | |
+| `inspection_report` | none, final, electrical, reliability, microsection, rohs, ionic, nickel_corrosion, sem | a name or a list |
+| `flying_probe` | what JLCPCB does by itself | true for the full test on small orders |
+| `confirm_production_file`, `remove_order_number`, `ul_marking`, `barcode_2d` | false | |
+| `package_box`, `paper_between`, `humidity_card`, `no_xout` | jlc, blank; false | |
+| `product_type` | industrial, aerospace, medical | |
+| `panel`, `panel_x`, `panel_y`, `panel_spacing_mm`, `rails`, `rail_mm`, `designs` | none | see below |
+
+An option that JLCPCB doesn't offer for your number of layers has no price: `jlcq` says why and gives no total.
+
+## Panels
+
+- **"Panel by JLCPCB"**, `panel = "jlc"`: `size` is one board, `panel_x` and `panel_y` count the boards along its width
+  and height, `rails` is `x`, `y` or `both`. JLCPCB cuts the boards with V-cuts and no gap; set `panel_spacing_mm` if
+  you need one. `qty` counts panels, and so does `-q` unless the boards get assembled.
+- **"Panel by Customer"**, `panel = "customer"`: your files already hold the panel, and `size` is the whole panel.
+- **Different boards on one panel**: set `designs`. Each design after the first adds $4.06 to the board and a second
+  setup fee to the assembly. `jlcq` counts designs by comparing the sizes of the boards, so set the number yourself when
+  different boards have one size, or when nothing joins the boards:
+  [JLCPCB counts each loose board as a design](https://jlcpcb.com/help/article/different-design-in-your-pcb-files).
+
+## What is read from the files
+
+The sources, the most trusted first:
+
+1. **KiCad board** (`.kicad_pcb`, KiCad 6 to 10): the stackup with thickness, colours, finish, copper weights and
+   materials; every via with its drill, tenting, plugging, filling and backdrill; every pad, for half holes, press-fit
+   and countersinks; the thinnest track; the outline, also of panels; and JLCPCB's order number placeholder.
+2. **KiCad's Gerber job file** (`.gbrjob`, inside the ZIP): thickness, finish, impedance, half holes, press-fit, edge
+   plating, edge connector, materials and copper weights.
+3. **Gerber and drill files**: layers, outline, boards on a panel, track widths, holes and vias, tenting, vias in pads,
+   half holes, gold fingers, copper past the edge, blind, buried and backdrill files. X2 attributes help but aren't
+   needed. Drill files can be Excellon or Gerber X2.
+
+If several files hold an outline, `jlcq` follows [JLCPCB's rule](https://jlcpcb.com/help/article/instructions-for-ordering):
+the lowest `.GM` number with a complete outline, `.GKO` last. An X2 profile file wins over all of them. It names the
+files it ignored if their size differs.
+
+What files can't say (outline tolerance, brand, packaging, reports, build time) stays at JLCPCB's default and is listed.
+Vias in pads are reported, not charged: the form doesn't ask for filled vias there.
+
+## What isn't included
+
+- **Shipping, duties, taxes and coupons.**
+- **Charges after a person at JLCPCB has looked at the files.** Its help page lists
+  [when that happens](https://jlcpcb.com/help/article/in-what-cases-will-there-be-charged-extra), for example keyboard
+  boards and boards with many slots or large cut-outs. The form doesn't show these charges either.
+- **Boards the form quotes elsewhere:** HDI (blind or buried vias), flex, aluminium and other base materials. `jlcq`
+  says so when it finds one, and gives no total.
+- **Build time.**
+
+[How exact the numbers are](accuracy.md) has the measured errors. To add parts and their placement, go on with
+[assembly](assembly.md).
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/assembly.md -->
+
+# Price an assembled board
+
+Assembly needs a list of parts (BOM) and is better with a placement file (CPL):
+
+```sh
+jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5
+jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5,10,50 --offline
+```
+
+The first run looks up the part numbers online. Your design files stay on your computer; only part numbers are sent.
+`--offline` uses what was looked up before and the prices in the BOM. When a part has no price, the command shows a partial
+total, names the part and [exits with code 3](agents.md#exit-codes). `--json` then has no total.
+
+`-q` is the number of assembled boards. JLCPCB sells bare boards in fixed quantities, so for 7 assembled ones it adds the
+price of 10. To assemble fewer than you buy, leave `-q` out: `-s pcb.qty=10 -s pcba.qty=5`.
+
+## The files
+
+**BOM**: JLCPCB's own format (`Comment,Designator,Footprint,LCSC Part #`), an export from KiCad or EasyEDA with a column
+of LCSC part numbers, or just `part,qty`. Commas, semicolons and tabs work, and UTF-8, UTF-16 and Windows-1252.
+Optional columns, which win over anything looked up: `unit_price` (USD), `type` (basic, preferred, extended), `joints`,
+`mount` (smt, tht), `extra`, `moq`, `xray`, `dnp`.
+
+- A `dnp` column with `1`, `yes`, `true`, `x`, `DNP`, `DNF`, `DNI` or "Do not …" leaves the row out. Any other text gives
+  a warning and the part is placed.
+- The same designator twice, or a quantity that doesn't match the designators, is an error.
+
+**CPL**: placement files of JLCPCB, KiCad and Altium. They tell which side a part is on. A part that is missing there
+gives a warning and stays in the price.
+
+## Economic or Standard
+
+JLCPCB assembles in two ways. `jlcq` takes Economic when JLCPCB does, and says why when it takes Standard. Economic is for
+up to 50 boards, parts on one side, 1 oz copper, and the thicknesses, colours and finishes in
+[JLCPCB's table](https://jlcpcb.com/capabilities/pcb-assembly-capabilities), of which 1.6 mm green is the widest choice.
+Half holes, gold fingers, edge plating, 1-layer boards, "Panel by JLCPCB" and some parts need Standard. `-s pcba.tier=standard` sets it yourself.
+
+| | Economic | Standard |
+|---|---|---|
+| Setup | $8.24 per order | $25.75 per side |
+| Stencil | $1.55 | $8.27 per side |
+| SMT joints | $0.0017 | $0.0017, $0.0013 above 50,000 joints, $0.0012 above 100,000 |
+| Feeder | $3.09 per different extended part | $1.55 per different SMT part of any type |
+| Spare parts | for extended parts | for every part |
+| Through-hole parts | $3.61, and $0.0165 per joint | the same |
+| Packaging | none | $0.50, and $0.30 per m² |
+| Fixtures | none | thin boards, and double-sided boards with through-hole parts |
+| Nitrogen reflow | always: $0.8279, and $0.01654 per board | off; `pcba.nitrogen = true` |
+| X-ray | none | $1.65 per placement of a part that JLCPCB flags |
+| "Handing fee" | none | when JLCPCB would also take the order in Economic: up to $15.04 above that price |
+
+Prices of December 2026. `params.toml` holds all of them with their sources.
+
+**Edge rails.** Standard needs rails and fiducials. When your board has none, JLCPCB adds them and charges for the
+larger board. Set `pcba.edge_rails = true` to include that, or `false` if your board has rails.
+
+## Joints
+
+JLCPCB charges by soldered pad, and for the pads of the spare parts it buys as well. The best source is the board itself,
+`design = "board.kicad_pcb"` or `gerbers = "gerbers.zip"`: `jlcq` counts each part's pads there. For plain Gerbers it matches
+the placement file with the pads. Without files it uses LCSC's pin count or the name of the package, and marks a guess with
+`!`. You can set the count yourself:
+
+```toml
+[pcba.joints]
+C356849 = 43       # pads per placement, as JLCPCB counts them
+```
+
+## Parts
+
+For every LCSC number `jlcq` asks [LCSC](https://www.lcsc.com) (prices, stock, package),
+[jlcsearch](https://jlcsearch.tscircuit.com) (basic, preferred or extended) and JLCPCB's public part page (its own prices,
+spares, minimum purchase, X-ray and Standard-only flags, stock). JLCPCB's prices win, because the order is billed with them.
+
+- Answers are kept for 14 days in `.jlcq-cache/parts.json` inside a working copy of this project, otherwise in
+  `~/.cache/jlcq/parts.json`. `--refresh` asks again.
+- A part without stock stays in the price, with a warning.
+- A part that jlcsearch doesn't list is priced and named under the total: JLCPCB may refuse to place it even when its page
+  shows stock. Check it on the order form.
+
+`jlcq bom bom.csv -n 10` shows joints, part types and the cost of the parts without pricing a board.
+`jlcq parts C25804 C2040` shows what is known about single parts.
+
+## More options
+
+Keys of the `[pcba]` section, or `-s pcba.KEY=VALUE`: `tier`, `qty` (boards to assemble), `sides`, `nitrogen`,
+`edge_rails`, `depanel`, `baking`, `confirm_placement`, `flex`, `pre_reflow_joints`. Without a BOM, give the counts
+yourself: `smt_joints`, `tht_joints` (per board), `unique_basic`, `unique_extended`, `unique_preferred`, `parts_cost`
+(whole order), `xray_components`.
+
+`depanel` and `baking` are charged after JLCPCB's review. The form shows them but leaves them out of its total; `jlcq`
+includes them.
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/prints.md -->
+
+# Price a 3D printed part
+
+These are the prices of [JLC3DP](https://jlc3dp.com/3d-printing-quote), JLCPCB's 3D printing service: 7 technologies,
+38 materials, every colour, finish and threaded insert on its order form, standard and expedited builds.
+
+In a hurry? Drop the model on the [3D print page](app/prints.html). It works in your browser and sends the model nowhere.
+
+## From a model file
+
+```sh
+jlcq print bracket.stl                                  # 9600 Resin, the form's first choice
+jlcq print bracket.stl --compare                        # every material, cheapest first
+jlcq print bracket.stl -s material=pa12-hp -q 1,10,100  # price breaks
+jlcq print bracket.stl -s "color=Natural Gray" -s material=pa12-hp -s inserts=4 -s "insert_size=M3*4*5"
+jlcq print bracket.stl lid.stl --to US                  # two parts in one order, with delivery to the US
+```
+
+```text
+== 3D print 9600 Resin White, sanding x1: bracket.stl
+  9600 Resin, White                        1.56  [material]  (1 x 1.56, 26.0 g at $0.06/g)
+  TOTAL                                    1.56   $1.5600/piece
+  Each piece 19.98 cm3, 58.03 cm2 of surface, 40x30x20 mm
+  Build time 3 days, without delivery
+```
+
+`--compare` shows every material in its first colour, with the finish the form preselects and without inserts. The finish,
+colour and inserts you ask for count in the part's own price above the table.
+
+The form takes STL, STEP, OBJ and 3MF, and so does `jlcq`. It measures the volume, the surface and the box around the
+part, the three things the price depends on.
+
+- **The box** is the tightest one the form finds, at any angle: a 60 × 30 × 20 mm block stays that size however it stands
+  in the file. So turning a part doesn't make it cheaper.
+- **Units.** STL and OBJ have none: they are read as millimetres, as JLC3DP does. If a part comes out too small, it was
+  probably drawn in inches or metres.
+- **Open or broken meshes** get a warning that says what is wrong. The price can then be off, because the volume of an
+  open mesh isn't defined. JLC3DP's form shows no such warning.
+- **Several separate bodies in one file.** JLC3DP's form calls that an assembly and gives no price until it is split, so
+  `jlcq` gives none either. Save each body as a file of its own. In a STEP file every solid counts, even if they touch; in
+  a 3MF file bodies with a gap of 0.5 mm, in an STL file with one of 2 mm. Closer ones, and bodies that sit inside each
+  other or interlock, can pass, so `jlcq` prices them with a warning. This was found out with 30 files on 2026-12-25; the
+  form let all three OBJ files pass.
+- **STEP** needs a CAD kernel (OpenCascade, about 65 MB), which `jlcq[step]` in the [install command](index.md#install)
+  brings along. The browser page has a small kernel of its own and needs nothing, but it is
+  [less exact](accuracy.md#3d-printed-parts).
+
+## Without a file
+
+```sh
+jlcq print -s volume_cm3=20 -s size=40x30x20 -s area_cm2=58
+```
+
+A CAD program shows the volume and the surface of a part among its properties, and `jlcq` prints them for a file. `size` is the tightest box around it in mm.
+Without it, size limits and the fee for large parts aren't checked, and there is no price for delivery or for BJ-316L steel.
+`area_cm2` is only needed for finishes that are charged by surface.
+
+## Options
+
+Keys for `-s KEY=VALUE` and for a `[[print]]` section of an [order file](orders.md). In a shell, put quotes around a value
+with a space or a `*`: `-s "color=Natural Gray"`.
+
+| Key | Default | Values |
+|---|---|---|
+| `material` | `9600-resin` | see below; some whole words of the name are enough if only one material has them, like `pa12-hp` |
+| `color` | the material's first | `White`, `Black`, … |
+| `finish` | what the form preselects | `none`, `sanding`, `spray-painting/matte/black`, …; several as `sanding,spray-painting/matte/black` |
+| `inserts` | 0 | brass threaded inserts in each piece |
+| `insert_size` | | `M3*5.8*0.56`, `M3*4*5`, `M3*6.25`, `M4*5*4`, `M5*6*5`, `DPLK-M3`, `M4*5*8`, `M3*4*3`; all cost the same. Needs `inserts` |
+| `qty` | 1 | pieces |
+| `build` | `standard` | `expedited` |
+
+The form also asks for the box (JLC's or a blank one). Both cost the same, so there is no key for it.
+
+`jlcq materials` lists every material with its rate, colours, finishes and size limit. `jlcq materials --json` gives all
+of it to a program.
+
+## Materials
+
+With the names that `material` takes:
+
+| Technology | Materials |
+|---|---|
+| SLA (resin) | `9600-resin`, `9000he-resin`, `8228-resin`, `ledo-6060-resin`, `cby-resin`, `grey-resin`, `black-resin`, `jlc-black-resin`, `imagine-black`, `jlc-temp-resin`, `8001-resin` (transparent or translucent), `x-resin` (colour at random, up to 5 pieces) |
+| MJF (nylon) | `pa12-hp-nylon`, `pa12s-hp-nylon`, `pa11-hp-nylon`, `pac-hp-nylon` (full colour) |
+| SLS (nylon) | `3201pa-f-nylon`, `3301pa-nylon`, `1172pro-nylon`, `3401gb-nylon` (glass-filled) |
+| FDM (plastic) | `pla-p`, `pla-c` (rainbow), `abs`, `asa`, `pc-abs`, `abs-esd`, `pa12-cf`, `ppa-cf`, `tpu-plastic`, `peba`, `peek`, `pekk` |
+| WJP (full-colour resin) | `full-color-resin`, `full-color-tough-resin` |
+| SLM (metal) | `316l` (steel), `titanium-tc4`, `aluminum-6061` |
+| BJ (metal) | `bj-316l` (steel), up to 100 mm |
+
+Read from the form on 2026-12-24. Infill, layer height and tolerance aren't on the form, so there is nothing to choose.
+
+## What makes the price
+
+Per piece, in this order:
+
+1. **Weight times rate.** Volume × density × the material's rate per gram, at least the material's minimum. In 9600 Resin
+   that is $0.06 per gram and $0.32 at least. The volume is the material's own: a hollow part costs less.
+2. **Large parts** pay for the box around them too, from 60 to 200 mm on, depending on the material.
+3. **Finishes.** Sanding is free, except on the three black resins, where it goes by volume. Dyeing black nylon is free.
+   Painting, oiling, clear dyeing and anodizing go by surface, fine sanding by volume, each with a minimum. Polishing and
+   tumbling cost the same for every part.
+4. **Threaded inserts**: about $0.53 each, at least $1.05 a piece. The only piece with inserts in an order pays at
+   least $2.11. The form shows finishes and inserts as one amount, and so does `jlcq`; the note beside it has the parts.
+5. **Hollow parts in BJ-316L** that fill less than half of their box pay a fee of up to $5.26.
+
+There is no discount for quantity: ten pieces cost ten times one piece. An expedited build costs a higher rate and a
+higher minimum. Painting and most other finishes add one to three days.
+
+All rates are in [`params.toml`](https://github.com/kovalev-org/jlc-quoter/blob/patched/src/jlcq/params.toml) and
+[`printing.json`](https://github.com/kovalev-org/jlc-quoter/blob/patched/src/jlcq/printing.json).
+[How exact they are](accuracy.md#3d-printed-parts): on 459 quotes that no rule was made from, every price matched to
+the cent.
+
+## When there is no price
+
+`jlcq` says `NO PRICE`, tells why, and [exits with code 3](agents.md#exit-codes) where the form gives none:
+
+- the part is too small or too large for the material
+- the colour doesn't come with that finish, or the material takes no inserts
+- there is no expedited build for that material, size or quantity
+- more pieces than JLC3DP takes (X Resin: 5)
+- sanding a part whose box is under 1 cm³
+- a file with several separate bodies
+
+## What isn't included
+
+- **Charges after an engineer has looked at the part.** [JLC3DP's help page](https://jlc3dp.com/help/article/218-3D-Printing-Special-Charges-Case)
+  (2026-09-04) says "starting from $8 per part" for parts of 250 mm and more, and for parts with many thin supports or
+  hollow insides. The form never shows these. `jlcq` reminds you from 250 mm on; it can't judge the rest.
+- **Whether it can be printed well.** Thin walls, trapped resin and overhangs are JLC3DP's
+  [design guideline](https://jlc3dp.com/help/article/3D-Printing-Design-Guideline).
+- **Taxes, duties and coupons.** Imagine Black had 40% off on 2026-12-24, which is included and named, since the form shows
+  it to everybody.
+
+## Delivery
+
+`--to US` lists what each delivery service costs for the printed parts of the order, or with several quantities the cheapest
+one for each. It isn't added to the total. Every part needs its size, because JLC3DP charges by the packed weight: the
+weight of the parts or, if that is more, their box in cm³ / 5000, plus 40% and the parcel.
+
+- 20 countries, up to 5 kg: US, CA, MX, BR, GB, DE, FR, ES, IT, NL, CH, SE, PL, AU, NZ, JP, KR, SG, TH, IN.
+- These are the regular prices of 2026-12-24. The form can show lower ones for a new customer's first orders.
+- "DDP" in the name of a service means that JLC3DP collects the import duty and tax with your order and pays them for you
+  ([its page about the US](https://jlc3dp.com/help/article/us-tariff-policy-faq)). They aren't in these prices, with DDP or
+  without.
+- Some cheap services take small orders only, so they disappear when the total grows.
+- Boards and prints in one order: `--to` counts the prints only.
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/orders.md -->
+
+# Order files
+
+An order file keeps everything about an order in one place: the board, its assembly and any number of printed parts. It
+is a [TOML](https://toml.io) file, and paths in it are relative to the file.
+
+```toml
+# order.toml
+[pcb]                               # see "Price a circuit board"
+gerbers = "gerbers.zip"             # or design = "board.kicad_pcb"
+qty = 10
+finish = "enig"                     # what you set wins over what is read from the files
+
+[pcba]                              # see "Price an assembled board"
+bom = "bom.csv"
+cpl = "positions.csv"
+qty = 10
+
+[[print]]                           # see "Price a 3D printed part"; one section per part
+file = "lid.stl"
+material = "pa12-hp"
+finish = "dyeing"
+per_board = 1                       # one for each board
+
+[[print]]
+name = "Knob"
+volume_cm3 = 4
+area_cm2 = 20
+size = "20x20x15"
+material = "8228"
+finish = "spray-painting/matte/red"
+qty = 25
+```
+
+```sh
+jlcq quote order.toml
+jlcq quote order.toml -q 5,10,50                 # price breaks for this many boards
+jlcq quote order.toml -s pcb.finish=enig         # change one value of [pcb] or [pcba] for this run
+jlcq quote order.toml --to DE                    # with delivery of the printed parts
+jlcq quote order.toml --html order.html          # also as a web page
+jlcq quote order.toml --json                     # for programs
+```
+
+All three sections are optional, but there has to be at least one.
+
+## Sections
+
+**`[pcb]`** takes the [board options](boards.md#options), plus:
+
+- `gerbers`, `design`: files to read the options from. A list is fine. Without them, those of `[pcba]` are read;
+  `detect = false` turns that off.
+
+**`[pcba]`** takes the [assembly options](assembly.md#more-options), plus:
+
+- `bom`, `cpl`: the parts and their placement
+- `gerbers`, `design`: files to count each part's pads in
+- `[pcba.joints]`: pads per placement for single parts, as `C356849 = 43`
+
+**`[[print]]`**, with double brackets because an order can have several, takes the [print options](prints.md#options), plus:
+
+- `file`: the model. Without it, set `volume_cm3`, `size` and `area_cm2`.
+- `name`: shown in the result instead of the file name
+- `per_board`: pieces for each board, in place of `qty`
+
+## Quantities
+
+`-q` sets the number of boards. Printed parts follow it with `per_board` and keep their own `qty` otherwise. In an order
+without boards, `-q` sets the pieces of every part.
+
+For [panels](boards.md#panels) of bare boards, `-q` counts the panels, as JLCPCB's form does; with a `[pcba]` section it
+counts the boards. `per_board` counts boards either way.
+
+JLCPCB sells bare boards in fixed quantities. To assemble 7, write `qty = 7` under `[pcba]` and `qty = 10` under `[pcb]`, or
+use `-q 7`: either way the price covers all 10 boards.
+
+## The web page
+
+`--html FILE` writes the order as a single page that opens without a server or a network. It holds sizes, part names and
+prices, so treat it like the order itself. `jlcq report gerbers.zip --bom bom.csv` writes another kind of page for one
+board, with a drawing of it and the price of every other choice.
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/accuracy.md -->
+
+# How exact the numbers are
+
+The rates come from real quotes on JLCPCB's and JLC3DP's order forms. The quotes are in the project's
+[`observations/`](https://github.com/kovalev-org/jlc-quoter/tree/patched/observations) folder, and the tests price every one of
+them again. `jlcq check` shows the comparison number by number, [in a copy of the repository](observations.md#a-recorded-quote).
+
+**Prices change.** The dates below say when the quotes were read. If the form shows something else today, the form is
+right: [tell us](observations.md).
+
+## 3D printed parts
+
+Read on 2026-12-24 and 2026-12-25 without signing in, on shapes generated for the purpose. The rules were made from 2,145
+quotes. Then 61 new shapes were priced with random materials, finishes, inserts, quantities and build times, in orders of 1
+to 12 parts, and compared with rules that were already fixed:
+
+| Technology | Quotes no rule was made from | Prices | Largest difference |
+|---|---|---|---|
+| SLA (resin) | 133, in 12 materials | $1.17 to $12,332.00 | $0.00 |
+| MJF (nylon) | 60, in 4 materials | $4.07 to $5,632.00 | $0.00 |
+| SLS (nylon) | 55, in 4 materials | $2.12 to $34,902.00 | $0.00 |
+| FDM (plastic) | 65, in 12 materials | $3.16 to $9,093.70 | $0.00 |
+| WJP (full-colour resin) | 50, in 2 materials | $6.91 to $20,287.85 | $0.00 |
+| SLM (metal) | 51, in 3 materials | $9.71 to $35,232.00 | $0.00 |
+| BJ (metal) | 45, in 1 material | $27.10 to $50,276.00 | $0.00 |
+
+That was the third try. On the first set of unseen quotes 241 of 250 matched, with misses of a cent per piece; on the
+second 302 of 315, with misses of up to $2.64 per piece on hollow BJ-316L parts and $1.06 on threaded inserts. Each time the
+rule was corrected and a new set was read.
+
+**Your model file** is measured by `jlcq` itself. For 148 of these quotes it started from the file, not from the form's
+figures: 37 shapes, standing at an angle or drawn in CAD, and still every price was right. Over all 238 uploaded files:
+
+- **STL, OBJ and 3MF**: volume and surface as on the form, the box within 0.03 mm, in the browser too. One part had two
+  equally tight boxes, and the form took the other one.
+- **STEP on the command line**: volume and surface as on the form, the box within 0.2 mm.
+- **STEP in the browser**: ordinary parts come out within 0.2% of the form's volume. A free-form surface, such as a patch
+  that fills an opening, can be flattened: one such part lost 12% of its volume. The page can't tell when that happens. For
+  a part like that, load an STL file or use the command line.
+
+What these figures don't cover:
+
+- **Charges after an engineer's look at the part**, from $8 a piece by JLC3DP's help page. No form shows them, so nobody
+  can check them here.
+- **Delivery** is a table of prices read at 14 weights up to 5 kg for 20 countries. Between two weights the next heavier
+  one counts. The packed weight was within 0.01 kg of the form's on all 62 orders compared.
+- **Build time** matched on the 62 orders where the form showed it.
+
+## Boards
+
+Read from 2026-12-08 to 2026-12-24. The rates were made from these same quotes, so the table shows that the rules are
+right, not how they do on orders nobody has measured.
+
+| | Quotes | To the cent | The others |
+|---|---|---|---|
+| Bare boards | 277 | 277 | |
+| Every option of the form, 1, 2, 4 and 6 layers | 1,279 | 1,279 | |
+| Assembly, Economic and Standard | 240 | 233 | 1 to 2 cents; $22.17 on one |
+| Single lines of the assembly price | 1,757 | 1,748 | 1 to 2 cents; the handling fee of that one |
+
+- **The one miss.** JLCPCB adds a "Handing fee" when Standard assembly comes out hardly dearer than Economic. For one
+  recorded board `jlcq` finds an Economic price $22.17 above JLCPCB's, so that fee is wrong.
+- **6 layers in production quantities** rest on two sizes.
+- **Not measured**, taken from help pages: X-ray above 10 parts, joints soldered before reflow, flex boards, several
+  designs on an Economic order.
+- **Components.** Their prices come from JLCPCB's part pages and change daily. The recorded assembly quotes test the fees only.
+
+JLCPCB's rates of an earlier day are kept as `[[superseded]]` entries at the end of `params.toml`, so that old quotes stay
+useful. The price of five small boards was $4 until December 2026 and is $2 now.
+
+## How boards are priced
+
+- **Promo prices** for 5 and 10 boards up to 102 × 102 mm: $2 and $5 with 1 or 2 layers; $2 and $8 with 4 layers up to about
+  52 × 52 mm, $8 and $14 above; $32 and $47 with 6. Panels never get them.
+- **Everything else** has an engineering fee and a rate per m², one pair for small batches and one for production. The
+  switch is at 40 pieces with 1 or 2 layers and at 75 with 4. Boards are rounded up to $0.10.
+- **Film and electrical test** come on top in production quantities.
+- **Large boards** pay extra above 0.065 m² each, and again from 600 mm on.
+- **Options** are mostly a fixed amount plus an amount per m².
+
+[How printed parts are priced](prints.md#what-makes-the-price) is on their page, and the fees of assembly
+[on theirs](assembly.md#economic-or-standard).
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/agents.md -->
+
+# For agents and scripts
+
+Everything `jlcq` knows is available without a screen: as JSON on the command line, or as JavaScript calls on the
+browser pages. Nothing here places an order or contacts a person at JLCPCB.
+
+Every page of this documentation is also there as Markdown (this one is `agents.md`). [`llms.txt`](llms.txt) lists them,
+and [`llms-full.txt`](llms-full.txt) holds all of them in one file.
+
+## Command line
+
+No installation is needed with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uvx --from git+https://github.com/kovalev-org/jlc-quoter@patched jlcq print bracket.stl --json
+uvx --from "jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched" jlcq print bracket.step --json
+```
+
+The commands below leave that prefix out. On a Linux system without a desktop, STEP files also need
+`sudo apt-get update && sudo apt-get install -y libgl1`. If `print` is an "invalid choice", uv has kept an older version:
+add `--refresh` after `uvx`.
+
+| Task | Command |
+|---|---|
+| Printed part | `jlcq print bracket.stl -s material=pa12-hp -q 1,10 --json` |
+| Printed part from numbers | `jlcq print -s volume_cm3=20 -s size=40x30x20 -s area_cm2=58 --json` |
+| The same part in every material | `jlcq print bracket.stl --compare --json` |
+| All materials, colours, finishes and limits | `jlcq materials --json` |
+| Bare board from numbers | `jlcq pcb -s layers=4 -s size=80x60 -s qty=10 --json` |
+| Board with or without assembly | `jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5 --json` |
+| Everything in one order | `jlcq quote order.toml --to US --json` |
+
+`print` and `quote` take `--to COUNTRY` for the delivery of printed parts, and all three take `--html FILE` for a page to
+show to a person. [Order files](orders.md) describe the third kind of input.
+
+With a BOM, `quote` looks up the part numbers at LCSC, jlcsearch and JLCPCB. Nothing else is sent, and `--offline` prevents
+it: then only prices from earlier lookups and from the BOM itself count.
+
+### Result
+
+```json
+{
+  "currency": "USD",
+  "excludes": ["shipping", "taxes", "coupons"],
+  "orders": [
+    {
+      "qty": null,
+      "total": 1.56,
+      "complete": true,
+      "items": [
+        {
+          "kind": "print",
+          "title": "3D print 9600 Resin White, sanding x1: bracket.stl",
+          "qty": 1, "unit": "piece", "total": 1.56,
+          "lines": [{"key": "material", "label": "9600 Resin, White", "amount": 1.56, "note": "1 x 1.56, 26.0 g at $0.06/g"}],
+          "warnings": [], "refused": [],
+          "material": "9600-resin", "color": "White", "finish": ["sanding"],
+          "build_hours": 72, "kg": 0.04,
+          "spec": {"inserts": 0, "insert_size": "", "build": "standard", "volume_cm3": 19.98, "area_cm2": 58.03,
+                   "size": [40, 30, 20], "bodies": 1, "other_inserts": false}
+        }
+      ],
+      "print_prices_read": "2026-12-24",
+      "print_build_hours": 72
+    }
+  ]
+}
+```
+
+- `orders` has one entry for each quantity in `-q`.
+- `kind` is `pcb`, `assembly` or `print`. `assembly` items also have `tier` and, with a BOM, `parts`.
+- **`total` is `null` when something has no price** or JLC doesn't offer it, and `complete` is then `false`. Report that;
+  don't add up the other lines and call it the price. `refused` says why JLC doesn't take the order. If it is empty in every
+  item, a part on the BOM has no price: it has `price_from: "none"` in `parts`, and `warnings` names it.
+- `warnings` holds what the price leaves out or assumes, such as a mesh that isn't closed, and the sentences of `refused`
+  again. Pass them on.
+- The `spec` of a printed part has what was measured in its file. `kg` is the weight JLC3DP reckons with for the delivery, of
+  all pieces and with 40% on top; `null` if the size is unknown.
+- With `--to`, `print_delivery` has `kg` and `services`, cheapest first. It isn't part of `total`. If `services` is empty,
+  `note` says why. It is missing when an item has no price or nothing is printed.
+- With `--compare`, each printed item also has `materials`: for every material `standard` and `expedited` with `total` and
+  `hours`, or `total: null` and `why`. These are the prices of the `color` and `finish` named there, the ones the form starts
+  with, and without inserts. `total`, `complete` and the exit code still speak of the material you asked for.
+- With several quantities, one that makes no sense, such as 0, has an `error` and no items. One that JLC doesn't sell, such
+  as 7 boards, is in `refused`.
+
+`jlcq materials --json` has `materials`, a record by name. `materials["pa12-hp-nylon"].colors["Black"].finishes` maps each
+finish to its looks: write `finish/look`, or only the finish if the list is empty. `none` is possible unless `required` names
+a finish.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Every price is there. |
+| 1 | An error: a missing file, an option that doesn't exist, an unreadable model. The reason is on stderr, and nothing on stdout. |
+| 2 | The command line is wrong. The reason is on stderr. |
+| 3 | The result was printed, but something in it has no price or can't be ordered that way. |
+
+## Browser
+
+Open the [3D print page](app/prints.html) or the [board page](app/) and call `window.jlcq`. The first call waits until the
+pricing engine has loaded, a few seconds. Files stay in the browser.
+
+### Printed parts
+
+```js
+const order = await window.jlcq.print([
+  { file: stlFile, material: "pa12-hp", qty: 10 },
+  { volume_cm3: 20, area_cm2: 58, size: "40x30x20", finish: "none" },
+], { to: "US" })
+const catalogue = await window.jlcq.materials()
+```
+
+A part is an object with `file` or with the numbers, and any of the [print options](prints.md#options). `file` is a `File`: its
+name tells the type. STEP is [less exact here](accuracy.md#3d-printed-parts) than on the command line.
+
+`order` is one entry of `orders` above, with `materials` in every item and a `url` that shows the same order, delivery
+country included, to somebody else. The link holds the parts as numbers, not their model files. The call throws where the
+command line exits with 1, such as for an unknown material or a broken file.
+
+### Boards
+
+```js
+const board = await window.jlcq.quote({
+  name: "Controller", quantity: 5, lookupParts: true, assembly: "auto",
+  files: { gerbers: zipFile, bom: bomFile, cpl: cplFile },     // or design: a .kicad_pcb file
+})
+const many = await window.jlcq.batch([left, right])            // the same input for several boards
+const other = await window.jlcq.reprice({ finish: "enig", qty: 10 })    // the same files with other options
+const shown = window.jlcq.current()                            // what the page shows now
+const parts = await window.jlcq.parts(["C14663", "C356849"])   // catalogue data of parts
+const review = await window.jlcq.share()                       // { url, filename }
+```
+
+Files can be `File` or `Blob` objects, or base64 text without a prefix.
+
+- `price` is the price of the order, or `null`. `status` says why it is: `partial`, a part has no price (see `missing_prices`),
+  or `refused`, JLCPCB doesn't take the order (see `refused`). `total` is only the sum of the lines: don't pass it on as a
+  price when `price` is `null`.
+- `unsold` has the options found in the files that JLCPCB doesn't sell, such as a copper weight. The board is refused until
+  `reprice` sets each of them to something it does sell.
+- `assembly` is `auto`, `economic` or `standard`. `lookupParts` sends the LCSC numbers, and nothing else, to
+  [jlcsearch](https://jlcsearch.tscircuit.com). Without it, prices come from the BOM or from `catalog`: records keyed by
+  part number, as in the command line's `parts.json`.
+- Read `settings` and `sources` (what was found, and where), `pcb.lines`, `pcba.lines`, `parts`, `warnings`, `out_of_stock`,
+  `unknown_stock` and `not_in_library` (JLCPCB may refuse to place those).
+- `switches` has every other choice with its new `price`, `total` and the difference. `reprice` takes the same keys and values.
+  Changes add up, those made on the page included: `changes` in the answer has all of them. `quote` starts again from the files.
+- Three estimates are made at once: `full_assembly`; `available_assembly` without the parts that are short or have no price,
+  with `hand_solder` listing them; and `bare_pcb` for as many bare boards as that order buys (`quantity`). A `total` is `null`
+  if a price is missing or JLCPCB doesn't take the order.
+- For a panel made by the customer, one unit is one panel. Check `settings.panel` and `count`.
+- `share()` puts the report into the link itself, after the `#`. Pass it on whole, and not through a link shortener. If
+  `url` is `null` or the link is too long, use `share({ download: true })` and send the file. Whoever has it can read the
+  board's outline, parts and prices.
+- In `batch`, a board that fails returns `{status: "error", error, name}`, and the last one that worked is shown.
+- Stock older than 72 hours counts as unknown, and lookups are kept for 15 minutes.
+
+## Local server
+
+`jlcq web` serves the same pages on `http://127.0.0.1:8765`. An agent on this computer can hand a board to it and give the
+person a link that works while the server runs:
+
+```python
+from base64 import b64encode
+from pathlib import Path
+from urllib.request import Request, urlopen
+import json
+
+paths = {"gerbers": "gerbers.zip", "bom": "bom.csv", "cpl": "positions.csv"}      # or design: a .kicad_pcb file
+files = {key: b64encode(Path(path).read_bytes()).decode() for key, path in paths.items()}
+body = json.dumps({"name": "Controller", "qty": 10, "files": files}).encode()
+request = Request("http://127.0.0.1:8765/agent", body, {"Content-Type": "application/json"})
+with urlopen(request) as response:
+    result = json.load(response)
+print(result["status"], result["review_url"])
+```
+
+Without a server, `jlcq report gerbers.zip --bom bom.csv --cpl positions.csv -q 10 -o board.html` prints this result too and
+writes the page to a file (`report_path`). It uses part prices looked up before; add `--lookup` to ask online. Its `total` can
+be partial, as in the browser: read `status`. The exit code is 3 unless `status` is `estimated`.
+
+
+<!-- https://kovalev-org.github.io/jlc-quoter/observations.md -->
+
+# Report or record a price
+
+The estimates are as good as the quotes they were made from. If JLCPCB's form shows another price than `jlcq`, that quote
+is worth keeping.
+
+What counts is the options you chose, the date, the price and its breakdown. No design files are needed. For a printed part,
+give the volume, surface and size that the form shows. Write the quote into a text file as below. Then
+[add the file to `observations/` on GitHub](https://github.com/kovalev-org/jlc-quoter/new/patched/observations): with a GitHub
+account you can do that in the browser, and GitHub makes a pull request of it.
+
+## A recorded quote
+
+```toml
+[[quote]]
+name = "2 layers, vias plugged"
+date = "2026-12-24"
+kind = "pcb"                 # pcb, pcba or print
+[quote.spec]                 # the options, as in an order file
+layers = 2
+size = "100x100"
+qty = 5
+via_covering = "plugged"
+[quote.observed]             # what the form showed: the total, and any lines of the breakdown
+total = 18.62
+"opt.via_covering" = 16.62
+
+[[quote]]
+name = "cube in black PA12"
+date = "2026-12-25"
+kind = "print"
+[quote.spec]
+material = "pa12-hp-nylon"
+color = "Black"
+finish = "dyeing"
+volume_cm3 = 1.88            # as the form shows it, not as another program measures it
+area_cm2 = 9.14
+size = "12.34x12.34x12.34"
+[quote.observed]
+total = 1.05                 # also `hours`, if the form shows the build time
+```
+
+- For `pcba`, the spec is `{ pcb = {…}, pcba = {…} }`.
+- The names of the lines are the ones in square brackets in `jlcq`'s output, such as `board`, `material` or `finishing`.
+- Record what you saw, also when it looks wrong, and leave out names, order numbers and links.
+
+With `jlcq` installed you can compare your file with its prices first:
+
+```sh
+jlcq check my-quotes.toml --tol 0.1          # mark differences above 0.1%
+```
+
+All recorded quotes are in the project's repository:
+
+```sh
+git clone -b patched https://github.com/kovalev-org/jlc-quoter
+cd jlc-quoter
+jlcq check                                   # every recorded number against the model
+```
+
+## When something differs
+
+- **A rate has changed.** Correct it in `src/jlcq/params.toml`, and keep the old one there as a `[[superseded]]` entry with
+  the last day it was seen, so that older quotes still match. `jlcq calibrate -f 'pcb.layers.2.regimes.*.rate'` fits
+  rates to the quotes; add `--write` to save them.
+- **JLC3DP has a new material, colour or rate.** `scripts/read_jlc3dp.mjs` reads the form's catalogue again and lists every
+  difference from `src/jlcq/printing.json`; `--write` saves it. An old rate goes into `[[superseded]]` too, with a path like
+  `printing.materials.imagine-black.discount_percent`. With `--delivery` the script reads the delivery prices.
+- **No rate explains it.** Then a rule is missing. Vary one thing at a time until the pattern shows, and write the rule in
+  `model.py` or `printing.py`. Afterwards read quotes that you haven't used, and check them too: a rule that fits its own
+  quotes proves little.
+
+## Shapes to measure with
+
+- `jlcq boards` writes blank boards and small assembly boards to upload, with a plan of what to vary. `jlcq probe --layers 2`
+  prints a plan without files.
+- `scripts/make_test_parts.py out/` writes simple 3D shapes whose volume, surface and size are known.
+
+Uploading a file to see the automatic price is all that is needed. Don't order anything and don't ask JLCPCB's staff for
+the sake of a measurement. If you read many prices with a script, make one request at a time, with pauses.
+
+[CONTRIBUTING.md](https://github.com/kovalev-org/jlc-quoter/blob/patched/CONTRIBUTING.md) has the setup for working on the code,
+and notes on reading prices from JLCPCB's order page.

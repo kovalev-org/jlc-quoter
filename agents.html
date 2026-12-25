@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agents and scripts · jlc-quoter</title><meta name="description" content="JSON output, exit codes, the window.jlcq browser interface, the local server">
+<link rel="alternate" type="text/markdown" href="agents.md"><link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#202c28,#e3e9e4);--muted:light-dark(#5c6963,#9aa8a1);--line:light-dark(#dce0d9,#36423d);--paper:light-dark(#f8f8f4,#161d1a);--tint:light-dark(#e9efe8,#202a26);--green:light-dark(#145e4c,#7ccbb2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:190px minmax(0,800px);gap:56px;justify-content:center;padding:36px 24px 60px}
+nav{position:sticky;top:36px;align-self:start;font-size:15px}
+nav strong{display:block;margin-bottom:12px;font-size:17px}
+nav a{display:block;padding:5px 0;color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--green)}nav a[aria-current]{font-weight:600}
+nav hr,footer{border:0;border-top:1px solid var(--line)}nav hr{margin:12px 0}
+a{color:var(--green)}h1{font-size:33px;line-height:1.2;margin:0 0 20px}h2{font-size:23px;margin:42px 0 12px}h3{font-size:18px;margin:28px 0 8px}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--tint);padding:2px 5px;border-radius:4px}
+pre{background:var(--tint);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none}
+.table{overflow-x:auto}table{border-collapse:collapse;font-size:15px;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+footer{margin-top:48px;padding-top:14px;color:var(--muted);font-size:14px}
+@media(max-width:820px){.layout{display:block;padding:20px 18px 40px}nav{position:static;margin-bottom:28px;padding-bottom:14px;border-bottom:1px solid var(--line)}nav a{display:inline-block;margin-right:16px}nav hr{display:none}}
+</style></head><body><div class="layout">
+<nav aria-label="Pages"><strong>jlc-quoter</strong><a href="index.html">Start</a><a href="boards.html">Circuit boards</a><a href="assembly.html">Assembly</a><a href="prints.html">3D printed parts</a><a href="orders.html">Order files</a><a href="accuracy.html">Accuracy</a><a href="agents.html" aria-current=page>Agents and scripts</a><a href="observations.html">Report a price</a><hr><a href="app/">Price a board</a><a href="app/prints.html">Price a print</a></nav>
+<main><h1 id="for-agents-and-scripts">For agents and scripts</h1>
+<p>Everything <code>jlcq</code> knows is available without a screen: as JSON on the command line, or as JavaScript calls on the
+browser pages. Nothing here places an order or contacts a person at JLCPCB.</p>
+<p>Every page of this documentation is also there as Markdown (this one is <code>agents.md</code>). <a href="llms.txt"><code>llms.txt</code></a> lists them,
+and <a href="llms-full.txt"><code>llms-full.txt</code></a> holds all of them in one file.</p>
+<h2 id="command-line">Command line</h2>
+<p>No installation is needed with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+<pre><code class="language-sh">uvx --from git+https://github.com/kovalev-org/jlc-quoter@patched jlcq print bracket.stl --json
+uvx --from &quot;jlcq[step] @ git+https://github.com/kovalev-org/jlc-quoter@patched&quot; jlcq print bracket.step --json
+</code></pre>
+<p>The commands below leave that prefix out. On a Linux system without a desktop, STEP files also need
+<code>sudo apt-get update &amp;&amp; sudo apt-get install -y libgl1</code>. If <code>print</code> is an "invalid choice", uv has kept an older version:
+add <code>--refresh</code> after <code>uvx</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Printed part</td>
+<td><code>jlcq print bracket.stl -s material=pa12-hp -q 1,10 --json</code></td>
+</tr>
+<tr>
+<td>Printed part from numbers</td>
+<td><code>jlcq print -s volume_cm3=20 -s size=40x30x20 -s area_cm2=58 --json</code></td>
+</tr>
+<tr>
+<td>The same part in every material</td>
+<td><code>jlcq print bracket.stl --compare --json</code></td>
+</tr>
+<tr>
+<td>All materials, colours, finishes and limits</td>
+<td><code>jlcq materials --json</code></td>
+</tr>
+<tr>
+<td>Bare board from numbers</td>
+<td><code>jlcq pcb -s layers=4 -s size=80x60 -s qty=10 --json</code></td>
+</tr>
+<tr>
+<td>Board with or without assembly</td>
+<td><code>jlcq quote gerbers.zip --bom bom.csv --cpl positions.csv -q 5 --json</code></td>
+</tr>
+<tr>
+<td>Everything in one order</td>
+<td><code>jlcq quote order.toml --to US --json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>print</code> and <code>quote</code> take <code>--to COUNTRY</code> for the delivery of printed parts, and all three take <code>--html FILE</code> for a page to
+show to a person. <a href="orders.html">Order files</a> describe the third kind of input.</p>
+<p>With a BOM, <code>quote</code> looks up the part numbers at LCSC, jlcsearch and JLCPCB. Nothing else is sent, and <code>--offline</code> prevents
+it: then only prices from earlier lookups and from the BOM itself count.</p>
+<h3 id="result">Result</h3>
+<pre><code class="language-json">{
+  &quot;currency&quot;: &quot;USD&quot;,
+  &quot;excludes&quot;: [&quot;shipping&quot;, &quot;taxes&quot;, &quot;coupons&quot;],
+  &quot;orders&quot;: [
+    {
+      &quot;qty&quot;: null,
+      &quot;total&quot;: 1.56,
+      &quot;complete&quot;: true,
+      &quot;items&quot;: [
+        {
+          &quot;kind&quot;: &quot;print&quot;,
+          &quot;title&quot;: &quot;3D print 9600 Resin White, sanding x1: bracket.stl&quot;,
+          &quot;qty&quot;: 1, &quot;unit&quot;: &quot;piece&quot;, &quot;total&quot;: 1.56,
+          &quot;lines&quot;: [{&quot;key&quot;: &quot;material&quot;, &quot;label&quot;: &quot;9600 Resin, White&quot;, &quot;amount&quot;: 1.56, &quot;note&quot;: &quot;1 x 1.56, 26.0 g at $0.06/g&quot;}],
+          &quot;warnings&quot;: [], &quot;refused&quot;: [],
+          &quot;material&quot;: &quot;9600-resin&quot;, &quot;color&quot;: &quot;White&quot;, &quot;finish&quot;: [&quot;sanding&quot;],
+          &quot;build_hours&quot;: 72, &quot;kg&quot;: 0.04,
+          &quot;spec&quot;: {&quot;inserts&quot;: 0, &quot;insert_size&quot;: &quot;&quot;, &quot;build&quot;: &quot;standard&quot;, &quot;volume_cm3&quot;: 19.98, &quot;area_cm2&quot;: 58.03,
+                   &quot;size&quot;: [40, 30, 20], &quot;bodies&quot;: 1, &quot;other_inserts&quot;: false}
+        }
+      ],
+      &quot;print_prices_read&quot;: &quot;2026-12-24&quot;,
+      &quot;print_build_hours&quot;: 72
+    }
+  ]
+}
+</code></pre>
+<ul>
+<li><code>orders</code> has one entry for each quantity in <code>-q</code>.</li>
+<li><code>kind</code> is <code>pcb</code>, <code>assembly</code> or <code>print</code>. <code>assembly</code> items also have <code>tier</code> and, with a BOM, <code>parts</code>.</li>
+<li><strong><code>total</code> is <code>null</code> when something has no price</strong> or JLC doesn't offer it, and <code>complete</code> is then <code>false</code>. Report that;
+  don't add up the other lines and call it the price. <code>refused</code> says why JLC doesn't take the order. If it is empty in every
+  item, a part on the BOM has no price: it has <code>price_from: "none"</code> in <code>parts</code>, and <code>warnings</code> names it.</li>
+<li><code>warnings</code> holds what the price leaves out or assumes, such as a mesh that isn't closed, and the sentences of <code>refused</code>
+  again. Pass them on.</li>
+<li>The <code>spec</code> of a printed part has what was measured in its file. <code>kg</code> is the weight JLC3DP reckons with for the delivery, of
+  all pieces and with 40% on top; <code>null</code> if the size is unknown.</li>
+<li>With <code>--to</code>, <code>print_delivery</code> has <code>kg</code> and <code>services</code>, cheapest first. It isn't part of <code>total</code>. If <code>services</code> is empty,
+  <code>note</code> says why. It is missing when an item has no price or nothing is printed.</li>
+<li>With <code>--compare</code>, each printed item also has <code>materials</code>: for every material <code>standard</code> and <code>expedited</code> with <code>total</code> and
+  <code>hours</code>, or <code>total: null</code> and <code>why</code>. These are the prices of the <code>color</code> and <code>finish</code> named there, the ones the form starts
+  with, and without inserts. <code>total</code>, <code>complete</code> and the exit code still speak of the material you asked for.</li>
+<li>With several quantities, one that makes no sense, such as 0, has an <code>error</code> and no items. One that JLC doesn't sell, such
+  as 7 boards, is in <code>refused</code>.</li>
+</ul>
+<p><code>jlcq materials --json</code> has <code>materials</code>, a record by name. <code>materials["pa12-hp-nylon"].colors["Black"].finishes</code> maps each
+finish to its looks: write <code>finish/look</code>, or only the finish if the list is empty. <code>none</code> is possible unless <code>required</code> names
+a finish.</p>
+<h3 id="exit-codes">Exit codes</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Every price is there.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>An error: a missing file, an option that doesn't exist, an unreadable model. The reason is on stderr, and nothing on stdout.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The command line is wrong. The reason is on stderr.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The result was printed, but something in it has no price or can't be ordered that way.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="browser">Browser</h2>
+<p>Open the <a href="app/prints.html">3D print page</a> or the <a href="app/">board page</a> and call <code>window.jlcq</code>. The first call waits until the
+pricing engine has loaded, a few seconds. Files stay in the browser.</p>
+<h3 id="printed-parts">Printed parts</h3>
+<pre><code class="language-js">const order = await window.jlcq.print([
+  { file: stlFile, material: &quot;pa12-hp&quot;, qty: 10 },
+  { volume_cm3: 20, area_cm2: 58, size: &quot;40x30x20&quot;, finish: &quot;none&quot; },
+], { to: &quot;US&quot; })
+const catalogue = await window.jlcq.materials()
+</code></pre>
+<p>A part is an object with <code>file</code> or with the numbers, and any of the <a href="prints.html#options">print options</a>. <code>file</code> is a <code>File</code>: its
+name tells the type. STEP is <a href="accuracy.html#3d-printed-parts">less exact here</a> than on the command line.</p>
+<p><code>order</code> is one entry of <code>orders</code> above, with <code>materials</code> in every item and a <code>url</code> that shows the same order, delivery
+country included, to somebody else. The link holds the parts as numbers, not their model files. The call throws where the
+command line exits with 1, such as for an unknown material or a broken file.</p>
+<h3 id="boards">Boards</h3>
+<pre><code class="language-js">const board = await window.jlcq.quote({
+  name: &quot;Controller&quot;, quantity: 5, lookupParts: true, assembly: &quot;auto&quot;,
+  files: { gerbers: zipFile, bom: bomFile, cpl: cplFile },     // or design: a .kicad_pcb file
+})
+const many = await window.jlcq.batch([left, right])            // the same input for several boards
+const other = await window.jlcq.reprice({ finish: &quot;enig&quot;, qty: 10 })    // the same files with other options
+const shown = window.jlcq.current()                            // what the page shows now
+const parts = await window.jlcq.parts([&quot;C14663&quot;, &quot;C356849&quot;])   // catalogue data of parts
+const review = await window.jlcq.share()                       // { url, filename }
+</code></pre>
+<p>Files can be <code>File</code> or <code>Blob</code> objects, or base64 text without a prefix.</p>
+<ul>
+<li><code>price</code> is the price of the order, or <code>null</code>. <code>status</code> says why it is: <code>partial</code>, a part has no price (see <code>missing_prices</code>),
+  or <code>refused</code>, JLCPCB doesn't take the order (see <code>refused</code>). <code>total</code> is only the sum of the lines: don't pass it on as a
+  price when <code>price</code> is <code>null</code>.</li>
+<li><code>unsold</code> has the options found in the files that JLCPCB doesn't sell, such as a copper weight. The board is refused until
+  <code>reprice</code> sets each of them to something it does sell.</li>
+<li><code>assembly</code> is <code>auto</code>, <code>economic</code> or <code>standard</code>. <code>lookupParts</code> sends the LCSC numbers, and nothing else, to
+  <a href="https://jlcsearch.tscircuit.com">jlcsearch</a>. Without it, prices come from the BOM or from <code>catalog</code>: records keyed by
+  part number, as in the command line's <code>parts.json</code>.</li>
+<li>Read <code>settings</code> and <code>sources</code> (what was found, and where), <code>pcb.lines</code>, <code>pcba.lines</code>, <code>parts</code>, <code>warnings</code>, <code>out_of_stock</code>,
+  <code>unknown_stock</code> and <code>not_in_library</code> (JLCPCB may refuse to place those).</li>
+<li><code>switches</code> has every other choice with its new <code>price</code>, <code>total</code> and the difference. <code>reprice</code> takes the same keys and values.
+  Changes add up, those made on the page included: <code>changes</code> in the answer has all of them. <code>quote</code> starts again from the files.</li>
+<li>Three estimates are made at once: <code>full_assembly</code>; <code>available_assembly</code> without the parts that are short or have no price,
+  with <code>hand_solder</code> listing them; and <code>bare_pcb</code> for as many bare boards as that order buys (<code>quantity</code>). A <code>total</code> is <code>null</code>
+  if a price is missing or JLCPCB doesn't take the order.</li>
+<li>For a panel made by the customer, one unit is one panel. Check <code>settings.panel</code> and <code>count</code>.</li>
+<li><code>share()</code> puts the report into the link itself, after the <code>#</code>. Pass it on whole, and not through a link shortener. If
+  <code>url</code> is <code>null</code> or the link is too long, use <code>share({ download: true })</code> and send the file. Whoever has it can read the
+  board's outline, parts and prices.</li>
+<li>In <code>batch</code>, a board that fails returns <code>{status: "error", error, name}</code>, and the last one that worked is shown.</li>
+<li>Stock older than 72 hours counts as unknown, and lookups are kept for 15 minutes.</li>
+</ul>
+<h2 id="local-server">Local server</h2>
+<p><code>jlcq web</code> serves the same pages on <code>http://127.0.0.1:8765</code>. An agent on this computer can hand a board to it and give the
+person a link that works while the server runs:</p>
+<pre><code class="language-python">from base64 import b64encode
+from pathlib import Path
+from urllib.request import Request, urlopen
+import json
+
+paths = {&quot;gerbers&quot;: &quot;gerbers.zip&quot;, &quot;bom&quot;: &quot;bom.csv&quot;, &quot;cpl&quot;: &quot;positions.csv&quot;}      # or design: a .kicad_pcb file
+files = {key: b64encode(Path(path).read_bytes()).decode() for key, path in paths.items()}
+body = json.dumps({&quot;name&quot;: &quot;Controller&quot;, &quot;qty&quot;: 10, &quot;files&quot;: files}).encode()
+request = Request(&quot;http://127.0.0.1:8765/agent&quot;, body, {&quot;Content-Type&quot;: &quot;application/json&quot;})
+with urlopen(request) as response:
+    result = json.load(response)
+print(result[&quot;status&quot;], result[&quot;review_url&quot;])
+</code></pre>
+<p>Without a server, <code>jlcq report gerbers.zip --bom bom.csv --cpl positions.csv -q 10 -o board.html</code> prints this result too and
+writes the page to a file (<code>report_path</code>). It uses part prices looked up before; add <code>--lookup</code> to ask online. Its <code>total</code> can
+be partial, as in the browser: read <code>status</code>. The exit code is 3 unless <code>status</code> is <code>estimated</code>.</p>
+<footer><a href="agents.md">This page as Markdown</a> · <a href="https://github.com/kovalev-org/jlc-quoter">Source</a> · Not affiliated with JLCPCB</footer>
+</main></div></body></html>

@@ -1,0 +1,1 @@
+occt-import-js 0.0.23, LGPL-2.1. Source: https://github.com/kovacsv/occt-import-js/tree/0.0.23

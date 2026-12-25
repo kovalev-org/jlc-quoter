@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace · Board cost report</title><link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+<header>
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4"><path d="M2 10h12l6-6h14M2 18h16l6-6h10M2 26h20l6-6h6"/></g><circle cx="30" cy="29" r="4" fill="#df6438"/></svg>Trace</div>
+<div class="actions"><a href="prints.html" id="prints">3D prints</a><button id="share" hidden disabled>Share</button><button id="json" disabled>JSON ↓</button><button id="export" disabled>Export CSV <span>↓</span></button><button id="import">Read design <span>↗</span></button></div>
+</header>
+<div id="notice" role="status"></div>
+<div id="batch"></div>
+<section id="report" hidden>
+<div class="identity"><button id="thumb" aria-label="Inspect board layout" hidden></button><div class="title"><div class="micro" id="status"></div><h1 id="project"></h1><div id="spec"></div></div><div class="price"><div class="micro" id="caption"></div><strong id="total"></strong><div id="each"></div></div></div>
+<div class="flex" id="scenario" hidden></div><div id="insight"></div>
+<nav aria-label="Report views"><button data-view="fees">Cost breakdown</button><button data-view="switches">Design options</button><button data-view="parts">Components</button><button data-view="layout">Board view</button><button data-view="scale">Quantities</button></nav>
+<div id="tooltip" role="tooltip" hidden></div><div id="content"></div>
+<div id="notes"></div>
+<footer>USD · Shipping, duties and taxes excluded</footer>
+</section>
+</main>
+<dialog id="dialog"><form id="files">
+<div class="flex"><h2>Read a design</h2><button id="close" type="button" aria-label="Close">×</button></div>
+<p>Drop the production files together, or select them below. Files stay on this computer. Online lookup sends only LCSC part numbers to JLCSearch. Stock may be unknown. Optionally add a local parts catalog JSON. BOM prices override catalog prices.</p>
+<label class="drop" id="drop">Choose design and assembly files
+<input id="picker" type="file" multiple accept=".zip,.kicad_pcb,.csv,.json">
+<span>Gerber ZIP or KiCad board, optional BOM and placements CSV</span></label>
+<label class="lookup"><input id="lookup" type="checkbox" checked> Look up LCSC parts online</label>
+<div id="picked"></div>
+
+<p id="fileerror" role="alert"></p><button class="primary" id="load">Create report ↗</button>
+</form></dialog>
+<dialog id="sharing"><form method="dialog">
+<div class="flex"><h2>Share this quote</h2><button aria-label="Close">×</button></div>
+<p>Anyone with the link or file can see board geometry, components and prices. Your original uploads stay on this device.</p>
+<p>Recipients can explore one change at a time and reset to your selection.</p>
+<p id="shareStatus" role="status"></p>
+<div class="flex"><button type="button" id="copyLink">Copy link</button><button type="button" id="saveReview" class="primary">Download HTML</button></div>
+</form></dialog>
+<script src="engine.js"></script><script src="browser.js"></script>
+<script src="app.js"></script>
+</body></html>

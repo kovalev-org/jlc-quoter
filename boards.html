@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit boards · jlc-quoter</title><meta name="description" content="Bare boards from Gerber or KiCad files or from numbers, all options, panels">
+<link rel="alternate" type="text/markdown" href="boards.md"><link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#202c28,#e3e9e4);--muted:light-dark(#5c6963,#9aa8a1);--line:light-dark(#dce0d9,#36423d);--paper:light-dark(#f8f8f4,#161d1a);--tint:light-dark(#e9efe8,#202a26);--green:light-dark(#145e4c,#7ccbb2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:190px minmax(0,800px);gap:56px;justify-content:center;padding:36px 24px 60px}
+nav{position:sticky;top:36px;align-self:start;font-size:15px}
+nav strong{display:block;margin-bottom:12px;font-size:17px}
+nav a{display:block;padding:5px 0;color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--green)}nav a[aria-current]{font-weight:600}
+nav hr,footer{border:0;border-top:1px solid var(--line)}nav hr{margin:12px 0}
+a{color:var(--green)}h1{font-size:33px;line-height:1.2;margin:0 0 20px}h2{font-size:23px;margin:42px 0 12px}h3{font-size:18px;margin:28px 0 8px}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--tint);padding:2px 5px;border-radius:4px}
+pre{background:var(--tint);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none}
+.table{overflow-x:auto}table{border-collapse:collapse;font-size:15px;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+footer{margin-top:48px;padding-top:14px;color:var(--muted);font-size:14px}
+@media(max-width:820px){.layout{display:block;padding:20px 18px 40px}nav{position:static;margin-bottom:28px;padding-bottom:14px;border-bottom:1px solid var(--line)}nav a{display:inline-block;margin-right:16px}nav hr{display:none}}
+</style></head><body><div class="layout">
+<nav aria-label="Pages"><strong>jlc-quoter</strong><a href="index.html">Start</a><a href="boards.html" aria-current=page>Circuit boards</a><a href="assembly.html">Assembly</a><a href="prints.html">3D printed parts</a><a href="orders.html">Order files</a><a href="accuracy.html">Accuracy</a><a href="agents.html">Agents and scripts</a><a href="observations.html">Report a price</a><hr><a href="app/">Price a board</a><a href="app/prints.html">Price a print</a></nav>
+<main><h1 id="price-a-circuit-board">Price a circuit board</h1>
+<p>The shortest way is the <a href="app/">browser app</a>: drop a Gerber ZIP or a <code>.kicad_pcb</code> file. Everything below is for the
+command line, which knows every option of JLCPCB's order form for FR-4 boards with 1, 2, 4 or 6 layers.</p>
+<h2 id="from-production-files">From production files</h2>
+<pre><code class="language-sh">jlcq quote gerbers.zip                       # five boards
+jlcq quote board.kicad_pcb -q 5,10,50        # price breaks
+jlcq quote gerbers.zip -s pcb.finish=enig    # change what the files say, or don't say
+</code></pre>
+<p>A ZIP or folder needs the copper, outline, mask, paste and drill files. <code>jlcq</code> reads the layers, size, thinnest track,
+smallest via, half holes, panel and more from them, and lists what it assumed because the files don't say it.
+<code>jlcq detect board.kicad_pcb</code> shows every option it found and where each one comes from.</p>
+<p>If the files name something that JLCPCB doesn't sell, such as immersion silver, a 2.4 mm board or 1.5 oz copper, there is
+no price until you choose what it does sell: <code>-s pcb.finish=enig</code>. An unknown colour is only replaced by the default, with a note.</p>
+<h2 id="from-numbers">From numbers</h2>
+<pre><code class="language-sh">jlcq pcb -s layers=2 -s size=100x100 -q 5
+jlcq pcb -s size=150x100 -s finish=enig -q 5,30,100,500
+</code></pre>
+<p><code>jlcq pcb</code> takes the option alone (<code>-s finish=enig</code>). <code>jlcq quote</code>, which can hold more than a board, takes it with its
+section (<code>-s pcb.finish=enig</code>).</p>
+<pre><code class="language-text">== PCB 2L 100x100mm x5
+  Board (promo)                            2.00  [board]  (2L promo)
+  TOTAL                                    2.00   $0.4000/board
+</code></pre>
+<h2 id="options">Options</h2>
+<p>These are the keys for <code>-s KEY=VALUE</code> and for the <code>[pcb]</code> section of an <a href="orders.html">order file</a>. The first value is the
+default, the one JLCPCB's form starts with.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>layers</code></td>
+<td>2, 1, 4, 6</td>
+<td></td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><code>100x100</code></td>
+<td>mm, one board; or <code>width_mm</code> and <code>height_mm</code></td>
+</tr>
+<tr>
+<td><code>qty</code></td>
+<td>5</td>
+<td>JLCPCB sells fixed quantities: 5, 10, 15, …</td>
+</tr>
+<tr>
+<td><code>thickness</code></td>
+<td>1.6, 0.4 to 2.0</td>
+<td>0.4, 0.6 and 2.0 raise the price and end the promo price</td>
+</tr>
+<tr>
+<td><code>color</code>, <code>silk_color</code></td>
+<td>green, purple, red, yellow, blue, white, black; white, black</td>
+<td></td>
+</tr>
+<tr>
+<td><code>finish</code></td>
+<td>hasl_leaded, hasl_lead_free, enig, osp</td>
+<td></td>
+</tr>
+<tr>
+<td><code>outer_copper_oz</code>, <code>inner_copper_oz</code></td>
+<td>1, 2, 2.5, 3.5, 4.5; 0.5, 1, 2</td>
+<td>2.5 and more on 2 layers only</td>
+</tr>
+<tr>
+<td><code>via_covering</code></td>
+<td>tented, untented, plugged, epoxy_filled, copper_paste_filled</td>
+<td>plugged is free on 4 layers, epoxy on 6</td>
+</tr>
+<tr>
+<td><code>min_via</code></td>
+<td>0.3, 0.25, 0.2, 0.15, 0.1</td>
+<td>the hole in mm; follows from <code>min_hole_mm</code> when you leave it out</td>
+</tr>
+<tr>
+<td><code>min_trace_mm</code></td>
+<td>0.127</td>
+<td></td>
+</tr>
+<tr>
+<td><code>material</code>, <code>brand</code></td>
+<td>tg135, tg140, tg150, tg155, tg170; any, kb, shengyi, nanya</td>
+<td></td>
+</tr>
+<tr>
+<td><code>via_plating</code></td>
+<td>default, conductive_adhesive, horizontal</td>
+<td></td>
+</tr>
+<tr>
+<td><code>impedance</code>, <code>impedance_tolerance</code>, <code>impedance_report</code></td>
+<td>false; 20, 10 (%); false</td>
+<td>±10% and the report: 4 layers and more</td>
+</tr>
+<tr>
+<td><code>appearance</code>, <code>silkscreen_tech</code></td>
+<td>standard, superb; standard, high_precision, multicolor, high_definition</td>
+<td></td>
+</tr>
+<tr>
+<td><code>outline_tolerance</code></td>
+<td>0.2, 0.1</td>
+<td>mm</td>
+</tr>
+<tr>
+<td><code>countersink</code></td>
+<td>none, 90, 135</td>
+<td>degrees</td>
+</tr>
+<tr>
+<td><code>castellated</code>, <code>edge_plating</code>, <code>blind_slots</code>, <code>press_fit</code>, <code>backdrill</code>, <code>kelvin_test</code></td>
+<td>false</td>
+<td>press-fit and backdrill: 4 layers and more</td>
+</tr>
+<tr>
+<td><code>gold_fingers</code>, <code>gold_fingers_bevel</code></td>
+<td>false</td>
+<td></td>
+</tr>
+<tr>
+<td><code>inspection_report</code></td>
+<td>none, final, electrical, reliability, microsection, rohs, ionic, nickel_corrosion, sem</td>
+<td>a name or a list</td>
+</tr>
+<tr>
+<td><code>flying_probe</code></td>
+<td>what JLCPCB does by itself</td>
+<td>true for the full test on small orders</td>
+</tr>
+<tr>
+<td><code>confirm_production_file</code>, <code>remove_order_number</code>, <code>ul_marking</code>, <code>barcode_2d</code></td>
+<td>false</td>
+<td></td>
+</tr>
+<tr>
+<td><code>package_box</code>, <code>paper_between</code>, <code>humidity_card</code>, <code>no_xout</code></td>
+<td>jlc, blank; false</td>
+<td></td>
+</tr>
+<tr>
+<td><code>product_type</code></td>
+<td>industrial, aerospace, medical</td>
+<td></td>
+</tr>
+<tr>
+<td><code>panel</code>, <code>panel_x</code>, <code>panel_y</code>, <code>panel_spacing_mm</code>, <code>rails</code>, <code>rail_mm</code>, <code>designs</code></td>
+<td>none</td>
+<td>see below</td>
+</tr>
+</tbody>
+</table></div>
+<p>An option that JLCPCB doesn't offer for your number of layers has no price: <code>jlcq</code> says why and gives no total.</p>
+<h2 id="panels">Panels</h2>
+<ul>
+<li><strong>"Panel by JLCPCB"</strong>, <code>panel = "jlc"</code>: <code>size</code> is one board, <code>panel_x</code> and <code>panel_y</code> count the boards along its width
+  and height, <code>rails</code> is <code>x</code>, <code>y</code> or <code>both</code>. JLCPCB cuts the boards with V-cuts and no gap; set <code>panel_spacing_mm</code> if
+  you need one. <code>qty</code> counts panels, and so does <code>-q</code> unless the boards get assembled.</li>
+<li><strong>"Panel by Customer"</strong>, <code>panel = "customer"</code>: your files already hold the panel, and <code>size</code> is the whole panel.</li>
+<li><strong>Different boards on one panel</strong>: set <code>designs</code>. Each design after the first adds $4.06 to the board and a second
+  setup fee to the assembly. <code>jlcq</code> counts designs by comparing the sizes of the boards, so set the number yourself when
+  different boards have one size, or when nothing joins the boards:
+  <a href="https://jlcpcb.com/help/article/different-design-in-your-pcb-files">JLCPCB counts each loose board as a design</a>.</li>
+</ul>
+<h2 id="what-is-read-from-the-files">What is read from the files</h2>
+<p>The sources, the most trusted first:</p>
+<ol>
+<li><strong>KiCad board</strong> (<code>.kicad_pcb</code>, KiCad 6 to 10): the stackup with thickness, colours, finish, copper weights and
+   materials; every via with its drill, tenting, plugging, filling and backdrill; every pad, for half holes, press-fit
+   and countersinks; the thinnest track; the outline, also of panels; and JLCPCB's order number placeholder.</li>
+<li><strong>KiCad's Gerber job file</strong> (<code>.gbrjob</code>, inside the ZIP): thickness, finish, impedance, half holes, press-fit, edge
+   plating, edge connector, materials and copper weights.</li>
+<li><strong>Gerber and drill files</strong>: layers, outline, boards on a panel, track widths, holes and vias, tenting, vias in pads,
+   half holes, gold fingers, copper past the edge, blind, buried and backdrill files. X2 attributes help but aren't
+   needed. Drill files can be Excellon or Gerber X2.</li>
+</ol>
+<p>If several files hold an outline, <code>jlcq</code> follows <a href="https://jlcpcb.com/help/article/instructions-for-ordering">JLCPCB's rule</a>:
+the lowest <code>.GM</code> number with a complete outline, <code>.GKO</code> last. An X2 profile file wins over all of them. It names the
+files it ignored if their size differs.</p>
+<p>What files can't say (outline tolerance, brand, packaging, reports, build time) stays at JLCPCB's default and is listed.
+Vias in pads are reported, not charged: the form doesn't ask for filled vias there.</p>
+<h2 id="what-isnt-included">What isn't included</h2>
+<ul>
+<li><strong>Shipping, duties, taxes and coupons.</strong></li>
+<li><strong>Charges after a person at JLCPCB has looked at the files.</strong> Its help page lists
+  <a href="https://jlcpcb.com/help/article/in-what-cases-will-there-be-charged-extra">when that happens</a>, for example keyboard
+  boards and boards with many slots or large cut-outs. The form doesn't show these charges either.</li>
+<li><strong>Boards the form quotes elsewhere:</strong> HDI (blind or buried vias), flex, aluminium and other base materials. <code>jlcq</code>
+  says so when it finds one, and gives no total.</li>
+<li><strong>Build time.</strong></li>
+</ul>
+<p><a href="accuracy.html">How exact the numbers are</a> has the measured errors. To add parts and their placement, go on with
+<a href="assembly.html">assembly</a>.</p>
+<footer><a href="boards.md">This page as Markdown</a> · <a href="https://github.com/kovalev-org/jlc-quoter">Source</a> · Not affiliated with JLCPCB</footer>
+</main></div></body></html>
