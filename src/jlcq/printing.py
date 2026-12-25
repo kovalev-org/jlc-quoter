@@ -68,7 +68,7 @@ class PrintQuote(Quote):
     color: str = ""
     finish: list[str] = field(default_factory=list)
     hours: int = 0            # build time
-    kg: float = 0.0           # of all pieces, as JLC counts them for delivery
+    kg: float | None = None   # of all pieces, as JLC counts them for delivery. It takes their size
 
 
 def slug(text: str) -> str:
@@ -123,6 +123,8 @@ def _finishes(s: PrintSpec, color: dict, q: PrintQuote, name: str, small: float)
 
 def _check_size(s: PrintSpec, m: dict, q: PrintQuote) -> None:
     if not s.size[0]:
+        if m["hollow"]:
+            q.refuse(f"{m['name']} costs more when the part fills little of its box: set size.")
         q.warnings.append("No size given: JLC3DP's size limits and its fee for large parts aren't checked.")
         return
     if any(v < low for v, low in zip(s.size, m["min_mm"])):
@@ -213,9 +215,10 @@ def quote_print(s: PrintSpec, p: dict) -> PrintQuote:
         q.warnings.append(f"{s.size[0]:g} mm long: JLC3DP's engineers may add a charge after they look at the part, from "
                           f"${rules['review']['from_usd']:g} a piece by its help page. It isn't in this price.")
     q.hours = hours
-    packing = rules["packing"]
-    piece_kg = max(_round_cents(grams) / 1000, _round_cents(box / packing["box_cm3_per_kg"]))
-    q.kg = _round_cents(packing["factor"] * piece_kg * s.qty)
+    if box:
+        packing = rules["packing"]
+        piece_kg = max(_round_cents(grams) / 1000, _round_cents(box / packing["box_cm3_per_kg"]))
+        q.kg = _round_cents(packing["factor"] * piece_kg * s.qty)
     return q
 
 
@@ -228,12 +231,14 @@ def catalogue(p: dict) -> dict:
 def delivery(quotes: list[PrintQuote], country: str, p: dict) -> dict:
     """The weight of the packed order and what each delivery service that takes it costs, cheapest first."""
     table, packing = p["printing"]["delivery"], p["printing"]["packing"]
-    services = table["countries"].get(country.upper())
+    services = table["countries"].get(str(country).upper())
     if services is None:
         raise ValueError(f"no delivery prices for {country!r}, only for {', '.join(table['countries'])}")
-    kg = _round_cents(sum(q.kg for q in quotes) * packing["order_factor"] + packing["parcel_kg"])
+    out = dict(country=country.upper(), read=table["read"], kg=None, services=[])
+    if any(q.kg is None for q in quotes):
+        return dict(out, note="Delivery goes by size as well as by weight: give every part its size.")
+    kg = out["kg"] = _round_cents(sum(q.kg for q in quotes) * packing["order_factor"] + packing["parcel_kg"])
     total = sum(q.total for q in quotes)
-    out = dict(country=country.upper(), read=table["read"], kg=kg, services=[])
     step = next((n for n, step in enumerate(table["kg"]) if kg <= step), None)
     if step is None:
         return dict(out, note=f"Delivery prices were read up to {table['kg'][-1]:g} kg only.")

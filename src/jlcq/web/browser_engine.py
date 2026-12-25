@@ -98,7 +98,7 @@ def enrich(ws, q):
     if ws.alternates:
         bare = ws.calculate(dict(pcb=q["settings"], pcba=dict(q["assembly"], edge_rails=False), enabled=False))
         q["bare_pcb"] = dict(total=bare["total"], pcb=bare["pcb"], warnings=bare["warnings"])
-        q["full_assembly"] = dict(total=None if q["incomplete"] else q["total"], subtotal=q["total"],
+        q["full_assembly"] = dict(total=None if q["incomplete"] or q["refused"] else q["total"], subtotal=q["total"],
                                   incomplete=q["incomplete"], missing_prices=q["missing_prices"],
                                   assembly_tier=q["tier"], out_of_stock=short)
         q["available_assembly"] = available_quote(ws, q, unknown, bare)

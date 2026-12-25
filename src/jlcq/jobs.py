@@ -136,9 +136,9 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
         pcb_d.setdefault("flying_probe", True)    # the assembly flow orders the board e-tested
         pcb_d.setdefault("auto_confirm_file", False)
     edge_rails = a_d.pop("edge_rails", None)
-    per_panel = PcbSpec.from_dict({**pcb_d, "qty": 1}).boards_per_panel
-    if per_panel < 1 or pcb_d.get("qty", 1) <= 0 or a_d.get("qty", 1) <= 0:
-        raise ValueError("order and panel quantities must be positive")
+    per_panel = PcbSpec.from_dict(pcb_d).boards_per_panel
+    if "qty" in a_d:
+        PcbaSpec.from_dict({"qty": a_d["qty"]})       # it is reckoned with below
     if a_d.get("tier", "economic") not in ("auto", "economic", "standard"):
         raise ValueError("assembly tier must be auto, economic or standard")
     if qty is None and a_d.get("qty") and "qty" not in pcb_d:

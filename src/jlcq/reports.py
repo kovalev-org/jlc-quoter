@@ -80,7 +80,7 @@ def reprice(ws, changes):
         except ValueError:
             quote["breaks"][n] = None
     quote["warnings"] = list(dict.fromkeys(ws.metadata["warnings"] + quote["warnings"]))
-    quote["status"] = "partial" if quote["incomplete"] else "estimated"
+    quote["status"] = "refused" if quote["refused"] else "partial" if quote["incomplete"] else "estimated"
     quote["missing_prices"] = [p["part"] for p in quote["parts"] if p["price_from"] == "none"]
     quote.update(name=ws.metadata["name"], example=ws.metadata["example"], settings=data["pcb"],
                  assembly=data["pcba"], sources=ws.metadata["sources"], changes=changes)

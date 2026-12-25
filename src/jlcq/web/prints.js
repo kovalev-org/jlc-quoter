@@ -35,6 +35,7 @@ async function measure({file, ...part}) {
 
 // ---- state and drawing. Each part gets an `id`: a card stays on the page until the next answer, when the list may have changed.
 let catalogue, parts = [], country = "", order = window.savedOrder, made = 0;
+const fresh = part => ({...part, id: ++made});         // for every part that comes in: a link can bring any `id` along
 
 const select = (name, label, options) => `<label>${label}<select name="${name}">${options}</select></label>`;
 const option = (value, chosen, shown = value) => `<option value="${text(value)}"${value === chosen ? " selected" : ""}>${text(shown)}</option>`;
@@ -72,13 +73,33 @@ function card(item, n) {
   const part = parts[n], s = item.spec, details = [];         // no parts with a saved order
   if (s) details.push(s.size.join(" × ") + " mm", `${+s.volume_cm3.toFixed(2)} cm³`, `${+s.area_cm2.toFixed(2)} cm²`);
   if (item.build_hours) details.push(`built in ${days(item.build_hours)}`);
-  return `<article class="part"><div class="flex"><div><h2>${text(part ? part.name ?? "Part " + (n + 1) : item.title)}</h2><p>${details.join(" · ")}</p></div>
+  return `<article class="part"${part ? ` data-part="${part.id}"` : ""}><div class="flex"><div><h2>${text(part ? part.name ?? "Part " + (n + 1) : item.title)}</h2><p>${details.join(" · ")}</p></div>
     <div class="price"><strong>${item.total == null ? "no price" : money(item.total)}</strong>${item.total != null && item.qty > 1 ? `<p>${money(item.total / item.qty)} per ${text(item.unit)}</p>` : ""}</div></div>
     ${part ? controls(part, item) : ""}
     <div class="lines">${item.lines.map(l => `<div class="row"><span>${text(l.label)}<small>${text(l.note)}</small></span><b>${money(l.amount)}</b></div>`).join("")}</div>
-    ${item.warnings.map(w => `<p class="warning">${text(w)}</p>`).join("")}
+    <div>${item.warnings.map(w => `<p class="warning">${text(w)}</p>`).join("")}</div>
     ${item.materials ? materialTable(item.materials, item.material, part) : ""}
     ${part ? `<button class="remove" data-remove="${part.id}">Remove</button>` : ""}</article>`;
+}
+
+// Every answer is drawn into the elements that are there, as far as they can stay. So the focus, a click under way, open tables and
+// what somebody types meanwhile survive it.
+function render(box, html) {
+  const next = box.cloneNode(false);
+  next.innerHTML = html;
+  const ids = [...next.children].map(card => card.dataset.part);
+  for (const card of [...box.children]) if (!ids.includes(card.dataset.part)) card.remove();       // another part's card
+  become(box, next);
+}
+function become(old, next) {
+  if (old.nodeName !== next.nodeName) return old.replaceWith(next);
+  if (old.nodeName === "#text") { old.data = next.data; return; }
+  for (const {name} of [...old.attributes]) if (name !== "open" && !next.hasAttribute(name)) old.removeAttribute(name);
+  for (const {name, value} of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  const children = [...next.childNodes], before = [...old.childNodes];
+  before.forEach((child, n) => children[n] ? become(child, children[n]) : child.remove());
+  old.append(...children.slice(before.length));
+  if (old.nodeName === "SELECT" || old.nodeName === "INPUT" && old !== document.activeElement) old.value = next.value;
 }
 
 function draw() {
@@ -90,23 +111,28 @@ function draw() {
   $("project").textContent = window.savedOrder ? "Order estimate" : "3D printed parts";
   $("spec").textContent = [pieces && `${pieces} printed piece${pieces === 1 ? "" : "s"}`, order.print_build_hours && `built in ${days(order.print_build_hours)}`].filter(Boolean).join(" · ");
   $("total").textContent = order.total == null ? "no price" : money(order.total);
-  $("parts").innerHTML = order.items.map(card).join("");
+  render($("parts"), order.items.map(card).join(""));
   const d = order.print_delivery;
-  $("delivery").innerHTML = `<div class="flex"><h2>Delivery</h2>${window.savedOrder ? "" : `<select id="country" aria-label="Country">${option("", country, "Choose a country")}${catalogue.countries.map(c =>
+  render($("delivery"), `<div class="flex"><h2>Delivery</h2>${window.savedOrder ? "" : `<select id="country" aria-label="Country">${option("", country, "Choose a country")}${catalogue.countries.map(c =>
     option(c, country, new Intl.DisplayNames("en", {type: "region"}).of(c))).join("")}</select>`}</div>` +
-    (d ? `<p>${text(d.country)}, ${d.kg} kg packed, prices of ${text(d.read)}. ${text(d.note ?? "")}</p>` + d.services.map(s => `<div class="row"><span>${text(s.service)}<small>${text(s.days)}</small></span><b>${money(s.cost)}</b></div>`).join("") : "");
+    (d ? `<p>${text(d.country)}, ${d.kg ? d.kg + " kg packed, " : ""}prices of ${text(d.read)}. ${text(d.note ?? "")}</p>` + d.services.map(s => `<div class="row"><span>${text(s.service)}<small>${text(s.days)}</small></span><b>${money(s.cost)}</b></div>`).join("") : ""));
   $("delivery").hidden = !d && !!window.savedOrder;
   $("foot").textContent = `USD · Shipping, duties and taxes excluded${order.print_prices_read ? ` · JLC3DP's catalogue of ${order.print_prices_read}` : ""} · Not affiliated with JLCPCB`;
   $("json").hidden = false;
   $("link").hidden = !!window.savedOrder;
 }
 
+// While a button is held down nothing is drawn: a new price can move the rows, and the click must hit the one it was meant for
+let pressed, release;
+document.addEventListener("pointerdown", e => { if (e.target.closest("button")) pressed = new Promise(done => { release = done; }); });
+for (const end of ["pointerup", "pointercancel"]) document.addEventListener(end, () => setTimeout(() => release?.()));
+
 let queue = Promise.resolve();
 // Measure, price and draw, one change after the other. `edit` makes the new parts from those there are by then. What can't be
 // priced leaves the page as it was, with a notice.
 function show(edit, to) {
   const answer = queue.then(async () => {
-    const next = edit(parts).map(part => part.id ? part : {...part, id: ++made}), where = to ?? country, bad = [];
+    const next = edit(parts), where = to ?? country, bad = [];
     $("notice").textContent = catalogue ? next.some(p => p.file) ? "Measuring…" : "" : "Loading the pricing engine…";
     try {
       catalogue ??= await ask("materials", {});
@@ -120,6 +146,7 @@ function show(edit, to) {
       bad.push(e.message);
       throw e;
     } finally {
+      await pressed;
       draw();
       $("notice").textContent = bad.join(" ");
     }
@@ -131,7 +158,7 @@ const update = (edit, to) => show(edit, to).catch(() => {});      // the notice 
 
 // The parts as numbers: whoever opens the link gets them priced again. Model files aren't in it.
 const link = (parts, to) => location.href.split("#")[0] + "#" + encodeURIComponent(JSON.stringify({parts, to}));
-const add = (...more) => update(parts => [...parts, ...more]);
+const add = (...more) => update(parts => [...parts, ...more.map(fresh)]);
 const addFiles = files => add(...[...files].map(file => ({file})));
 
 const change = (id, fields) => update(parts => parts.map(part => part.id === +id ? {...part, ...fields} : part));
@@ -170,13 +197,18 @@ if (window.savedOrder) {
     materials: () => ask("materials", {}),
     // jlcq.print([{file} or {volume_cm3, area_cm2, size, material, …}], {to: "US"}) shows the order and returns it with its link
     print: async (next, {to = ""} = {}) => {
-      const ready = await Promise.all(next.map(measure));
+      const ready = await Promise.all(next.map(part => measure(fresh(part))));
       return show(() => ready, to);
     }
   };
-  let shared = {}, flaw = "";
-  try { if (location.hash) shared = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch { flaw = "This link is incomplete."; }
-  update(() => shared.parts ?? [], shared.to).then(() => {
+  let shared = [], to, flaw = "";
+  try {
+    if (location.hash) {
+      const link = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+      [shared, to] = [link.parts.map(fresh), link.to];
+    }
+  } catch { flaw = "This link is incomplete."; }
+  update(() => shared, to).then(() => {
     if (catalogue) $("offer").textContent = `${Object.keys(catalogue.materials).length} materials`;
     if (flaw) $("notice").textContent = flaw;
   });

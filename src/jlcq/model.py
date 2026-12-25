@@ -110,7 +110,7 @@ class PcbSpec:
     humidity_card: bool = False
     ul_marking: bool = False
     barcode_2d: bool = False
-    base_material: str = "fr4"             # anything else: JLC quotes it on another form (warning)
+    base_material: str = "fr4"             # anything else: JLC quotes it on another form
     via_in_pad: int = 0                    # informational (from `jlcq detect`)
     designs: int = 1
     # Panelization. qty counts panels when panelized (as on JLC's form).
@@ -256,7 +256,8 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
     if lp is None:
         raise ValueError(f"no params for {spec.layers}-layer boards (have {sorted(layers_cfg)})")
     if spec.qty not in p["pcb"].get("allowed_qty", [spec.qty]):
-        q.warnings.append(f"qty {spec.qty} is not one JLC offers; nearest allowed values differ")
+        more = min((n for n in p["pcb"]["allowed_qty"] if n > spec.qty), default=None)
+        q.refuse(f"JLC sells PCBs in fixed quantities: not {spec.qty}{f', but {more}' if more else ''}")
 
     W, H = spec.unit_w_mm, spec.unit_h_mm          # what JLC fabricates: a board or a panel
     billed_board_mm2 = max(W * H, p["pcb"].get("min_board_area_mm2", 0.0))
@@ -268,9 +269,8 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
     def pick(group: str, value: str, label: str) -> None:
         o = _option(p, lp, group, value)
         if o is None:
-            known = p["pcb"]["options"].get(group, {})
-            if value not in known:
-                q.warnings.append(f"unknown {group} '{value}' (known: {sorted(known)})")
+            known = {**p["pcb"]["options"].get(group, {}), **lp.get("options", {}).get(group, {})}
+            q.refuse(f"unknown {group} '{value}' (known: {', '.join(sorted(known))})")
             return
         if "layers" in o and spec.layers not in o["layers"]:
             q.refuse(f"JLC doesn't offer {group} {value} on {spec.layers}-layer boards")
@@ -320,7 +320,7 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
         q.warnings.append(f"min trace {spec.min_trace_mm} mm is below JLC's limit "
                           f"({0.09 if spec.layers >= 4 else 0.1} mm on {spec.layers}-layer boards)")
     if spec.base_material.lower() not in ("fr4", "fr-4"):
-        q.warnings.append(f"base material {spec.base_material}: JLC quotes it on another form; priced as FR-4")
+        q.refuse(f"base material {spec.base_material}: JLC quotes it on another form. The lines here are those of FR-4")
 
     pcb = p["pcb"]
     step = pcb.get("round_step", 0.0)
@@ -481,7 +481,10 @@ class PcbaSpec:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "PcbaSpec":
-        return _from_dict(cls, d)
+        s = _from_dict(cls, d)
+        if not s.qty > 0:
+            raise ValueError(f"qty must be positive, not {s.qty}")
+        return s
 
     @property
     def units(self) -> int:

@@ -1142,9 +1142,6 @@ def detect(paths: list[str | Path]) -> Report:
             rep.spec["min_via"] = "0.3/0.45"
     if rep.spec.get("finish") == "hasl_leaded" and rep.spec.get("thickness", 1.6) < 0.8 and rep.spec.get("layers", 2) <= 2:
         rep.warnings.append("JLC doesn't offer leaded HASL on 0.4/0.6 mm 2-layer boards; pick another finish")
-    if rep.spec.get("base_material", "fr4") not in ("fr4",):
-        rep.warnings.append(f"base material {rep.spec['base_material']}: JLC prices this on a different form; "
-                            "the quote below is for FR-4")
     rep.warnings = list(dict.fromkeys(rep.warnings))      # a design and its gerbers can give the same one
     rep.choices = [
         "board outline tolerance (±0.2 mm regular, ±0.1 mm precision)",

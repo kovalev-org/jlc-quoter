@@ -129,7 +129,7 @@ def cmd_print(a, p) -> None:
 
 def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) -> None:
     """Print an order for each quantity asked for: in full for one, as a table of price breaks for several."""
-    qtys, cache, orders = _qtys(a.qty) or [None], {}, []
+    qtys, cache, orders, errors = _qtys(a.qty) or [None], {}, [], []
     if (a.html or a.compare) and len(qtys) > 1:
         raise ValueError(f"--{'html' if a.html else 'compare'} takes one quantity")
     for q in qtys:
@@ -137,9 +137,10 @@ def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) ->
             items = quote_order(job, folder, p, q, db, cache=cache)
             orders.append((items, order_json(q, items, a.to, p, compare_prints=bool(a.compare or a.html))))
         except ValueError as e:
-            if len(qtys) == 1:
-                raise
+            errors.append(e)
             orders.append(([], dict(qty=q, total=None, complete=False, items=[], error=str(e))))
+    if len(errors) == len(qtys):       # it isn't about the quantity
+        raise errors[0]
     if a.html:
         from .reports import page
         Path(a.html).write_text(page("prints", "savedOrder", orders[0][1]))
@@ -176,7 +177,8 @@ def _print_order(items: list[Item], order: dict, with_materials: bool) -> None:
         print(f"  ! Not in JLC's assembly library according to jlcsearch: {', '.join(missing)}. JLC may refuse "
               "to place them. Check them on the order form before relying on this total.")
     if d := order.get("print_delivery"):
-        print(f"\n== Delivery of the printed parts to {d['country']}, {d['kg']:.2f} kg packed (prices of {d['read']})")
+        weight = f", {d['kg']:.2f} kg packed" if d["kg"] else ""
+        print(f"\n== Delivery of the printed parts to {d['country']}{weight} (prices of {d['read']})")
         for s in d["services"]:
             print(f"  {s['service']:<34} {s['cost']:>10.2f}  {s['days']}")
         print_warnings([d["note"]] if "note" in d else [])

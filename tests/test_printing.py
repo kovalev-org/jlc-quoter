@@ -57,6 +57,7 @@ def test_names_are_found_by_their_words(quote, p):
     (dict(material="pa12s", build="expedited"), "no expedited build"),
     (dict(build="expedited", size="230x30x20"), "expedited only up to 220x220x220 mm"),
     (dict(material="black-resin", build="expedited", qty=100), "no expedited build for 50 pieces or more"),
+    (dict(material="bj-316l", size=""), "little of its box: set size"),
 ])
 def test_what_the_form_refuses_gets_no_price(quote, spec, why):
     q = quote(**spec)
@@ -104,8 +105,11 @@ def test_delivery(quote, p):
     assert "Economical" not in str(over_40_dollars) and over_40_dollars["services"]
     heavy = delivery([quote(qty=500)], "US", p)
     assert not heavy["services"] and "up to 5 kg" in heavy["note"]
-    with pytest.raises(ValueError, match="only for US, CA"):
-        delivery([quote()], "XX", p)
+    unknown = delivery([quote(), quote(size="")], "US", p)
+    assert unknown["kg"] is None and not unknown["services"] and "every part its size" in unknown["note"]
+    for wrong in "XX", 5:
+        with pytest.raises(ValueError, match="only for US, CA"):
+            delivery([quote()], wrong, p)
 
 
 BOARD = {"size": "50x50", "qty": 5}
@@ -134,6 +138,8 @@ NUMBERS = ["-s", "size=40x30x20", "-s", "volume_cm3=19.98", "-s", "area_cm2=59"]
 def test_print_command(run):
     out = run("print", *NUMBERS, "--to", "US")
     assert "TOTAL                                    1.56" in out and "Global Standard Direct Line" in out
+    out = run("print", "-s", "volume_cm3=100", "--to", "US")
+    assert "to US (prices of" in out and "every part its size" in out and "Direct Line" not in out
     out = run("print", *NUMBERS, "-q", "1,10,100")
     assert [line.split() for line in out.splitlines()][1:3] == [["1", "1.56", "1.5600"], ["10", "15.60", "1.5600"]]
     out = run("print", *NUMBERS, "-s", "material=x-resin", "-q", "1,10", code=cli.NO_PRICE)
@@ -168,11 +174,16 @@ def test_json_output(run, tmp_path):
     assert json.loads(run("materials", "--json"))["materials"]["9600-resin"]["colors"]["White"]["preselected"] == "sanding"
 
 
-def test_a_board_that_cannot_be_ordered_has_no_total(run):
-    order = json.loads(run("pcb", "-s", "layers=1", "-s", "backdrill=true", "--json", code=cli.NO_PRICE))["orders"][0]
-    assert order["total"] is None and not order["complete"] and "backdrill" in order["items"][0]["refused"][0]
-    for more, text in ([], "PARTIAL TOTAL"), (["-q", "5,10"], "incomplete:"):
-        assert text in run("pcb", "-s", "layers=1", "-s", "backdrill=true", *more, code=cli.NO_PRICE)
+@pytest.mark.parametrize("options, why", [
+    (["layers=1", "backdrill=true"], "doesn't offer backdrill"), (["finish=eniig"], "unknown finish 'eniig' (known: enig, "),
+    (["qty=7"], "fixed quantities: not 7, but 10"), (["base_material=flex"], "on another form"),
+])
+def test_a_board_that_cannot_be_ordered_has_no_total(run, options, why):
+    board = ["pcb", *(word for option in options for word in ("-s", option))]
+    order = json.loads(run(*board, "--json", code=cli.NO_PRICE))["orders"][0]
+    assert order["total"] is None and not order["complete"] and why in order["items"][0]["refused"][0]
+    assert "PARTIAL TOTAL" in run(*board, code=cli.NO_PRICE)
+    assert "incomplete:" in run(*board, "-q", "7,8", code=cli.NO_PRICE)
 
 
 def test_order_as_a_web_page(run, tmp_path):

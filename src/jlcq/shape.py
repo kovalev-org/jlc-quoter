@@ -26,6 +26,7 @@ Box = tuple[Point, Point]
 # Closer ones passed at 0.5 mm (STL) and when they were touching or enclosed, but not always.
 APART_MM = {".stl": 2.0, ".3mf": 0.5, ".obj": None}
 FORMATS = (".stl", ".step", ".stp", ".obj", ".3mf")
+FLAT = 1e-9             # cm3: no more than rounding makes of a surface without a volume
 UNITS = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0, "inch": 25.4, "foot": 304.8, "meter": 1000.0}
 
 LOOSE = ("The STEP file holds surfaces that belong to no solid. JLC3DP's form counts them in, as this does: the volume, and so the "
@@ -55,13 +56,13 @@ def read_shape(path: str | Path, data: bytes | None = None, step_meshes: list[in
     if data is None:
         data = path.read_bytes()
     try:
-        if step_meshes:
+        if step_meshes is not None:
             shape = _step_meshes(data, step_meshes)
         elif kind in (".step", ".stp"):
             shape = _step(data)
         else:
             shape = measure({".stl": _stl, ".obj": _obj, ".3mf": _3mf}[kind](data), APART_MM[kind])
-        if shape.volume_cm3 < 1e-9:
+        if shape.volume_cm3 < FLAT:
             raise ValueError("the model is flat, it has no volume")
         return shape
     except (KeyError, IndexError):
@@ -174,7 +175,7 @@ def _tight_box(points: list[Point]) -> Point:
     best, axes = math.inf, None
     for p, q, r in [(a, b, c)] + [side for top in ends(_normal(a, b, c), outer) for side in ((a, b, top), (b, c, top), (c, a, top))]:
         up = _normal(p, q, r)
-        if math.hypot(*up) < 1e-9 * math.dist(a, b) ** 2:
+        if math.hypot(*up) <= 1e-9 * math.dist(a, b) ** 2:
             continue
         for edge in _minus(q, p), _minus(r, q), _minus(p, r):
             turned = [tuple(v / math.hypot(*axis) for v in axis) for axis in (edge, up, _cross(up, edge))]
@@ -421,8 +422,11 @@ def _measure_step(shape) -> Shape:
 def _step_meshes(data: bytes, meshes: list[int]) -> Shape:
     """A STEP file as the browser's CAD library reads it: triangles only, in one STL file. `meshes`: how many of them belong
     to each solid or, if they don't close, to each surface outside the solids."""
+    if not any(meshes):
+        raise ValueError("the STEP file holds no shape")
     triangles = list(_stl(data))
     shape, rest = measure(triangles, None), iter(triangles)
-    solids = sum(each.closed for each in ([shape] if len(meshes) == 1 else (measure(islice(rest, n), None) for n in meshes)))
+    each = [shape] if len(meshes) == 1 else [measure(islice(rest, n), None) for n in meshes if n]
+    solids = sum(mesh.closed and mesh.volume_cm3 > FLAT for mesh in each)
     shape.bodies, shape.problems = max(solids, 1), [LOOSE] * (solids < len(meshes)) + [ROUGH]
     return shape

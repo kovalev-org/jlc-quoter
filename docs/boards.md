@@ -100,7 +100,7 @@ Vias in pads are reported, not charged: the form doesn't ask for filled vias the
   [when that happens](https://jlcpcb.com/help/article/in-what-cases-will-there-be-charged-extra), for example keyboard
   boards and boards with many slots or large cut-outs. The form doesn't show these charges either.
 - **Boards the form quotes elsewhere:** HDI (blind or buried vias), flex, aluminium and other base materials. `jlcq`
-  warns when it finds one.
+  says so when it finds one, and gives no total.
 - **Build time.**
 
 [How exact the numbers are](accuracy.md) has the measured errors. To add parts and their placement, go on with

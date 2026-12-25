@@ -7,6 +7,7 @@ import time
 import zipfile
 from base64 import b64encode
 from http.client import HTTPConnection
+from pathlib import Path
 
 import pytest
 
@@ -46,8 +47,14 @@ def test_user_mistakes_end_in_one_error_line(tmp_path):
         cli.main(["quote", str(damaged), "--offline"])
     model = tmp_path / "part.3mf"
     model.write_bytes(encrypted_zip("3D/3dmodel.model"))
-    with pytest.raises(SystemExit, match="error: part.3mf: .*password"):
-        cli.main(["print", str(model)])
+    for quantity in "1", "1,10":
+        with pytest.raises(SystemExit, match="error: part.3mf: .*password"):
+            cli.main(["print", str(model), "-q", quantity])
+    for wrong, why in ("qty=abc", "qty must be a number, not 'abc'"), ("qty=0", "qty must be positive"):
+        with pytest.raises(SystemExit, match="error: " + why):
+            cli.main(["pcb", "-s", wrong])
+        with pytest.raises(SystemExit, match="error: " + why):
+            cli.main(["quote", str(Path(__file__).parent / "data/plain2-gerbers.zip"), "-s", "pcba." + wrong])
     text = tmp_path / "text.zip"
     text.write_text("no ZIP")
     for command in ("quote", "report"):

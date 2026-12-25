@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 from jlcq import calibrate as C
-from jlcq.cli import main
+from jlcq.cli import NO_PRICE, main
 from jlcq.detect import detect, pcb_fields
 from jlcq.gerbers import load
 from jlcq.model import PcbSpec, quote_pcb
@@ -56,11 +56,11 @@ def test_detect_plain_board():
         assert not f.get(k), k
 
 
-def test_job_fills_pcb_from_design(tmp_path, capsys, p):
+def test_job_fills_pcb_from_design(tmp_path, run):
     job = tmp_path / "job.toml"
     job.write_text(f'[pcb]\ndesign = "{DATA / "feat4.kicad_pcb"}"\nqty = 10\nfinish = "hasl_lead_free"\n')
-    main(["quote", str(job)])
-    out = capsys.readouterr().out
+    out = run("quote", job, code=NO_PRICE)          # it has blind vias
+    assert "PARTIAL TOTAL" in out and out.count("another form") == 1
     assert "PCB 4L 80x50mm x10" in out
     assert "Finish hasl_lead_free" in out            # the job's own value wins
     assert "Edge plating" in out and "Backdrill" in out

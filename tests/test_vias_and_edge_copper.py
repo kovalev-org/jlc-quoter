@@ -135,8 +135,7 @@ def test_unmatched_stackup_values_warn(board, tmp_path):
     w, = extra(thickness=3.2)
     assert "3.2 mm" in w and "quoted as 2 mm" in w
     for name in ("Al", "Ceramic", "Polyolefin"):
-        w, = extra(material=name)
-        assert "the quote below is for FR-4" in w
+        assert stackup(tmp_path, material=name).fields["base_material"] != "fr4"        # so it gets no price
     for kw in (dict(finish="None"), dict(finish="HAL lead-free"), dict(thickness=1.61), dict(thickness=1.5),
                dict(material="FR408-HR"), dict(material="7628"), dict(material="IS400")):
         assert not extra(**kw), kw

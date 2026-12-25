@@ -35,9 +35,9 @@ part, the three things the price depends on.
   a 3MF file bodies with a gap of 0.5 mm, in an STL file with one of 2 mm. Closer ones, and bodies that sit inside each
   other or interlock, can pass, so `jlcq` prices them with a warning. This was found out with 30 files on 2026-12-25; the
   form let all three OBJ files pass.
-- **STEP** needs a CAD kernel (OpenCascade, about 60 MB), the extra `step`: `uv run --extra step jlcq print bracket.step`.
-  On a server without a desktop it can miss a library: `apt install libgl1` on Debian and Ubuntu. The browser page has a
-  small kernel of its own and needs nothing, but it is [less exact](accuracy.md#3d-printed-parts).
+- **STEP** needs a CAD kernel (OpenCascade, about 65 MB), which `jlcq[step]` in the [install command](index.md) brings
+  along. On a server without a desktop it can miss a library: `apt install libgl1` on Debian and Ubuntu. The browser page has
+  a small kernel of its own and needs nothing, but it is [less exact](accuracy.md#3d-printed-parts).
 
 ## Without a file
 
@@ -45,8 +45,8 @@ part, the three things the price depends on.
 jlcq print -s volume_cm3=20 -s size=40x30x20 -s area_cm2=58
 ```
 
-`size` is the tightest box around the part in mm. Without it, size limits and the fee for large parts aren't checked. `area_cm2`
-is only needed for finishes that are charged by surface.
+`size` is the tightest box around the part in mm. Without it, size limits and the fee for large parts aren't checked, and
+there is no price for delivery or for BJ-316L steel. `area_cm2` is only needed for finishes that are charged by surface.
 
 ## Options
 
@@ -126,7 +126,7 @@ the cent.
 
 ## Delivery
 
-`--to US` adds what each delivery service costs for the printed parts of the order. JLC3DP charges by the packed weight:
+`--to US` adds what each delivery service costs for the printed parts of the order. Every part needs its size. JLC3DP charges by the packed weight:
 the weight of the parts or, if that is more, their box in cm³ / 5000, plus 40% and the parcel.
 
 - 20 countries, up to 5 kg: US, CA, MX, BR, GB, DE, FR, ES, IT, NL, CH, SE, PL, AU, NZ, JP, KR, SG, TH, IN.

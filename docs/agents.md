@@ -66,7 +66,8 @@ show to a person. [Order files](orders.md) describe the third kind of input.
 - **`total` is `null` when something has no price** or JLC doesn't offer it, and `complete` is then `false`. `refused` says
   why. Report that; don't add up the other lines and call it the price.
 - `warnings` holds what the price leaves out or assumes, such as a mesh that isn't closed. Pass them on.
-- With `--to`, `print_delivery` has `kg` and `services`, cheapest first. It isn't part of `total`.
+- With `--to`, `print_delivery` has `kg` and `services`, cheapest first. It isn't part of `total`. If `services` is empty,
+  `note` says why.
 - With `--compare`, each printed item also has `materials`: for every material `standard` and `expedited` with `total` and
   `hours`, or `total: null` and `why`.
 - `error` appears in place of the items when one quantity of several can't be ordered.
@@ -76,7 +77,7 @@ show to a person. [Order files](orders.md) describe the third kind of input.
 | Code | Meaning |
 |---|---|
 | 0 | Every price is there. |
-| 1 | An error: a missing file, an unknown option, an unreadable model. The reason is on stderr. |
+| 1 | An error: a missing file, an option that doesn't exist, an unreadable model. The reason is on stderr. |
 | 2 | The command line is wrong. |
 | 3 | The result was printed, but something in it has no price or can't be ordered that way: see `refused`. |
 
@@ -114,8 +115,8 @@ const review = await window.jlcq.share()                       // { url, filenam
 
 Files can be `File` or `Blob` objects, or base64 text without a prefix.
 
-- `status` is `estimated` or `partial`. A partial `total` leaves out the parts in `missing_prices`: never pass it on as the
-  full price.
+- `status` is `estimated`, `partial` or `refused`. A partial `total` leaves out the parts in `missing_prices`: never pass it on
+  as the full price. A refused board can't be ordered this way at any of the totals: `refused` says why.
 - `assembly` is `auto`, `economic` or `standard`. `lookupParts` sends the LCSC numbers, and nothing else, to
   [jlcsearch](https://jlcsearch.tscircuit.com). Without it, prices come from the BOM or from `catalog`: records keyed by
   part number, as in the command line's `parts.json`.

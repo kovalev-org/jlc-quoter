@@ -221,6 +221,11 @@ def test_step_as_the_browser_reads_it(tmp_path):
     assert (one.bodies, two.bodies, extra.bodies) == (1, 2, 1) and one.volume_cm3 == 8
     assert [len(s.problems) for s in (one, two, extra)] == [1, 1, 2] and "no solid" in extra.problems[0]
     assert "no solid" in read(BLOCK[1:]).problems[0]
+    for stray in [], [((9, 9, 9),) * 3]:            # a surface that the library made nothing of, and one without an extent
+        shape = read(BLOCK, stray)
+        assert (shape.volume_cm3, shape.bodies, len(shape.problems)) == (8, 1, 2) and "no solid" in shape.problems[0]
+    with pytest.raises(ValueError, match="holds no shape"):
+        read([])
 
 
 def test_flawed_step_files(capfd):
@@ -260,6 +265,7 @@ def test_a_broken_mesh_is_measured_like_the_form_does_and_reported():
 @pytest.mark.parametrize("name,data", [
     ("a.stl", b""), ("a.stl", b"solid x\nendsolid x\n"), ("a.stl", b"x" * 80 + struct.pack("<I", 5) + b"x" * 50),
     ("a.stl", b"solid x\nfacet normal 0 0 0\nvertex 1 2 3\n"), ("a.stl", b"solid x\nfacet\n" + b"vertex 1 2 nan\n" * 3),
+    ("a.stl", b"solid x\nfacet\n" + b"vertex 0.000 0.000 0.000\n" * 3), ("a.stl", bytes(80) + struct.pack("<I", 1) + bytes(50)),
     ("a.obj", b"f 1 2 3\n"), ("a.obj", b"v 1 2 3\n"), ("a.obj", b"v 0 0 0\nv 9 0 0\nv 9 9 0\nf 1 2 3\n"), ("a.3mf", b"not a zip"), ("a.gcode", b""),
 ])
 def test_unusable_files_say_so(name, data):

@@ -17,7 +17,7 @@ function browser(fetch) {
   return window.jlcq;
 }
 
-function printPage() {
+function printPage(hash="") {
   const asked=[], on={};
   const invoke=async(method,data)=>{
     asked.push(method);
@@ -35,9 +35,10 @@ function printPage() {
   const elements={}, element=()=>({textContent:"",innerHTML:"",hidden:false});
   const listen=(name,f)=>{on[name]=f};
   const document={getElementById:id=>elements[id]??=element(),addEventListener:listen};
-  const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash:"",reload(){asked.push("reload")}};
+  const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash,reload(){asked.push("reload")}};
   const page=readFileSync(new URL("../src/jlcq/web/prints.js",import.meta.url),"utf8");
-  vm.runInNewContext(page,{window,document,location,history:{replaceState(){}},invoke});
+  const draw="\nrender=(box,html)=>{box.innerHTML=html};";       // there are no real elements here
+  vm.runInNewContext(page.replace('"use strict";',"")+draw,{window,document,location,history:{replaceState(){}},invoke});
   return {window,elements,asked,on,settled:()=>new Promise(done=>setTimeout(done,5))};
 }
 
@@ -74,6 +75,19 @@ test("printed parts: clicks on cards that are about to change, and parts without
   assert.equal(elements.notice.textContent,"");
   on.hashchange();
   assert.equal(asked.at(-1),"reload");
+});
+
+test("printed parts: a link can't bring markup into the page, and a broken one says so",async()=>{
+  const evil='"><img src=x onerror=alert(1)>';
+  const {elements,settled}=printPage("#"+encodeURIComponent(JSON.stringify({parts:[{id:evil,name:evil,size:evil,problems:[evil]}],to:"US"})));
+  await settled();
+  assert.ok(elements.parts.innerHTML.includes("&lt;img")&&!elements.parts.innerHTML.includes("<img"));
+  for(const broken of ["#null","#%7B","#{}","#5"]){
+    const page=printPage(broken);
+    await page.settled();
+    assert.equal(page.elements.notice.textContent,"This link is incomplete.");
+    assert.equal(page.elements.offer.textContent,"1 materials");
+  }
 });
 
 test("only exact component IDs go to JLCSearch, with in-page caching",async()=>{

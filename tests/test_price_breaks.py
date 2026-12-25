@@ -19,14 +19,21 @@ def test_pcb_table_matches_single_quote(run):
 
 
 @pytest.mark.parametrize("args, warning, code", [
-    (["pcb", "-s", "finish=gold"], "unknown finish 'gold'", 0),
+    (["pcb", "-s", "finish=gold"], "unknown finish 'gold'", cli.NO_PRICE),
     (["pcb", "-s", "press_fit=true"], "JLC doesn't offer press fit on 2-layer boards", cli.NO_PRICE),
-    (["quote", BOARD, "-s", "pcb.finish=gold"], "unknown finish 'gold'", 0),
+    (["quote", BOARD, "-s", "pcb.finish=gold"], "unknown finish 'gold'", cli.NO_PRICE),
+    (["pcb", "-s", "layers=4", "-s", "min_trace_mm=0.08"], "JLC adds 20%", 0),
 ])
 def test_tables_print_each_warning_once(run, args, warning, code):
     out = run(*args, "-q", "5,10", code=code)
     assert out.count(warning) == 1
     assert out.index("    10 ") < out.index(warning)
+
+
+def test_mistakes_that_have_nothing_to_do_with_the_quantity_end_the_table(run):
+    run("pcb", "-s", "foo=1", "-q", "5,10", code="error: unknown PcbSpec fields: ['foo']")
+    with pytest.raises(SystemExit, match="error: no delivery prices for 'XX'"):
+        cli.main(["print", "-s", "volume_cm3=1", "--to", "XX", "-q", "1,10"])
 
 
 def test_table_warns_about_parts(run, tmp_path):

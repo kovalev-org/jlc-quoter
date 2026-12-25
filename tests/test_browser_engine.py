@@ -56,6 +56,12 @@ def test_no_stock_and_no_prices_are_distinct(browser):
     assert "available_assembly" not in q and q["assembly_tier"] == "standard"
 
 
+def test_a_board_jlc_does_not_sell_says_so(browser):
+    q = browser("report", files={"gerbers": files()["gerbers"]}, qty=7)
+    assert q["status"] == "refused" and q["full_assembly"]["total"] is None and "not 7, but 10" in str(q["refused"])
+    assert browser("reprice", changes={"qty": 10})["status"] == "estimated"
+
+
 def test_automatic_unpriced_fallback_and_bare_board(browser):
     q = browser("report", files=files(), catalog={"C234": {"std_only": True}})
     assert q["full_assembly"]["total"] is None
