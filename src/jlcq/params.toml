@@ -60,10 +60,10 @@ round_up = true
 min_board_fee = 0.0
 promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 2.0 }, { qty = 10, price = 5.0 } ] }   # [measured 2026-12-24]
 regimes = [
-  { from_qty = 1, engineering_fee = 4.0, rate = 104.541353, film_per_m2 = 0.0,     # [measured] qty <= 30 (0.9 m^2 -> 94.1)
-    flying_probe = { fixed = 4.962406, per_m2 = 8.270677 } },                          # [measured] 0.05 -> 5.4, 0.12 -> 6.0
-  { from_qty = 40, engineering_fee = 8.0, rate = 76.691729, film_per_m2 = 180.451128,   # [measured] qty >= 40; film 1.9/0.5/5.5 at 0.01/0.0025/0.03 m^2
-    flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },                         # [measured 2026-12-11] 1.5 m^2 -> 29.0
+  # [measured] qty <= 30 (0.9 m^2 -> 94.1); flying probe 0.05 -> 5.4, 0.12 -> 6.0
+  { from_qty = 1, engineering_fee = 4.0, rate = 104.541353, film_per_m2 = 0.0, flying_probe = { fixed = 4.962406, per_m2 = 8.270677 } },
+  # [measured] qty >= 40; film 1.9/0.5/5.5 at 0.01/0.0025/0.03 m^2; flying probe [measured 2026-12-11] 1.5 m^2 -> 29.0
+  { from_qty = 40, engineering_fee = 8.0, rate = 76.691729, film_per_m2 = 180.451128, flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },
 ]
 # JLC's 1-layer default is "Not Test" (flying_probe only when castellated or flying_probe = true)
 
@@ -72,11 +72,10 @@ min_board_fee = 0.0
 promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 2.0 }, { qty = 10, price = 5.0 } ] }   # [measured 2026-12-24]
 regimes = [
   { from_qty = 1, engineering_fee = 4.0, rate = 96.240602, film_per_m2 = 0.0 },    # [measured] qty <= 30
-  { from_qty = 40, engineering_fee = 8.0, rate = 74.586466, film_per_m2 = 270.676692,  # [measured] qty >= 40 (15 m^2 -> 1118.8)
-    # "Flying Probe Fully Test" (castellated boards, boards going to assembly); production
-    # orders otherwise get the free random test. Rounded up to $0.1.
-    # [measured 2026-12-08/11] 0.1..15 m^2 incl. JLC panels
-    flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },
+  # [measured] qty >= 40 (15 m^2 -> 1118.8)
+  # "Flying Probe Fully Test" (castellated boards, boards going to assembly); production orders otherwise get the free
+  # random test. Rounded up to $0.1. [measured 2026-12-08/11] 0.1..15 m^2 incl. JLC panels
+  { from_qty = 40, engineering_fee = 8.0, rate = 74.586466, film_per_m2 = 270.676692, flying_probe = { fixed = 16.541353, per_m2 = 8.270677 } },
 ]
 
 [pcb.layers.4]
@@ -92,8 +91,8 @@ min_board_fee = 0.0
 promo = { max_w = 102.0, max_h = 102.0, prices = [ { qty = 5, price = 32.0 }, { qty = 10, price = 47.0 } ] }   # [measured 2026-12-24] 50x50 and 100x100
 regimes = [
   { from_qty = 1, engineering_fee = 33.0, rate = 129.022556, film_per_m2 = 0.0 },     # [measured] 0.12 / 1.5 m^2 (q10, q50)
-  { from_qty = 75, engineering_fee = 33.0, rate = 115.789474, film_per_m2 = 451.12782,     # [measured] 120x100 q100; from_qty assumed = 4L
-    etest_fixed = 16.541353, etest_per_m2 = 8.270677 },                                  # [measured] 1.2 m^2 -> 26.5 (4L+ always fully tested)
+  # [measured] 120x100 q100; from_qty assumed = 4L; test 1.2 m^2 -> 26.5 (4L+ always fully tested)
+  { from_qty = 75, engineering_fee = 33.0, rate = 115.789474, film_per_m2 = 451.12782, etest_fixed = 16.541353, etest_per_m2 = 8.270677 },
 ]
 
 # ---------------------------------------------------------------------------
@@ -479,6 +478,73 @@ C99176 = 1     # RP2040 motor controller, MT60, 10 / 10
 C266619 = 14   # OpenFlops, microSD, 70 / 5
 C2916349 = 4   # M2 SMD standoff, 2026-12-24
 C2916378 = 2   # M4 SMD standoff, 2026-12-24
+
+# ---------------------------------------------------------------------------
+# 3D printing (JLC3DP)
+# ---------------------------------------------------------------------------
+# The quote form publishes its materials, colours, rates per gram, minimums and size limits. They are in printing.json
+# next to this file, written by scripts/read_jlc3dp.mjs and joined to this table when it is loaded.
+# Here are the rules it doesn't publish, all [measured 2026-12-25] on shapes from scripts/make_test_parts.py.
+#
+# Material, per piece: the larger of the minimum and grams * rate, times the colour's coefficient, rounded to the cent.
+# The grams come from the volume rounded to 0.01 cm3 and the density the form uses (1.3 for every plastic).
+[printing]
+yuan_per_usd = 6.65             # the form keeps these rules in yuan: every price below is in yuan too
+# From `large.from_mm` (longest side) on, the box around the part is charged too: X*Y*Z / 8000 kg, each side rounded to
+# 0.1 mm and the kg to 0.0001, times `large.per_kg`, rounded to the cent. It counts towards the minimum.
+box_cm3_per_kg = 8000.0
+sanding_min_cm3 = 1.0           # the form refuses sanding when X*Y*Z is smaller
+# Delivery weight of a piece in kg: its own weight or, if larger, the box around it in cm3 / 5000, rounded to 0.01 kg. Times
+# `factor` and the pieces, rounded to 0.01 kg; for the whole order + 5% and the weight of the parcel.
+packing = { box_cm3_per_kg = 5000.0, factor = 1.4, order_factor = 1.05, parcel_kg = 0.1158 }
+# JLC3DP's help page on special charges (page dated 2026-09-04): "starting from $8 per part" for parts this long and for
+# parts with many thin supports or hollow insides, after an engineer has looked at them. The form never adds them.
+review = { from_mm = 250.0, from_usd = 8.0 }
+# Price lists name an expedited rate for these, but the form doesn't offer it.
+not_expedited = [ "pa12s-hp-nylon" ]
+
+# Brass threaded inserts, per piece. All 8 sizes cost the same. The minimum doubles when the whole order has only one
+# piece with inserts.
+[printing.insert]
+each = 3.5
+minimum = 7.0
+minimum_single = 14.0
+hours = 24
+
+# Per piece the larger of `minimum` and the rate, by surface (cm2) or by volume (cm3). Several finishes and the inserts are
+# added up, then rounded to the cent. `hours` are added to the build time.
+[printing.finishes.sanding]
+per_cm3 = 0.2418
+only = [ "black-resin", "imagine-black", "jlc-black-resin" ]     # free on the others
+hours = 0
+[printing.finishes.spray-painting]
+minimum = 11.0
+per_cm2 = 0.077
+hours = 72
+[printing.finishes.oil-spraying]
+minimum = 11.0
+per_cm2 = 0.088
+hours = 48
+[printing.finishes.clear-dyeing]
+minimum = 24.86          # 22 + 13% tax, it seems, and 0.0935 + 13%
+per_cm2 = 0.105655
+hours = 24
+[printing.finishes.fine-sanding]
+minimum = 7.0
+per_cm3 = 0.4849
+hours = 24
+[printing.finishes.dyeing]       # black, on black nylon: free and no extra time
+hours = 0
+[printing.finishes.anodizing]
+minimum = 12.43
+per_cm2 = 0.039776
+hours = 24
+[printing.finishes.polishing]    # the same for every part that fits the machine (100 mm)
+minimum = 12.43
+hours = 24
+[printing.finishes.tumbling]
+minimum = 24.86
+hours = 24
 
 # Rates JLC has since changed. `check` and `calibrate` price a recorded quote with the rates of its
 # date, so older observations stay useful: `value` replaced the one at `path` up to and including
