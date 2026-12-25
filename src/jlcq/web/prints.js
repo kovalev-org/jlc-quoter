@@ -22,7 +22,10 @@ const ask = typeof invoke === "function" ? invoke : local;
 const measured = new WeakMap();
 async function measure({file, ...part}) {
   if (!file) return filled(part);
-  if (!measured.has(file)) measured.set(file, ask("measure", {file}));
+  if (!measured.has(file)) {
+    measured.set(file, ask("measure", {file}));
+    measured.get(file).catch(() => measured.delete(file));         // the next try may go better
+  }
   return filled({...await measured.get(file), ...part});
 }
 
@@ -48,7 +51,7 @@ function controls(part, item) {
     return select(`finish/${kind}`, text(words(kind)), (color.required.includes(kind) ? "" : option("", now, "no")) +
       (looks.length ? looks.map(l => option(`${kind}/${l}`, now, words(l))) : [option(kind, now, "yes")]).join(""));
   });
-  const measures = part.problems ? [] : [field("size", "Size in mm", `<input name="size" value="${text(part.size)}" placeholder="40x30x20">`),
+  const measures = part.problems ? [] : [field("size", "Size in mm", `<input name="size" value="${text(part.size ?? "")}" placeholder="40x30x20">`),
     number("volume_cm3", part.volume_cm3, "Volume, cm³", "any"), number("area_cm2", part.area_cm2, "Surface, cm²", "any")];
   return `<form class="controls" data-part="${part.id}">${[...measures, select("material", "Material", materials),
     select("color", "Colour", Object.keys(m.colors).map(c => option(c, item.color)).join("")), ...finishes,

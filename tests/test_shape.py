@@ -76,6 +76,8 @@ def test_a_body_that_is_inside_out():
     near, far = measure(BLOCK + flipped(block(20.5, size=15))), measure(BLOCK + flipped(block(60, size=15)))
     assert near.volume_cm3 == far.volume_cm3 == pytest.approx(4.625)
     assert (near.bodies, far.bodies) == (1, 2) and "1 of the 2 bodies in the mesh are inside out" in near.problems[-1]
+    row = [t for n in range(8) for t in block(n * 30) + flipped(block(n * 30 + (5 if n % 2 else 15), 5, 5, size=10))]
+    assert "4 of the 12 bodies" in measure(row).problems[-1]          # every other one is a hollow space
 
 
 def test_a_mesh_in_thousands_of_pieces():

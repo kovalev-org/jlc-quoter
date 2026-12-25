@@ -148,9 +148,17 @@ def _bodies(points: list[Point], edges: dict[tuple[int, int], int], volumes: dic
     outwards = sum(volumes.values())
     boxes = [_box(corners[b]) for b, v in volume.items() if v * outwards > 0 or v and b in is_open]
     inwards = [_box(corners[b]) for b, v in volume.items() if v * outwards < 0 and b not in is_open]
-    flipped = [(low, high) for low, high in inwards
-               if not any(a[0] <= low[0] and a[1] <= low[1] and a[2] <= low[2]
-                          and high[0] <= b[0] and high[1] <= b[1] and high[2] <= b[2] for a, b in boxes)]
+    if not inwards:
+        return boxes, 0
+    x = _longest(boxes)
+    ahead, around, flipped = sorted(boxes, key=lambda box: -box[0][x]), [], []
+    for low, high in sorted(inwards, key=lambda box: box[0][x]):        # `around`: the bodies that are there at this x
+        while ahead and ahead[-1][0][x] <= low[x]:
+            around.append(ahead.pop())
+        around = [box for box in around if box[1][x] >= low[x]]
+        if not any(a[0] <= low[0] and a[1] <= low[1] and a[2] <= low[2]
+                   and high[0] <= b[0] and high[1] <= b[1] and high[2] <= b[2] for a, b in around):
+            flipped.append((low, high))
     return boxes + flipped, len(flipped)
 
 
@@ -213,10 +221,14 @@ def _box(points: list[Point]) -> Box:
     return tuple(min(p[n] for p in points) for n in range(3)), tuple(max(p[n] for p in points) for n in range(3))
 
 
+def _longest(boxes: list[Box]) -> int:
+    """The axis along which the boxes spread most, and so have the fewest others beside them."""
+    return max(range(3), key=lambda n: max(high[n] for _, high in boxes) - min(low[n] for low, _ in boxes))
+
+
 def _apart(boxes: list[Box], gap: float) -> int:
     """How many bodies, or groups of them, have at least `gap` mm between their boxes. 0: too many to find out."""
-    spread = [max(high[a] for _, high in boxes) - min(low[a] for low, _ in boxes) for a in range(3)]
-    x = spread.index(max(spread))
+    x = _longest(boxes)
     y, z = (x + 1) % 3, (x + 2) % 3
     boxes = sorted(boxes, key=lambda box: box[0][x])
     starts = [low[x] for low, _ in boxes]

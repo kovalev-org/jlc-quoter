@@ -53,6 +53,8 @@ class PrintSpec:
         s = _from_dict(cls, d)
         if not 0 < s.volume_cm3 < math.inf:
             raise ValueError("a printed part needs its volume: name a model file, or set volume_cm3")
+        if not 0 <= s.area_cm2 < math.inf:
+            raise ValueError("area_cm2 can't be negative or infinite")
         for name, n, least in (("qty", s.qty, 1), ("inserts", s.inserts, 0)):
             if n % 1 or not least <= n < math.inf:
                 raise ValueError(f"{name} must be a whole number, at least {least}")

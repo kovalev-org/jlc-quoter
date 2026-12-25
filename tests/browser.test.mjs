@@ -54,7 +54,12 @@ test("printed parts: a model file is measured once and leaves the page as number
   assert.deepEqual(link.parts[0].problems,["The mesh isn't closed"]);
   assert.equal(elements.total.textContent,"$2.00");
   assert.ok(elements.parts.innerHTML.includes("Resin &lt;1&gt;")&&!elements.parts.innerHTML.includes("Resin <1>"));
-  await assert.rejects(window.jlcq.print([{file:{name:"broken.stl"}}]),/not a complete STL/);
+  const later={name:"broken.stl"};
+  await assert.rejects(window.jlcq.print([{file:later}]),/not a complete STL/);
+  later.name="b.stl";                        // it failed for a reason that is gone by now
+  assert.equal((await window.jlcq.print([{file:later}])).items[0].title,"b.stl");
+  await window.jlcq.print([{volume_cm3:1}]);
+  assert.ok(elements.parts.innerHTML.includes('name="size" value=""'));
 });
 
 test("printed parts: clicks on cards that are about to change, and parts without a price",async()=>{

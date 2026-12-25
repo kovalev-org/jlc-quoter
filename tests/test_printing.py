@@ -66,8 +66,8 @@ def test_what_the_form_refuses_gets_no_price(quote, spec, why):
 
 @pytest.mark.parametrize("wrong", [
     dict(volume_cm3=0), dict(volume_cm3=float("inf")), dict(volume_cm3="big"), dict(size="40x30"), dict(size="axbxc"),
-    dict(size="nanx1x1"), dict(size=[40, -30, 20]), dict(size=40), dict(qty=0), dict(qty=1.5), dict(inserts=-1),
-    dict(build="slow"), dict(infill=20), dict(finish=3), dict(finish=True), dict(finish=["sanding", 3]),
+    dict(size="nanx1x1"), dict(size=[40, -30, 20]), dict(size=40), dict(area_cm2=-9), dict(area_cm2=float("inf")),
+    dict(qty=0), dict(qty=1.5), dict(inserts=-1), dict(build="slow"), dict(infill=20), dict(finish=3), dict(finish=True), dict(finish=["sanding", 3]),
 ])
 def test_unusable_numbers(quote, wrong):
     with pytest.raises(ValueError):
