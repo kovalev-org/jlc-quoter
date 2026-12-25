@@ -82,6 +82,7 @@ td small{display:block;color:var(--muted);font-size:11px}th{font-size:12px;backg
 .stock details{width:100%}.stock summary{padding:10px 0;font-weight:600}.stock ul{padding:8px 20px}
 @media(max-width:660px){.estimates{grid-template-columns:1fr;gap:10px}.estimates>div{display:grid;grid-template-columns:1fr auto;align-items:center}.estimates small{grid-column:1/-1}.estimates strong{font-size:18px}}
 .actions a{color:inherit;font-size:14px;font-weight:550;text-decoration:none}.actions a:hover{color:var(--green)}
+#prints #notice:not(:empty){position:fixed;z-index:50;left:0;right:0;bottom:14px;margin:auto;width:fit-content;max-width:min(600px,91%);padding:11px 16px;background:#faebdd;border-radius:8px;box-shadow:0 4px 20px #0002;overflow-wrap:anywhere}
 #start{padding:40px 0}#start .drop{display:block;margin:25px 0;padding:55px 15px}#start p button{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .part,#delivery{border-top:1px solid var(--line);padding:24px 0}.part h2,#delivery h2{font-size:18px;overflow-wrap:anywhere}.part .price strong{font-size:22px;letter-spacing:-.5px}
 .controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px;margin:16px 0}.controls label{font-size:12px;color:var(--muted)}.controls label:first-letter{text-transform:uppercase}

@@ -22,23 +22,23 @@ function printPage(hash="") {
   const invoke=async(method,data)=>{
     asked.push(method);
     if(method==="materials")return {technologies:{sla:"SLA"},countries:["US"],
-      materials:{m:{name:"Resin <1>",technology:"sla",colors:{White:{finishes:{sanding:[]},required:[]}}}}};
+      materials:{m:{name:"Resin <1>",technology:"sla",colors:{White:{finishes:{sanding:[],dyeing:[]},required:[]}}}}};
     if(method==="measure"){
       if(data.file.name==="broken.stl")throw Error("broken.stl: not a complete STL file");
       return {name:data.file.name,volume_cm3:1,area_cm2:6,size:"10x10x10",problems:["The mesh isn't closed"]};
     }
     if(data.parts.some(part=>part.size==="10x10"))throw Error("size must look like 40x30x20");
     return {total:data.parts.length,complete:true,items:data.parts.map(part=>({kind:"print",title:part.name,qty:1,unit:"piece",total:1,
-      lines:[],warnings:part.problems??[],material:"m",color:"White",finish:[],spec:{size:[10,10,10],volume_cm3:1,area_cm2:6},sent:part,
+      lines:[],warnings:part.problems??[],material:"m",color:"White",finish:[part.finish??[]].flat().filter(f=>f!=="none"),spec:{size:[10,10,10],volume_cm3:1,area_cm2:6},sent:part,
       materials:[{material:"m",name:"Resin",technology:"sla",colors:["White"],standard:{total:1,hours:24},expedited:{total:null,why:"no"}}]}))};
   };
   const elements={}, element=()=>({textContent:"",innerHTML:"",hidden:false});
-  const listen=(name,f)=>{on[name]=f};
+  const listen=(name,f)=>{const others=on[name]; on[name]=e=>{others?.(e); f(e)}};
   const document={getElementById:id=>elements[id]??=element(),addEventListener:listen};
   const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash,reload(){asked.push("reload")}};
   const page=readFileSync(new URL("../src/jlcq/web/prints.js",import.meta.url),"utf8");
   const draw="\nrender=(box,html)=>{box.innerHTML=html};";       // there are no real elements here
-  vm.runInNewContext(page.replace('"use strict";',"")+draw,{window,document,location,history:{replaceState(){}},invoke});
+  vm.runInNewContext(page.replace('"use strict";',"")+draw,{window,document,location,history:{replaceState(){}},invoke,setTimeout,clearTimeout});
   return {window,elements,asked,on,settled:()=>new Promise(done=>setTimeout(done,5))};
 }
 
@@ -75,6 +75,41 @@ test("printed parts: clicks on cards that are about to change, and parts without
   assert.equal(elements.notice.textContent,"");
   on.hashchange();
   assert.equal(asked.at(-1),"reload");
+});
+
+test("printed parts: a changed finish keeps the others as they are by then, not as the form shows them",async()=>{
+  const {window,elements,on,settled}=printPage();
+  await window.jlcq.print([{name:"a",size:"10x10x10",volume_cm3:1,finish:["sanding"]}]);
+  const part=/data-part="(\d+)"/.exec(elements.parts.innerHTML)[1];
+  const chosen=()=>[...elements.parts.innerHTML.matchAll(/name="finish\/\w+">.*?value="(\w*)" selected/g)].map(m=>m[1]).join();
+  const choose=(name,value)=>on.change({target:{name,value,form:{className:"controls",dataset:{part}}}});
+  assert.equal(chosen(),"sanding,");
+  choose("finish/dyeing","dyeing"); choose("finish/sanding",""); choose("qty","3"); choose("finish/dyeing","dyeing");
+  await settled();
+  assert.equal(chosen(),",dyeing");
+  choose("finish/dyeing","");
+  await settled();
+  assert.equal(chosen(),",");
+});
+
+test("printed parts: nothing is drawn between the press of a button and its click, and no press stops the page",async()=>{
+  const {window,elements,on,settled}=printPage();
+  const button={closest:()=>true}, page={closest:()=>null}, wait=ms=>new Promise(done=>setTimeout(done,ms));
+  await window.jlcq.print([{name:"a",size:"10x10x10",volume_cm3:1}]);
+  on.pointerdown({isPrimary:true,target:button});
+  on.pointerdown({isPrimary:false,target:button});
+  const next=window.jlcq.print([{name:"b",size:"10x10x10",volume_cm3:1}]);
+  await settled();
+  assert.ok(elements.parts.innerHTML.includes("<h2>a</h2>"));
+  on.pointerup({}); on.click({target:{...page,dataset:{}}});
+  await next;
+  assert.ok(elements.parts.innerHTML.includes("<h2>b</h2>"));
+  on.pointerdown({isPrimary:true,target:button});             // its pointerup went to a menu
+  const last=window.jlcq.print([{name:"c",size:"10x10x10",volume_cm3:1}]);
+  on.pointerdown({isPrimary:true,target:button});
+  on.pointerup({});
+  await Promise.race([last,wait(1000).then(()=>assert.fail("the page is stuck"))]);
+  assert.ok(elements.parts.innerHTML.includes("<h2>c</h2>"));
 });
 
 test("printed parts: a link can't bring markup into the page, and a broken one says so",async()=>{

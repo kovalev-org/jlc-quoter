@@ -255,8 +255,12 @@ def serve(params, port=8765):
                 return self.send_error(415)
             try:
                 length = int(self.headers["Content-Length"])
-                if not 0 < length <= LIMIT:
-                    raise ValueError("Upload fewer than 24 MB of files.")
+                limit = 4 * LIMIT if self.path == "/measure" else LIMIT
+                if not 0 < length <= limit:
+                    # A browser reads the answer only after it has sent everything
+                    while length > 0 and (chunk := self.rfile.read(min(length, LIMIT))):
+                        length -= len(chunk)
+                    raise ValueError(f"Upload fewer than {limit * 3 // 4 // 2 ** 20} MB of files.")       # base64 adds a third
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError("Expected a JSON object.")

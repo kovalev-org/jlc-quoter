@@ -96,13 +96,16 @@ def obj(tris, quads=False):
     return b"vn 0 0 1\n" + obj_file(points, [[f"{points.index(p) - len(points)}//1" for p in f] for f in faces])
 
 
-def test_ascii_stl_and_obj():
+def test_ascii_stl_and_obj(tmp_path):
     approx(read_shape("a.stl", ascii_stl(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.STL", ascii_stl(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE)), 27, 54, (30, 30, 30))
     approx(read_shape("a.obj", obj(CUBE, quads=True)), 27, 54, (30, 30, 30))
     with pytest.raises(ValueError, match="in capitals"):        # "Failed to parse", says the form
         read_shape("a.stl", ascii_stl(CUBE).upper())
+    write_stl(CUBE, tmp_path / "a.stl")
+    named = b"FACET made".ljust(80) + (tmp_path / "a.stl").read_bytes()[80:]        # a binary file may say anything there
+    approx(read_shape("a.stl", named), 27, 54, (30, 30, 30))
 
 
 def prism(outline, height):

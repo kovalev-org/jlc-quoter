@@ -98,11 +98,12 @@ def test_server_answers_every_error(monkeypatch, p):
         port = s.getsockname()[1]
     threading.Thread(target=serve, args=(p, port), daemon=True).start()
 
-    def post(body):
+    def post(body, path="/agent"):
+        page = {} if path == "/agent" else {"Origin": f"http://127.0.0.1:{port}"}
         for _ in range(50):
             conn = HTTPConnection("127.0.0.1", port, timeout=20)
             try:
-                conn.request("POST", "/agent", body, {"Content-Type": "application/json"})
+                conn.request("POST", path, body, {"Content-Type": "application/json", **page})
                 break
             except ConnectionRefusedError:    # the server is still starting
                 time.sleep(.1)
@@ -111,6 +112,9 @@ def test_server_answers_every_error(monkeypatch, p):
 
     status, error = post(json.dumps({"files": {"gerbers": b64encode(encrypted_zip()).decode()}}))
     assert status == 400 and "password" in error
+    large = b"[" + b" " * (32 * 2 ** 20) + b"]"
+    assert post(large) == (400, "Upload fewer than 24 MB of files.")
+    assert post(large, "/measure") == (400, "Expected a JSON object.")       # a model file may be larger
 
     def broken(ws, data):
         raise AttributeError("unexpected")

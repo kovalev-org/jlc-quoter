@@ -16,7 +16,8 @@ def test_what_economic_takes(p):
                dict(panel="jlc", panel_x=2, panel_y=2)):
         assert refusal(**no), no
     assert refusal(1) == ""                # one board is too few for either tier, so that decides nothing
-    assert any("at least 2" in w for w in quote_pcba(PcbaSpec(qty=1, smt_joints=10), p).warnings)
+    one = quote_pcba(PcbaSpec(qty=1, smt_joints=10), p)
+    assert one.price is None and any("at least 2" in w for w in one.refused.values())
     panels = PcbaSpec(tier="economic", qty=200, panel_boards=4, smt_joints=10)               # 50 panels
     assert not M.economic_refusal(panels, p) and M.economic_refusal(PcbaSpec(qty=51, smt_joints=10), p)
     q = quote_pcba(PcbaSpec(tier="economic", qty=100, smt_joints=10), p)      # still priced, with a warning

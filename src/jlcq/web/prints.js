@@ -37,9 +37,11 @@ async function measure({file, ...part}) {
 let catalogue, parts = [], country = "", order = window.savedOrder, made = 0;
 const fresh = part => ({...part, id: ++made});         // for every part that comes in: a link can bring any `id` along
 
-const select = (name, label, options) => `<label>${label}<select name="${name}">${options}</select></label>`;
+// `data-key` tells `become` which element of the last answer is which: the fields of a part come and go with its material
+const field = (name, label, control) => `<label data-key="${name}">${label}${control}</label>`;
+const select = (name, label, options) => field(name, label, `<select name="${name}">${options}</select>`);
 const option = (value, chosen, shown = value) => `<option value="${text(value)}"${value === chosen ? " selected" : ""}>${text(shown)}</option>`;
-const number = (name, value, label, step = 1) => `<label>${label}<input name="${name}" type="number" min="0" step="${step}" value="${text(value ?? "")}"></label>`;
+const number = (name, value, label, step = 1) => field(name, label, `<input name="${name}" type="number" min="0" step="${step}" value="${text(value ?? "")}">`);
 
 function controls(part, item) {
   const m = catalogue.materials[item.material], color = m.colors[item.color];
@@ -49,15 +51,15 @@ function controls(part, item) {
       option(k, item.material, `${x.name}  ${cost[k] == null ? "–" : money(cost[k])}`)).join("") + "</optgroup>").join("");
   const finishes = Object.entries(color.finishes).map(([kind, looks]) => {
     const now = item.finish.find(f => f.split("/")[0] === kind) ?? "";
-    return select("finish", text(words(kind)), (color.required.includes(kind) ? "" : option("", now, "no")) +
+    return select(`finish/${kind}`, text(words(kind)), (color.required.includes(kind) ? "" : option("", now, "no")) +
       (looks.length ? looks.map(l => option(`${kind}/${l}`, now, words(l))) : [option(kind, now, "yes")]).join(""));
-  }).join("");
-  const measures = part.problems ? "" : `<label>Size in mm<input name="size" value="${text(part.size)}" placeholder="40x30x20"></label>` +
-    number("volume_cm3", part.volume_cm3, "Volume, cm³", "any") + number("area_cm2", part.area_cm2, "Surface, cm²", "any");
-  return `<form class="controls" data-part="${part.id}">${measures}${select("material", "Material", materials)}
-    ${select("color", "Colour", Object.keys(m.colors).map(c => option(c, item.color)).join(""))}${finishes}
-    ${color.inserts ? number("inserts", part.inserts ?? 0, "Threaded inserts") : ""}${number("qty", part.qty ?? 1, "Pieces")}
-    ${select("build", "Build", option("standard", part.build) + option("expedited", part.build))}</form>`;
+  });
+  const measures = part.problems ? [] : [field("size", "Size in mm", `<input name="size" value="${text(part.size)}" placeholder="40x30x20">`),
+    number("volume_cm3", part.volume_cm3, "Volume, cm³", "any"), number("area_cm2", part.area_cm2, "Surface, cm²", "any")];
+  return `<form class="controls" data-part="${part.id}">${[...measures, select("material", "Material", materials),
+    select("color", "Colour", Object.keys(m.colors).map(c => option(c, item.color)).join("")), ...finishes,
+    color.inserts || part.inserts ? number("inserts", part.inserts ?? 0, "Threaded inserts") : "", number("qty", part.qty ?? 1, "Pieces"),
+    select("build", "Build", option("standard", part.build) + option("expedited", part.build))].join("")}</form>`;
 }
 
 function materialTable(rows, current, part) {
@@ -73,7 +75,7 @@ function card(item, n) {
   const part = parts[n], s = item.spec, details = [];         // no parts with a saved order
   if (s) details.push(s.size.join(" × ") + " mm", `${+s.volume_cm3.toFixed(2)} cm³`, `${+s.area_cm2.toFixed(2)} cm²`);
   if (item.build_hours) details.push(`built in ${days(item.build_hours)}`);
-  return `<article class="part"${part ? ` data-part="${part.id}"` : ""}><div class="flex"><div><h2>${text(part ? part.name ?? "Part " + (n + 1) : item.title)}</h2><p>${details.join(" · ")}</p></div>
+  return `<article class="part"${part ? ` data-key="${part.id}"` : ""}><div class="flex"><div><h2>${text(part ? part.name ?? "Part " + (n + 1) : item.title)}</h2><p>${details.join(" · ")}</p></div>
     <div class="price"><strong>${item.total == null ? "no price" : money(item.total)}</strong>${item.total != null && item.qty > 1 ? `<p>${money(item.total / item.qty)} per ${text(item.unit)}</p>` : ""}</div></div>
     ${part ? controls(part, item) : ""}
     <div class="lines">${item.lines.map(l => `<div class="row"><span>${text(l.label)}<small>${text(l.note)}</small></span><b>${money(l.amount)}</b></div>`).join("")}</div>
@@ -87,18 +89,21 @@ function card(item, n) {
 function render(box, html) {
   const next = box.cloneNode(false);
   next.innerHTML = html;
-  const ids = [...next.children].map(card => card.dataset.part);
-  for (const card of [...box.children]) if (!ids.includes(card.dataset.part)) card.remove();       // another part's card
   become(box, next);
 }
+const key = node => node.dataset?.key ?? node.nodeName;
 function become(old, next) {
-  if (old.nodeName !== next.nodeName) return old.replaceWith(next);
   if (old.nodeName === "#text") { old.data = next.data; return; }
   for (const {name} of [...old.attributes]) if (name !== "open" && !next.hasAttribute(name)) old.removeAttribute(name);
   for (const {name, value} of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
-  const children = [...next.childNodes], before = [...old.childNodes];
-  before.forEach((child, n) => children[n] ? become(child, children[n]) : child.remove());
-  old.append(...children.slice(before.length));
+  const children = [...next.childNodes], keys = children.map(key);
+  for (const child of [...old.childNodes]) if (!keys.includes(key(child))) child.remove();
+  children.forEach((child, n) => {
+    const here = old.childNodes[n];
+    if (here && key(here) === keys[n]) become(here, child);
+    else old.insertBefore(child, here ?? null);
+  });
+  while (old.childNodes.length > keys.length) old.lastChild.remove();
   if (old.nodeName === "SELECT" || old.nodeName === "INPUT" && old !== document.activeElement) old.value = next.value;
 }
 
@@ -122,10 +127,18 @@ function draw() {
   $("link").hidden = !!window.savedOrder;
 }
 
-// While a button is held down nothing is drawn: a new price can move the rows, and the click must hit the one it was meant for
-let pressed, release;
-document.addEventListener("pointerdown", e => { if (e.target.closest("button")) pressed = new Promise(done => { release = done; }); });
-for (const end of ["pointerup", "pointercancel"]) document.addEventListener(end, () => setTimeout(() => release?.()));
+// From the press of a button to its click nothing is drawn: a new price can move the rows, and the click must hit the one it was meant
+// for. On a touch screen the click comes some time after the finger is gone, and if the finger has slipped, none comes.
+let pressed, release = () => {}, timer;
+const releaseIn = ms => { clearTimeout(timer); timer = setTimeout(() => release(), ms); };
+document.addEventListener("pointerdown", e => {
+  if (!e.isPrimary || !e.target.closest("button")) return;
+  release();
+  pressed = new Promise(done => { release = done; });
+  releaseIn(3000);
+});
+document.addEventListener("pointerup", () => releaseIn(400));
+for (const end of ["click", "pointercancel"]) document.addEventListener(end, () => releaseIn(0));
 
 let queue = Promise.resolve();
 // Measure, price and draw, one change after the other. `edit` makes the new parts from those there are by then. What can't be
@@ -161,15 +174,18 @@ const link = (parts, to) => location.href.split("#")[0] + "#" + encodeURICompone
 const add = (...more) => update(parts => [...parts, ...more.map(fresh)]);
 const addFiles = files => add(...[...files].map(file => ({file})));
 
-const change = (id, fields) => update(parts => parts.map(part => part.id === +id ? {...part, ...fields} : part));
-const inMaterial = material => ({material, color: undefined, finish: undefined, inserts: undefined});
+// `fields` makes the changed fields of a part from the last answer about it
+const change = (id, fields) => update(parts => parts.map((part, n) => part.id === +id ? {...part, ...fields(order.items[n])} : part));
+const inMaterial = material => () => ({material, color: undefined, finish: undefined, inserts: undefined});
 
 function changed(form, {name, type, value}) {
-  if (name === "finish") {
-    const all = [...form.querySelectorAll("[name=finish]")].map(s => s.value).filter(Boolean);
-    value = all.length ? all : "none";
-  } else if (type === "number") value = Number(value);
-  change(form.dataset.part, name === "material" ? inMaterial(value) : name === "color" ? {color: value, finish: undefined} : {[name]: value});
+  const [field, kind] = name.split("/");
+  change(form.dataset.part, field === "material" ? inMaterial(value) : field === "color" ? () => ({color: value, finish: undefined}) :
+    field !== "finish" ? () => ({[field]: type === "number" ? Number(value) : value}) : item => {
+      const offered = Object.keys(catalogue.materials[item.material].colors[item.color].finishes);
+      const all = offered.map(k => k === kind ? value : item.finish.find(f => f.split("/")[0] === k)).filter(Boolean);
+      return {finish: all.length ? all : "none"};
+    });
 }
 
 if (window.savedOrder) {

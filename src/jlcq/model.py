@@ -336,8 +336,8 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
             mw, mh = r.get("max_w", promo["max_w"]), r.get("max_h", promo["max_h"])
             return (W <= mw and H <= mh) or (H <= mw and W <= mh)
 
-        # The price for the smallest listed qty >= the order (assembly orders can be 2..4 boards
-        # and JLC bills them at the 5-piece promo price [measured]).
+        # The price for the smallest listed qty >= the order (JLC's price API also answers for 2..4 boards, which the
+        # form doesn't sell, with the price of 5 [measured]).
         listed = sorted({int(r["qty"]) for r in promo.get("prices", [])})
         at = next((n for n in listed if n >= spec.qty), None)
         prices = [r for r in promo.get("prices", []) if int(r["qty"]) == at and fits_in(r)]
@@ -645,7 +645,7 @@ def quote_pcba(s: PcbaSpec, p: dict) -> Quote:
     refused = economic_refusal(s, p)
     q = _assembly_core(s, p, s.tier)
     if s.units < 2:
-        q.warnings.append("JLC assembles at least 2 boards or panels")
+        q.refuse("JLC assembles at least 2 boards or panels")
     if s.tier == "economic" and refused:
         q.refuse(f"JLC doesn't offer Economic assembly for this order: {refused}. Set pcba.tier = \"standard\".", "tier")
     if s.tier == "standard" and not refused and s.pcb.layers in p["pcba"]["standard"]["handling_layers"]:

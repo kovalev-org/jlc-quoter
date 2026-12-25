@@ -230,8 +230,8 @@ def _apart(boxes: list[Box], gap: float) -> int:
 
 def _stl(data: bytes) -> Iterable[Triangle]:
     count = struct.unpack_from("<I", data, 80)[0] if len(data) >= 84 else 0
-    if len(data) == 84 + 50 * count or not re.search(rb"\bfacet\b", data[:2000]):
-        if re.search(rb"\bFACET\b", data[:2000]):
+    if (binary := len(data) == 84 + 50 * count) or not re.search(rb"\bfacet\b", data[:2000]):
+        if not binary and re.search(rb"\bFACET\b", data[:2000]):
             raise ValueError("JLC3DP's form can't read a text STL file in capitals. Save it as a binary one")
         if len(data) < 84 + 50 * count or not count:
             raise ValueError("not a complete STL file")
