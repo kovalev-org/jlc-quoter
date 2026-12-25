@@ -192,3 +192,11 @@ def test_cache_file_survives(tmp_path, network, capsys):
     assert "parts.json.bad" in capsys.readouterr().err and (tmp_path / "parts.json.bad").exists()
     assert not PartDB(f, offline=True).data and not capsys.readouterr().err
     assert sorted(x.name for x in tmp_path.iterdir()) == ["parts.json.bad"]
+
+
+def test_a_cache_that_cannot_be_written(tmp_path, network, capsys):
+    (tmp_path / "file").touch()
+    db = PartDB(tmp_path / "file/parts.json")
+    assert db.get("C1").jlc_price == 1
+    db.save()                       # the quote is already on stdout, and good
+    assert "couldn't be kept" in capsys.readouterr().err

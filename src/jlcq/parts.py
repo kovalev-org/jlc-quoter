@@ -294,9 +294,13 @@ class PartDB:
 
     def save(self) -> None:
         """Add this run's lookups to the file, which another run may have changed meanwhile."""
-        if self.fetched:
+        if not self.fetched:
+            return
+        try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             data = self._load() | {code: self.data[code] for code in self.fetched}
             tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}")
             tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
             tmp.replace(self.path)
+        except OSError as e:        # the quote is good without it
+            print(f"  ! the parts that were looked up couldn't be kept: {e}", file=sys.stderr)
