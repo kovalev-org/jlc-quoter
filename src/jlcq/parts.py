@@ -20,7 +20,6 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-CACHE = Path(__file__).resolve().parents[2] / ".jlcq-cache" / "parts.json"
 LCSC_URL = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode={code}"
 JLC_URL = "https://jlcsearch.tscircuit.com/api/search?q={code}&limit=5"
 JLC_DETAIL_URL = "https://cart.jlcpcb.com/shoppingCart/smtGood/getComponentDetail?componentCode={code}"
@@ -239,9 +238,19 @@ def day(t: float) -> str:
     return time.strftime("%Y-%m-%d", time.localtime(t))
 
 
+def _cache() -> Path:
+    checkout = Path(__file__).resolve().parents[2]
+    if (checkout / "pyproject.toml").exists():
+        return checkout / ".jlcq-cache/parts.json"
+    try:                            # installed as a package
+        return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "jlcq/parts.json"
+    except RuntimeError:
+        raise ValueError("there is no home folder to keep part data in: set XDG_CACHE_HOME to a folder") from None
+
+
 class PartDB:
-    def __init__(self, path: Path = CACHE, ttl_days: float = 14, offline: bool = False, refresh: bool = False):
-        self.path, self.ttl, self.offline, self.refresh = path, ttl_days * 86400, offline, refresh
+    def __init__(self, path: Path | None = None, ttl_days: float = 14, offline: bool = False, refresh: bool = False):
+        self.path, self.ttl, self.offline, self.refresh = path or _cache(), ttl_days * 86400, offline, refresh
         self.data: dict[str, dict] = self._load()
         self.fetched: list[str] = []
         self.notes: dict[str, str] = {}     # why a part still has its cached data (this run only)
@@ -285,9 +294,13 @@ class PartDB:
 
     def save(self) -> None:
         """Add this run's lookups to the file, which another run may have changed meanwhile."""
-        if self.fetched:
+        if not self.fetched:
+            return
+        try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             data = self._load() | {code: self.data[code] for code in self.fetched}
             tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}")
             tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
             tmp.replace(self.path)
+        except OSError as e:        # the quote is good without it
+            print(f"  ! the parts that were looked up couldn't be kept: {e}", file=sys.stderr)

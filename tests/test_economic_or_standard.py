@@ -1,35 +1,9 @@
 """Which orders JLC takes in Economic, and what Standard costs next to it."""
 import zipfile
 
-import pytest
-
-from jlcq import cli, model as M, params as P
+from jlcq import model as M
 from jlcq.jobs import _job_quotes
 from jlcq.model import PcbaSpec, PcbSpec, quote_pcba
-from jlcq.web import Workspace
-
-
-@pytest.fixture
-def p():
-    return P.plain(P.load())
-
-
-@pytest.fixture
-def ws(tmp_path, p):
-    return Workspace(tmp_path, p)
-
-
-@pytest.fixture
-def run(capsys):
-    def run(*args):
-        cli.main([str(a) for a in args])
-        return capsys.readouterr().out
-    return run
-
-
-def order(ws):
-    return dict(pcb=dict(ws.schema["pcb"], layers=4, width_mm=80, height_mm=60, finish="enig", qty=10),
-                pcba=dict(ws.schema["pcba"], **ws.schema["sample"], parts_cost=3.65), enabled=True)
 
 
 def test_what_economic_takes(p):
@@ -42,7 +16,8 @@ def test_what_economic_takes(p):
                dict(panel="jlc", panel_x=2, panel_y=2)):
         assert refusal(**no), no
     assert refusal(1) == ""                # one board is too few for either tier, so that decides nothing
-    assert any("at least 2" in w for w in quote_pcba(PcbaSpec(qty=1, smt_joints=10), p).warnings)
+    one = quote_pcba(PcbaSpec(qty=1, smt_joints=10), p)
+    assert one.price is None and any("at least 2" in w for w in one.refused.values())
     panels = PcbaSpec(tier="economic", qty=200, panel_boards=4, smt_joints=10)               # 50 panels
     assert not M.economic_refusal(panels, p) and M.economic_refusal(PcbaSpec(qty=51, smt_joints=10), p)
     q = quote_pcba(PcbaSpec(tier="economic", qty=100, smt_joints=10), p)      # still priced, with a warning
@@ -92,8 +67,8 @@ def test_auto_tier_is_shown_as_the_tier_priced(run, tmp_path):
     assert [row.split()[-3] for row in rows] == ["economic", "standard"]
 
 
-def test_known_restriction_leaves_other_options_open(ws):
-    data = dict(order(ws), enabled=False)
+def test_known_restriction_leaves_other_options_open(ws, order):
+    data = dict(order, enabled=False)
     data["pcb"].update(layers=2, press_fit=True)
     assert any("doesn't offer press fit" in w for w in ws.calculate(data)["warnings"])
     finish = {r["value"]: r["total"] for r in ws.alternatives(dict(data, key="finish"))}
@@ -102,18 +77,16 @@ def test_known_restriction_leaves_other_options_open(ws):
     assert layers[1] is None and layers[4] > 0
 
 
-def test_choices_stay_when_economic_is_refused_anyway(ws):
-    data = order(ws)
-    data["pcb"]["qty"], data["pcba"]["tier"] = 100, "economic"
-    colors = {r["value"]: r["total"] for r in ws.alternatives(dict(data, key="color"))}
+def test_choices_stay_when_economic_is_refused_anyway(ws, order):
+    order["pcb"]["qty"], order["pcba"]["tier"] = 100, "economic"
+    colors = {r["value"]: r["total"] for r in ws.alternatives(dict(order, key="color"))}
     assert colors["green"] and colors["black"]
 
 
-def test_refused_quantities_have_no_price(ws):
+def test_refused_quantities_have_no_price(ws, order):
     from jlcq.reports import analyze
-    data = order(ws)
-    data["pcba"]["tier"] = "economic"
-    for breaks in (ws.quote(data)["breaks"], analyze(ws, {"example": True, "assembly": "economic"})["breaks"]):
+    order["pcba"]["tier"] = "economic"
+    for breaks in (ws.quote(order)["breaks"], analyze(ws, {"example": True, "assembly": "economic"})["breaks"]):
         assert breaks[10] and breaks[100] is None
-    data["pcb"]["qty"] = 100                                         # refused as it stands: compare all the same
-    assert ws.quote(data)["breaks"][100] and "tier" in ws.quote(data)["refused"]
+    order["pcb"]["qty"] = 100                                        # refused as it stands: compare all the same
+    assert ws.quote(order)["breaks"][100] and "tier" in ws.quote(order)["refused"]

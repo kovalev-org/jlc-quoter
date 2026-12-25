@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 
-const script = readFileSync(new URL("../src/jlcq/web/browser.js",import.meta.url),"utf8");
+const script = ["engine.js","browser.js"].map(f=>readFileSync(new URL("../src/jlcq/web/"+f,import.meta.url),"utf8")).join("\n");
 
 function browser(fetch) {
   class Worker {
@@ -13,9 +13,168 @@ function browser(fetch) {
     }
   }
   const window={};
-  vm.runInNewContext(script,{window,Worker,fetch,AbortSignal});
+  vm.runInNewContext(script,{window,Worker,fetch,AbortSignal,setTimeout});
   return window.jlcq;
 }
+
+function printPage(hash="") {
+  const asked=[], on={};
+  const invoke=async(method,data)=>{
+    asked.push(method);
+    if(method==="materials")return {technologies:{sla:"SLA"},countries:["US"],
+      materials:{m:{name:"Resin <1>",technology:"sla",colors:{White:{finishes:{sanding:[],dyeing:[]},required:[]}}}}};
+    if(method==="measure"){
+      if(data.file.name==="broken.stl")throw Error("broken.stl: not a complete STL file");
+      return {name:data.file.name,volume_cm3:1,area_cm2:6,size:"10x10x10",problems:["The mesh isn't closed"]};
+    }
+    if(data.parts.some(part=>part.size==="10x10"))throw Error("size must look like 40x30x20");
+    return {total:data.parts.length,complete:true,items:data.parts.map(part=>({kind:"print",title:part.name,qty:1,unit:"piece",total:1,
+      lines:[],warnings:part.problems??[],material:"m",color:"White",finish:[part.finish??[]].flat().filter(f=>f!=="none"),spec:{size:[10,10,10],volume_cm3:1,area_cm2:6},sent:part,
+      materials:[{material:"m",name:"Resin",technology:"sla",colors:["White"],standard:{total:1,hours:24},expedited:{total:null,why:"no"}}]}))};
+  };
+  const elements={}, element=()=>({textContent:"",innerHTML:"",hidden:false});
+  const listen=(name,f)=>{const others=on[name]; on[name]=e=>{others?.(e); f(e)}};
+  const document={getElementById:id=>elements[id]??=element(),addEventListener:listen};
+  const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash,reload(){asked.push("reload")}};
+  const page=readFileSync(new URL("../src/jlcq/web/prints.js",import.meta.url),"utf8");
+  const draw="\nrender=(box,html)=>{box.innerHTML=html};";       // there are no real elements here
+  const context={window,document,location,history:{replaceState(){}},invoke,setTimeout,clearTimeout};
+  vm.runInNewContext(page.replace('"use strict";',"")+draw,context);
+  return {window,elements,asked,on,become:context.become,settled:()=>new Promise(done=>setTimeout(done,5))};
+}
+
+// As much of an element as `become` touches
+class Element {
+  constructor(nodeName,attributes={},...children){
+    this.nodeName=nodeName; this.map=new Map(Object.entries(attributes)); this.childNodes=[];
+    for(const child of children)this.insertBefore(child,null);
+  }
+  get attributes(){return [...this.map].map(([name,value])=>({name,value}))}
+  get dataset(){return {key:this.map.get("data-key")}}
+  hasAttribute(name){return this.map.has(name)}
+  getAttribute(name){return this.map.get(name)??null}
+  setAttribute(name,value){this.map.set(name,value)}
+  removeAttribute(name){this.map.delete(name)}
+  remove(){
+    const all=this.parentNode?.childNodes;
+    all?.splice(all.indexOf(this),1);
+    this.parentNode=null;
+  }
+  insertBefore(child,before){
+    child.remove();
+    this.childNodes.splice(before?this.childNodes.indexOf(before):this.childNodes.length,0,child);
+    child.parentNode=this;
+  }
+  get value(){                       // of a menu
+    const all=this.childNodes;
+    return (all.includes(this.picked)?this.picked:all.find(o=>o.map.has("selected"))??all[0])?.map.get("value")??"";
+  }
+  set value(value){this.picked=this.childNodes.find(o=>o.map.get("value")===value)}
+}
+
+test("printed parts: a menu shows what is chosen by now, and rows stay the same elements in a new order",()=>{
+  const {become}=printPage();
+  const option=(value,selected)=>new Element("OPTION",{value,...selected&&{selected:""}});
+  const menu=new Element("SELECT",{},option("oil-spraying",true));
+  assert.equal(become(menu,new Element("SELECT",{},option(""),option("oil-spraying",true))),menu);
+  assert.equal(menu.value,"oil-spraying");
+  menu.value="";                     // picked by hand, and refused
+  become(menu,new Element("SELECT",{},option(""),option("oil-spraying",true)));
+  assert.equal(menu.value,"oil-spraying");
+  const row=key=>new Element("TR",{"data-key":key}), rows=(...keys)=>new Element("TBODY",{},...keys.map(row));
+  const table=rows("a","b","c"), [a,,c]=table.childNodes;
+  become(table,rows("c","d","a"));
+  assert.deepEqual(table.childNodes.map(r=>r.dataset.key),["c","d","a"]);
+  assert.ok(table.childNodes[0]===c&&table.childNodes[2]===a);
+});
+
+test("printed parts: a model file is measured once and leaves the page as numbers only",async()=>{
+  const {window,elements,asked}=printPage();
+  const file={name:"a.stl"};
+  const order=await window.jlcq.print([{file},{file,material:"m",qty:2}],{to:"US"});
+  assert.deepEqual(asked.toSorted(),["materials","measure","print"]);
+  assert.deepEqual({...order.items[1].sent},{name:"a.stl",volume_cm3:1,area_cm2:6,size:"10x10x10",problems:["The mesh isn't closed"],material:"m",qty:2});
+  assert.ok(elements.parts.innerHTML.includes("The mesh isn&#39;t closed")&&elements.parts.innerHTML.includes("10 × 10 × 10 mm"));
+  const link=JSON.parse(decodeURIComponent(order.url.split("#")[1]));
+  assert.equal(link.to,"US");
+  assert.deepEqual(link.parts[0].problems,["The mesh isn't closed"]);
+  assert.equal(elements.total.textContent,"$2.00");
+  assert.ok(elements.parts.innerHTML.includes("Resin &lt;1&gt;")&&!elements.parts.innerHTML.includes("Resin <1>"));
+  const later={name:"broken.stl"};
+  await assert.rejects(window.jlcq.print([{file:later}]),/not a complete STL/);
+  later.name="b.stl";                        // it failed for a reason that is gone by now
+  assert.equal((await window.jlcq.print([{file:later}])).items[0].title,"b.stl");
+  await window.jlcq.print([{volume_cm3:1}]);
+  assert.ok(elements.parts.innerHTML.includes('name="size" value=""'));
+});
+
+test("printed parts: clicks on cards that are about to change, and parts without a price",async()=>{
+  const {window,elements,asked,on,settled}=printPage();
+  const names=()=>[...elements.parts.innerHTML.matchAll(/<h2>(.*?)<\/h2>/g)].map(m=>m[1]).join();
+  const id=name=>elements.parts.innerHTML.split(`<h2>${name}</h2>`)[1].match(/data-remove="(\d+)"/)[1];
+  await window.jlcq.print(["a","b","c"].map(name=>({name,size:"10x10x10",volume_cm3:1})));
+  assert.equal(names(),"a,b,c");
+  const first={target:{dataset:{remove:id("a")}}}, last={target:{dataset:{part:id("c"),material:"m"}}};
+  on.click(first); on.click(first); on.click(last);
+  await settled();
+  assert.equal(names(),"b,c");
+  await assert.rejects(window.jlcq.print([{name:"bad",size:"10x10",volume_cm3:1}]),/must look like/);
+  assert.match(elements.notice.textContent,/must look like/);
+  on.click({target:{dataset:{remove:id("b")}}});
+  await settled();
+  assert.equal(names(),"c");
+  assert.equal(elements.notice.textContent,"");
+  on.hashchange();
+  assert.equal(asked.at(-1),"reload");
+});
+
+test("printed parts: a changed finish keeps the others as they are by then, not as the form shows them",async()=>{
+  const {window,elements,on,settled}=printPage();
+  await window.jlcq.print([{name:"a",size:"10x10x10",volume_cm3:1,finish:["sanding"]}]);
+  const part=/data-part="(\d+)"/.exec(elements.parts.innerHTML)[1];
+  const chosen=()=>[...elements.parts.innerHTML.matchAll(/name="finish\/\w+">.*?value="(\w*)" selected/g)].map(m=>m[1]).join();
+  const choose=(name,value)=>on.change({target:{name,value,form:{className:"controls",dataset:{part}}}});
+  assert.equal(chosen(),"sanding,");
+  choose("finish/dyeing","dyeing"); choose("finish/sanding",""); choose("qty","3"); choose("finish/dyeing","dyeing");
+  await settled();
+  assert.equal(chosen(),",dyeing");
+  choose("finish/dyeing","");
+  await settled();
+  assert.equal(chosen(),",");
+});
+
+test("printed parts: nothing is drawn between the press of a button and its click, and no press stops the page",async()=>{
+  const {window,elements,on,settled}=printPage();
+  const press={target:{closest:()=>true}}, shown=()=>/<h2>(.*?)<\/h2>/.exec(elements.parts.innerHTML)[1];
+  const print=name=>window.jlcq.print([{name,size:"10x10x10",volume_cm3:1}]);
+  await print("a");
+  assert.equal(shown(),"a");
+  on.pointerdown(press);
+  await print("b");
+  await settled();
+  assert.equal(shown(),"a");
+  on.pointerup({}); on.click({target:{dataset:{}}});
+  await settled();
+  assert.equal(shown(),"b");
+  on.pointerdown(press); on.pointerdown(press); on.pointerup({});           // two fingers, and one slips off
+  await print("c");
+  assert.equal(shown(),"b");
+  await new Promise(done=>setTimeout(done,450));
+  assert.equal(shown(),"c");
+});
+
+test("printed parts: a link can't bring markup into the page, and a broken one says so",async()=>{
+  const evil='"><img src=x onerror=alert(1)>';
+  const {elements,settled}=printPage("#"+encodeURIComponent(JSON.stringify({parts:[{id:evil,name:evil,size:evil,problems:[evil]}],to:"US"})));
+  await settled();
+  assert.ok(elements.parts.innerHTML.includes("&lt;img")&&!elements.parts.innerHTML.includes("<img"));
+  for(const broken of ["#null","#%7B","#{}","#5"]){
+    const page=printPage(broken);
+    await page.settled();
+    assert.equal(page.elements.notice.textContent,"This link is incomplete.");
+    assert.equal(page.elements.offer.textContent,"1 materials");
+  }
+});
 
 test("only exact component IDs go to JLCSearch, with in-page caching",async()=>{
   const calls=[];
@@ -45,6 +204,23 @@ test("offline quotes skip catalog requests and failed lookups preserve local inp
   assert.equal(calls,0);
   assert.equal((await api.quote({...input,lookupParts:true})).C123.jlc_price,.75);
   assert.equal(calls,2);
+});
+
+test("changes of a board add up, those made on the page included",async()=>{
+  const asked=[];
+  class Worker {
+    postMessage({id,method,data}) {
+      asked.push(data.changes);
+      this.onmessage({data:{id,result:{changes:data.changes}}});
+    }
+  }
+  let shown={changes:{color:"black"}};
+  // The page shows an answer a little later, as after its own requests
+  const window={jlcqCurrent:()=>shown,jlcqShow:result=>Promise.resolve().then(()=>{}).then(()=>{shown=result})};
+  vm.runInNewContext(script,{window,Worker,setTimeout});
+  await Promise.all([window.jlcq.reprice({finish:"enig"}),window.jlcq.reprice({qty:10}),window.jlcq.reprice({finish:"osp"})]);
+  assert.equal(JSON.stringify(asked),JSON.stringify([{color:"black",finish:"enig"},{color:"black",finish:"enig",qty:10},
+    {color:"black",finish:"osp",qty:10}]));
 });
 
 test("empty fields of a cached part keep online and reference data",async()=>{

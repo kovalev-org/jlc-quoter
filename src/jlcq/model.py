@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields
+from difflib import get_close_matches
 from typing import Any
 
 
@@ -21,6 +22,12 @@ class Quote:
     warnings: list[str] = field(default_factory=list)
     tier: str = ""       # assembly quotes: "economic" or "standard"
     refused: dict[str, str] = field(default_factory=dict)    # the warnings about what JLC doesn't offer
+    incomplete: bool = False     # a part on the BOM has no price
+
+    @property
+    def price(self) -> float | None:
+        """The total, unless something is missing in it or JLC doesn't offer what was asked."""
+        return None if self.incomplete or self.refused else self.total
 
     def refuse(self, why: str, key: str = "") -> None:
         self.refused[key or why] = why
@@ -44,12 +51,15 @@ class Quote:
 
 def _from_dict(cls, data: dict[str, Any]):
     types = {f.name: f.type for f in fields(cls)}
-    unknown = set(data) - types.keys()
-    if unknown:
-        raise ValueError(f"unknown {cls.__name__} fields: {sorted(unknown)}")
+    if unknown := sorted(set(data) - types.keys()):
+        raise ValueError("unknown option " + ", ".join(
+            name + "".join(f" (did you mean {near}?)" for near in get_close_matches(name, types, 1)) for name in unknown))
     for name, v in data.items():
-        if types[name] in ("int", "float") and (isinstance(v, bool) or not isinstance(v, (int, float))):
-            raise ValueError(f"{name} must be a number, not {v!r}")
+        if types[name] in ("int", "float"):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ValueError(f"{name} must be a number, not {v!r}")
+            if not 0 <= v < math.inf:
+                raise ValueError(f"{name} can't be negative or infinite, like {v!r}")
         if types[name] == "str" and not isinstance(v, str):
             raise ValueError(f"{name} must be text, not {v!r}")
     return cls(**data)
@@ -104,7 +114,7 @@ class PcbSpec:
     humidity_card: bool = False
     ul_marking: bool = False
     barcode_2d: bool = False
-    base_material: str = "fr4"             # anything else: JLC quotes it on another form (warning)
+    base_material: str = "fr4"             # anything else: JLC quotes it on another form
     via_in_pad: int = 0                    # informational (from `jlcq detect`)
     designs: int = 1
     # Panelization. qty counts panels when panelized (as on JLC's form).
@@ -248,9 +258,10 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
     layers_cfg = p["pcb"]["layers"]
     lp = layers_cfg.get(str(spec.layers))
     if lp is None:
-        raise ValueError(f"no params for {spec.layers}-layer boards (have {sorted(layers_cfg)})")
+        raise ValueError(f"there are no prices for boards with {spec.layers} layers, only with {', '.join(sorted(layers_cfg))}")
     if spec.qty not in p["pcb"].get("allowed_qty", [spec.qty]):
-        q.warnings.append(f"qty {spec.qty} is not one JLC offers; nearest allowed values differ")
+        more = min((n for n in p["pcb"]["allowed_qty"] if n > spec.qty), default=None)
+        q.refuse(f"JLC sells PCBs in fixed quantities: not {spec.qty}{f', but {more}' if more else ''}")
 
     W, H = spec.unit_w_mm, spec.unit_h_mm          # what JLC fabricates: a board or a panel
     billed_board_mm2 = max(W * H, p["pcb"].get("min_board_area_mm2", 0.0))
@@ -262,9 +273,8 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
     def pick(group: str, value: str, label: str) -> None:
         o = _option(p, lp, group, value)
         if o is None:
-            known = p["pcb"]["options"].get(group, {})
-            if value not in known:
-                q.warnings.append(f"unknown {group} '{value}' (known: {sorted(known)})")
+            known = {**p["pcb"]["options"].get(group, {}), **lp.get("options", {}).get(group, {})}
+            q.refuse(f"unknown {group} '{value}' (known: {', '.join(sorted(known))})")
             return
         if "layers" in o and spec.layers not in o["layers"]:
             q.refuse(f"JLC doesn't offer {group} {value} on {spec.layers}-layer boards")
@@ -314,7 +324,7 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
         q.warnings.append(f"min trace {spec.min_trace_mm} mm is below JLC's limit "
                           f"({0.09 if spec.layers >= 4 else 0.1} mm on {spec.layers}-layer boards)")
     if spec.base_material.lower() not in ("fr4", "fr-4"):
-        q.warnings.append(f"base material {spec.base_material}: JLC quotes it on another form; priced as FR-4")
+        q.refuse(f"base material {spec.base_material}: JLC quotes it on another form. The lines here are those of FR-4")
 
     pcb = p["pcb"]
     step = pcb.get("round_step", 0.0)
@@ -329,8 +339,8 @@ def quote_pcb(spec: PcbSpec, p: dict) -> Quote:
             mw, mh = r.get("max_w", promo["max_w"]), r.get("max_h", promo["max_h"])
             return (W <= mw and H <= mh) or (H <= mw and W <= mh)
 
-        # The price for the smallest listed qty >= the order (assembly orders can be 2..4 boards
-        # and JLC bills them at the 5-piece promo price [measured]).
+        # The price for the smallest listed qty >= the order (JLC's price API also answers for 2..4 boards, which the
+        # form doesn't sell, with the price of 5 [measured]).
         listed = sorted({int(r["qty"]) for r in promo.get("prices", [])})
         at = next((n for n in listed if n >= spec.qty), None)
         prices = [r for r in promo.get("prices", []) if int(r["qty"]) == at and fits_in(r)]
@@ -475,7 +485,10 @@ class PcbaSpec:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "PcbaSpec":
-        return _from_dict(cls, d)
+        s = _from_dict(cls, d)
+        if not s.qty > 0:
+            raise ValueError(f"qty must be positive, not {s.qty}")
+        return s
 
     @property
     def units(self) -> int:
@@ -543,9 +556,9 @@ def economic_refusal(s: PcbaSpec, p: dict) -> str:
     return ""
 
 
-def _round_cents(x: float) -> float:
-    """Round half up to the cent (JLC: 10 x 8.2705 = 82.71)."""
-    return math.floor(round(x * 100, 6) + 0.5) / 100
+def _round_cents(x: float, digits: int = 2) -> float:
+    """Round half up to the cent, or to other digits (JLC: 10 x 8.2705 = 82.71)."""
+    return math.floor(round(x * 10 ** digits, 6) + 0.5) / 10 ** digits
 
 
 def _floor_cents(x: float) -> float:
@@ -635,7 +648,7 @@ def quote_pcba(s: PcbaSpec, p: dict) -> Quote:
     refused = economic_refusal(s, p)
     q = _assembly_core(s, p, s.tier)
     if s.units < 2:
-        q.warnings.append("JLC assembles at least 2 boards or panels")
+        q.refuse("JLC assembles at least 2 boards or panels")
     if s.tier == "economic" and refused:
         q.refuse(f"JLC doesn't offer Economic assembly for this order: {refused}. Set pcba.tier = \"standard\".", "tier")
     if s.tier == "standard" and not refused and s.pcb.layers in p["pcba"]["standard"]["handling_layers"]:

@@ -1,29 +1,48 @@
-"""Load, address and save the pricing parameter tree (params.toml)."""
+"""Load, address and save the prices: params.toml, joined with the catalogue and delivery prices of JLC3DP."""
 
 from __future__ import annotations
 
 import fnmatch
+import json
+import tomllib
 from pathlib import Path
 from typing import Any, Iterator
 
 import tomlkit
 
-DEFAULT_PARAMS = Path(__file__).resolve().parents[2] / "params.toml"
+DEFAULT_PARAMS = Path(__file__).with_name("params.toml")
+PRINTING = Path(__file__).with_name("printing.json")      # both written by scripts/read_jlc3dp.mjs
+DELIVERY = Path(__file__).with_name("delivery.json")
+
+
+def plain(path: str | Path = DEFAULT_PARAMS) -> dict:
+    """params.toml without its comments."""
+    text = Path(path).read_text()
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError:         # a copy from before 2026-12-25 has {tables} over several lines
+        return tomlkit.parse(text).unwrap()
+
+
+def rates(path: str | Path | None = None) -> dict:
+    """All prices as one tree: params.toml, with what JLC3DP's form publishes joined to its [printing] table."""
+    p = plain()
+    if path and Path(path) != DEFAULT_PARAMS:
+        p.update(plain(path))               # an older copy can lack a whole table
+    printing = p["printing"]
+    printing.update(json.loads(PRINTING.read_text()), delivery=json.loads(DELIVERY.read_text()))
+    for key in printing["not_expedited"]:
+        printing["materials"][key]["lead"].pop("expedited", None)
+    return p
 
 
 def load(path: str | Path | None = None) -> tomlkit.TOMLDocument:
+    """params.toml with its comments, to change and save. Reading it takes a second."""
     return tomlkit.parse(Path(path or DEFAULT_PARAMS).read_text())
 
 
 def save(doc: tomlkit.TOMLDocument, path: str | Path | None = None) -> None:
     Path(path or DEFAULT_PARAMS).write_text(tomlkit.dumps(doc))
-
-
-def plain(doc: Any) -> Any:
-    """tomlkit document -> plain dict/list/float tree (fast to read in the model)."""
-    if hasattr(doc, "unwrap"):
-        return doc.unwrap()
-    return doc
 
 
 def _child(node: Any, part: str) -> Any:

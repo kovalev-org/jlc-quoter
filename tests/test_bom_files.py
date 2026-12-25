@@ -1,39 +1,7 @@
 """BOM and placement files as CAD tools write them."""
-import json
-import time
-
 import pytest
 
-from jlcq import bom, params
-from jlcq.parts import PartDB
 from jlcq.placements import Placement, read_cpl
-
-
-@pytest.fixture(scope="module")
-def p():
-    return params.plain(params.load())
-
-
-@pytest.fixture
-def analyze(tmp_path, p):
-    """analyze(BOM text or bytes, boards, cpl=CPL text, **options)"""
-    def run(text, boards=5, db=None, cpl=None, **kw):
-        f = tmp_path / "bom.csv"
-        f.write_bytes(text if isinstance(text, bytes) else text.encode())
-        if cpl:
-            (tmp_path / "cpl.csv").write_text(cpl)
-        return bom.analyze(f, boards, p, db, tmp_path / "cpl.csv" if cpl else None, **kw)
-    return run
-
-
-@pytest.fixture
-def db(tmp_path):
-    """db({code: fields}, **PartDB options) with a cache file"""
-    def make(data, **kw):
-        f = tmp_path / "parts.json"
-        f.write_text(json.dumps({c: dict(dict(lcsc=c, fetched_at=time.time()), **r) for c, r in data.items()}))
-        return PartDB(f, **kw)
-    return make
 
 
 # --- file formats ---

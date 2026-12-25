@@ -1,0 +1,1650 @@
+{
+ "source": "https://jlc3dp.com/3d-printing-quote",
+ "read": "2026-12-24",
+ "technologies": {
+  "sla": "SLA(Resin)",
+  "mjf": "MJF(Nylon)",
+  "slm": "SLM(Metal)",
+  "fdm": "FDM(Plastic)",
+  "sls": "SLS(Nylon)",
+  "wjp": "WJP(Resin)",
+  "bj": "BJ(Metal)"
+ },
+ "inserts": ["M3*5.8*0.56", "M3*4*5", "M3*6.25", "M4*5*4", "M5*6*5", "DPLK-M3", "M4*5*8", "M3*4*3"],
+ "materials": {
+  "9600-resin": {
+   "name": "9600 Resin",
+   "code": "WR9",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 55
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.06,
+     "minimum": 0.32,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.07,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": 72,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "White": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "black-resin": {
+   "name": "Black Resin",
+   "code": "LC",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 60
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.16,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.23,
+     "minimum": 2.11,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Grayish Black": {
+     "coefficient": 1,
+     "finishes": {
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "imagine-black": {
+   "name": "Imagine Black",
+   "code": "IB",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 1, 1],
+   "max_mm": [580, 580, 380],
+   "max_qty": 100000,
+   "discount_percent": 40,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 60
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.18,
+     "minimum": 2.11,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.25,
+     "minimum": 2.11,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "8228-resin": {
+   "name": "8228 Resin",
+   "code": "L8",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [580, 580, 380],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 60
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.1,
+     "minimum": 0.32,
+     "hours": 48,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.12,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Light Green": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "ledo-6060-resin": {
+   "name": "LEDO 6060 Resin",
+   "code": "LC6",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 1, 1],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 60
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.1,
+     "minimum": 0.32,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.13,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": 72,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Natural White": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "8001-resin": {
+   "name": "8001 Resin",
+   "code": "DJT",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 120
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.13,
+     "minimum": 0.32,
+     "hours": 72,
+     "batch_hours": 144
+    },
+    "expedited": {
+     "per_gram": 0.19,
+     "minimum": 2.11,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Transparent": {
+     "coefficient": 1,
+     "finishes": {
+      "clear-dyeing": ["purple", "blue", "red", "brown", "yellow", "black", "green"],
+      "oil-spraying": []
+     },
+     "preselected": "oil-spraying",
+     "required": ["oil-spraying"],
+     "inserts": true
+    },
+    "Translucent": {
+     "coefficient": 1,
+     "finishes": {
+      "fine-sanding": []
+     },
+     "preselected": "fine-sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "cby-resin": {
+   "name": "CBY Resin",
+   "code": "CBY",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 120
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.11,
+     "minimum": 0.32,
+     "hours": 48,
+     "batch_hours": 96
+    },
+    "expedited": {
+     "per_gram": 0.14,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Faint Yellow": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "x-resin": {
+   "name": "X Resin",
+   "code": "LCX",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [580, 580, 380],
+   "max_qty": 5,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 330
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.04,
+     "minimum": 0.32,
+     "hours": 72,
+     "batch_hours": 144
+    }
+   },
+   "colors": {
+    "Random": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "jlc-black-resin": {
+   "name": "JLC Black Resin",
+   "code": "BR9",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.13,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.19,
+     "minimum": 2.11,
+     "hours": 48,
+     "batch_hours": 96,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "grey-resin": {
+   "name": "Grey Resin",
+   "code": "GY",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [580, 580, 380],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 55
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.12,
+     "minimum": 0.32,
+     "hours": 48,
+     "batch_hours": 96
+    },
+    "expedited": {
+     "per_gram": 0.15,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Grey": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "jlc-temp-resin": {
+   "name": "JLC Temp Resin",
+   "code": "Tmp",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [580, 580, 380],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 55
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.15,
+     "minimum": 0.32,
+     "hours": 48,
+     "batch_hours": 96
+    },
+    "expedited": {
+     "per_gram": 0.18,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "Faint Yellow": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "9000he-resin": {
+   "name": "9000HE Resin",
+   "code": "LC9",
+   "technology": "sla",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [780, 780, 530],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 60
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.08,
+     "minimum": 0.32,
+     "hours": 48,
+     "batch_hours": 96
+    },
+    "expedited": {
+     "per_gram": 0.09,
+     "minimum": 2.11,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [220, 220, 220]
+    }
+   },
+   "colors": {
+    "White": {
+     "coefficient": 1,
+     "finishes": {
+      "spray-painting": ["glossy/sky-blue", "glossy/silver", "glossy/white", "glossy/red", "glossy/black", "matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"],
+      "sanding": []
+     },
+     "preselected": "sanding",
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pa12-hp-nylon": {
+   "name": "PA12-HP Nylon",
+   "code": "PA",
+   "technology": "mjf",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [370, 360, 276],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.29,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.38,
+     "minimum": 3.16,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [200, 200, 200]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {
+      "dyeing": []
+     },
+     "preselected": "dyeing",
+     "required": [],
+     "inserts": true
+    },
+    "Natural Gray": {
+     "coefficient": 0.9,
+     "finishes": {
+      "spray-painting": ["matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"]
+     },
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pac-hp-nylon": {
+   "name": "PAC-HP Nylon",
+   "code": "PAC",
+   "technology": "mjf",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [320, 225, 175],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.65,
+     "minimum": 5.26,
+     "hours": 336,
+     "batch_hours": 384
+    }
+   },
+   "colors": {
+    "Multicolor": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pa11-hp-nylon": {
+   "name": "PA11-HP Nylon",
+   "code": "P11",
+   "technology": "mjf",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [370, 360, 276],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.32,
+     "minimum": 1.05,
+     "hours": 96,
+     "batch_hours": 168
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {
+      "dyeing": []
+     },
+     "preselected": "dyeing",
+     "required": [],
+     "inserts": true
+    },
+    "Natural Gray": {
+     "coefficient": 0.9,
+     "finishes": {
+      "spray-painting": ["matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"]
+     },
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pa12s-hp-nylon": {
+   "name": "PA12S-HP Nylon",
+   "code": "PAS",
+   "technology": "mjf",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [370, 360, 276],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.29,
+     "minimum": 1.05,
+     "hours": 120,
+     "batch_hours": 168
+    },
+    "expedited": {
+     "per_gram": 0.38,
+     "minimum": 3.16,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [200, 200, 200]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {
+      "dyeing": []
+     },
+     "preselected": "dyeing",
+     "required": [],
+     "inserts": true
+    },
+    "Grayish White": {
+     "coefficient": 0.9,
+     "finishes": {
+      "spray-painting": ["matte/sky-blue", "matte/white", "matte/silver", "matte/red", "matte/black"]
+     },
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "316l": {
+   "name": "316L",
+   "code": "ST",
+   "technology": "slm",
+   "density": 8,
+   "min_mm": [10, 2, 2],
+   "max_mm": [390, 390, 290],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 100,
+    "per_kg": 165
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 20,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.22,
+     "minimum": 5.26,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Stainless Steel": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "titanium-tc4": {
+   "name": "Titanium TC4",
+   "code": "TC4",
+   "technology": "slm",
+   "density": 4.5,
+   "min_mm": [10, 2, 2],
+   "max_mm": [390, 390, 290],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 100,
+    "per_kg": 165
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 20,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.48,
+     "minimum": 5.26,
+     "hours": 120,
+     "batch_hours": 168
+    }
+   },
+   "colors": {
+    "Silver Gray": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "aluminum-6061": {
+   "name": "Aluminum 6061",
+   "code": "HSA",
+   "technology": "slm",
+   "density": 2.86,
+   "min_mm": [10, 2, 2],
+   "max_mm": [420, 400, 380],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 100,
+    "per_kg": 180
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.37,
+     "minimum": 5.26,
+     "hours": 120,
+     "batch_hours": 168
+    }
+   },
+   "colors": {
+    "Natural": {
+     "coefficient": 1,
+     "finishes": {
+      "anodizing": ["matte/natural", "matte/sky-blue", "matte/dark-green", "matte/cobalt-blue", "matte/champagne", "matte/red", "matte/dark-gray", "matte/black", "matte/pink", "glossy/red", "glossy/black", "glossy/cobalt-blue", "glossy/champagne", "glossy/sky-blue", "glossy/dark-green", "glossy/natural", "glossy/pink", "glossy/dark-gray"]
+     },
+     "preselected": null,
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "3201pa-f-nylon": {
+   "name": "3201PA-F Nylon",
+   "code": "PAF",
+   "technology": "sls",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [400, 350, 350],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 200,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.19,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.24,
+     "minimum": 3.16,
+     "hours": 48,
+     "batch_hours": null,
+     "max_mm": [200, 200, 200]
+    }
+   },
+   "colors": {
+    "Grayish Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "1172pro-nylon": {
+   "name": "1172Pro Nylon",
+   "code": "wn",
+   "technology": "sls",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [590, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.24,
+     "minimum": 1.05,
+     "hours": 96,
+     "batch_hours": 144
+    }
+   },
+   "colors": {
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "3301pa-nylon": {
+   "name": "3301PA Nylon",
+   "code": "PAW",
+   "technology": "sls",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [400, 350, 350],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 110
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.22,
+     "minimum": 1.05,
+     "hours": 96,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "3401gb-nylon": {
+   "name": "3401GB Nylon",
+   "code": "PAG",
+   "technology": "sls",
+   "density": 1.4,
+   "min_mm": [10, 2, 2],
+   "max_mm": [400, 340, 340],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 120
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.29,
+     "minimum": 1.05,
+     "hours": 96,
+     "batch_hours": 144
+    }
+   },
+   "colors": {
+    "Grayish White": {
+     "coefficient": 0.9,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "full-color-resin": {
+   "name": "Full Color Resin",
+   "code": "FC",
+   "technology": "wjp",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [380, 330, 230],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 100,
+    "per_kg": 220
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.58,
+     "minimum": 5.26,
+     "hours": 120,
+     "batch_hours": 168
+    }
+   },
+   "colors": {
+    "Multicolor": {
+     "coefficient": 1,
+     "finishes": {
+      "oil-spraying": []
+     },
+     "preselected": "oil-spraying",
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "full-color-tough-resin": {
+   "name": "Full Color Tough Resin",
+   "code": "FCR",
+   "technology": "wjp",
+   "density": 1.3,
+   "min_mm": [10, 2, 2],
+   "max_mm": [390, 340, 240],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 100,
+    "per_kg": 220
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.59,
+     "minimum": 5.26,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Multicolor": {
+     "coefficient": 1,
+     "finishes": {
+      "oil-spraying": []
+     },
+     "preselected": "oil-spraying",
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "bj-316l": {
+   "name": "BJ-316L",
+   "code": "BJ",
+   "technology": "bj",
+   "density": 8,
+   "min_mm": [10, 2, 2],
+   "max_mm": [100, 100, 100],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 60,
+    "per_kg": 220
+   },
+   "hollow": {
+    "below": 0.5,
+    "fee": 35
+   },
+   "batch": {
+    "pieces": 20,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.19,
+     "minimum": 2.11,
+     "hours": 120,
+     "batch_hours": 168
+    }
+   },
+   "colors": {
+    "Stainless Steel": {
+     "coefficient": 1,
+     "finishes": {
+      "polishing": [],
+      "tumbling": []
+     },
+     "preselected": null,
+     "required": [],
+     "inserts": false
+    }
+   }
+  },
+  "abs": {
+   "name": "ABS",
+   "code": "ABS",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.22,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.29,
+     "minimum": 8.42,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [70, 70, 70]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "asa": {
+   "name": "ASA",
+   "code": "ASA",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.28,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pa12-cf": {
+   "name": "PA12-CF",
+   "code": "CF",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.25,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "tpu-plastic": {
+   "name": "TPU Plastic",
+   "code": "TPU",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 10, 10],
+   "max_mm": [300, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.11,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Grey": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "Translucent": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "Green": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "peba": {
+   "name": "PEBA",
+   "code": "PEBA",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [300, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.24,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "peek": {
+   "name": "PEEK",
+   "code": "PEEK",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 1.87,
+     "minimum": 3.16,
+     "hours": 96,
+     "batch_hours": 144
+    }
+   },
+   "colors": {
+    "Brown": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "abs-esd": {
+   "name": "ABS-ESD",
+   "code": "ABSESD",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [250, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.25,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pla-p": {
+   "name": "PLA-P",
+   "code": "PLAP",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [300, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 275
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.09,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.11,
+     "minimum": 3.16,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [70, 70, 70]
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "White": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "Red": {
+     "coefficient": 0.9,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    },
+    "Blue": {
+     "coefficient": 0.9,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pla-c": {
+   "name": "PLA-C",
+   "code": "PLAC",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [300, 250, 250],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.04,
+     "minimum": 1.05,
+     "hours": 72,
+     "batch_hours": 120
+    },
+    "expedited": {
+     "per_gram": 0.05,
+     "minimum": 3.16,
+     "hours": 24,
+     "batch_hours": null,
+     "max_mm": [70, 70, 70]
+    }
+   },
+   "colors": {
+    "Rainbow": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "ppa-cf": {
+   "name": "PPA-CF",
+   "code": "PPA",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.33,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pc-abs": {
+   "name": "PC-ABS",
+   "code": "PC",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 0.34,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 120
+    }
+   },
+   "colors": {
+    "Black": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  },
+  "pekk": {
+   "name": "PEKK",
+   "code": "PAEK",
+   "technology": "fdm",
+   "density": 1.3,
+   "min_mm": [30, 30, 10],
+   "max_mm": [580, 480, 480],
+   "max_qty": 100000,
+   "discount_percent": 0,
+   "large": {
+    "from_mm": 150,
+    "per_kg": 300
+   },
+   "hollow": null,
+   "batch": {
+    "pieces": 50,
+    "kg": 2
+   },
+   "lead": {
+    "standard": {
+     "per_gram": 1.49,
+     "minimum": 3.16,
+     "hours": 72,
+     "batch_hours": 72
+    }
+   },
+   "colors": {
+    "Brown": {
+     "coefficient": 1,
+     "finishes": {},
+     "preselected": null,
+     "required": [],
+     "inserts": true
+    }
+   }
+  }
+ }
+}

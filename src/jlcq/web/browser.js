@@ -1,25 +1,4 @@
-// The pricing engine runs locally. Only validated component IDs may leave this page.
-const worker = new Worker("engine-worker.js");
-const requests = new Map();
-let serial = 0;
-function invoke(method,data) {
-  return new Promise((resolve,reject)=>{
-    const id=++serial;
-    requests.set(id,{resolve,reject});
-    worker.postMessage({id,method,data});
-  });
-}
-worker.onmessage = ({data:{id,result,error}})=>{
-  const task=requests.get(id);
-  requests.delete(id);
-  if(error)task.reject(Error(error));
-  else task.resolve(result);
-};
-worker.onerror = event=>{
-  for(const task of requests.values())task.reject(Error(event.message||"Cannot load pricing engine. Reload this page."));
-  requests.clear();
-};
-
+// Component data for boards. Only validated component IDs may leave this page.
 const partCache=new Map();
 async function supplier(url){
   const res=await fetch(url,{credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
@@ -127,7 +106,7 @@ function encodeFiles(files){
 let lastInput=null, chain=Promise.resolve();
 function enqueue(fn){
   const promise=chain.then(fn);
-  chain=promise.catch(()=>{});
+  chain=promise.catch(()=>{}).then(()=>new Promise(done=>setTimeout(done)));     // the page shows an answer before the next question
   return promise;
 }
 async function runQuote(options={}){
@@ -168,6 +147,11 @@ window.jlcq={
     const good=results.filter(r=>r.status!=="error");
     if(good.length)window.jlcqShow?.(good.at(-1));
     return JSON.parse(JSON.stringify(results));
+  }),
+  reprice:changes=>enqueue(async()=>{       // on top of the earlier changes, as on the page
+    const result=await invoke("reprice",{changes:{...window.jlcqCurrent?.()?.changes,...changes}});
+    window.jlcqShow?.(result,true);
+    return JSON.parse(JSON.stringify(result));
   }),
   current:()=>JSON.parse(JSON.stringify(window.jlcqCurrent?.()||null)),
   parts:codes=>lookupCodes(codes)

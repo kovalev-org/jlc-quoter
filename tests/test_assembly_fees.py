@@ -1,13 +1,8 @@
 """Assembly fees read off JLC's quotes of 2026-12-24."""
 import pytest
 
-from jlcq import calibrate as C, params as P
+from jlcq import calibrate as C
 from jlcq.model import PcbaSpec, PcbSpec, quote_pcba
-
-
-@pytest.fixture
-def p():
-    return P.plain(P.load())
 
 
 PANEL = {"size": "50x50", "finish": "hasl_lead_free", "panel": "jlc"}

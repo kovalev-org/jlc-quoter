@@ -39,7 +39,12 @@ COLORS = {"green": "green", "red": "red", "yellow": "yellow", "blue": "blue", "w
           "black": "black", "purple": "purple", "matte black": "black", "matte green": "green"}
 FINISHES = {"enig": "enig", "hasl": "hasl_leaded", "hal": "hasl_leaded", "hasl lead-free": "hasl_lead_free",
             "lead-free hasl": "hasl_lead_free", "hal lead-free": "hasl_lead_free", "lf hasl": "hasl_lead_free",
-            "osp": "osp", "immersion gold": "enig", "enepig": "enig", "none": None, "": None}
+            "osp": "osp", "immersion gold": "enig", "none": None, "": None}
+
+
+def _line(text: str) -> str:
+    """Text from a board file as one line of printable characters"""
+    return " ".join("".join(c if c.isprintable() else " " for c in text).split())
 
 
 @dataclass
@@ -63,9 +68,9 @@ class Report:
             return
         if key in self.spec and not force:
             return
-        self.spec[key] = value
+        self.spec[key] = value = _line(value) if isinstance(value, str) else value
         self.findings = [f for f in self.findings if f.key != key]
-        self.findings.append(Finding(key, value, source, note))
+        self.findings.append(Finding(key, value, source, _line(note)))
 
 
 # =========================================================================== geometry helpers
@@ -301,7 +306,7 @@ def _set_finish(rep: Report, name: str, src: str) -> None:
     if "finish" in rep.spec or name.strip().lower() in ("", "none", "not specified"):
         return
     if value is None or re.search(r"hard|enepig", name, re.I):
-        rep.facts["finish_unset"] = name              # detect() warns
+        value = name            # not for sale: replace_unsold() deals with it
     rep.set("finish", value, src, f"copper finish '{name}'")
 
 
@@ -1122,18 +1127,9 @@ def detect(paths: list[str | Path]) -> Report:
     # JLC defaults for anything not found
     defaults = dict(base_material="fr4", thickness=1.6, color="green", silk_color="white", finish="hasl_leaded",
                     outer_copper_oz=1, via_covering="tented", min_via="0.3/0.4")
-    finish = rep.facts.get("finish_unset")
-    if finish:
-        rep.warnings.append(f"no price for the design's finish '{finish}': quoted with "
-                            f"{rep.spec.get('finish', 'a default finish')}; set pcb.finish")
     for k, v in defaults.items():
         if k not in rep.spec:
-            rep.set(k, v, "default", f"no price for '{finish}': JLC's default" if k == "finish" and finish else
-                    "not in the files: JLC's default")
-    thick = float(rep.spec["thickness"])
-    if rep.spec["base_material"] == "fr4" and abs(_thickness(thick) - thick) > 0.105:
-        rep.warnings.append(f"{thick:g} mm board: quoted as {_thickness(thick):g} mm, the nearest thickness with a price; "
-                            "set pcb.thickness")
+            rep.set(k, v, "default", "not in the files: JLC's default")
     if rep.spec.get("layers", 2) >= 4:
         if "inner_copper_oz" not in rep.spec:
             rep.set("inner_copper_oz", 0.5, "default", "not in the files: JLC's default")
@@ -1142,9 +1138,6 @@ def detect(paths: list[str | Path]) -> Report:
             rep.spec["min_via"] = "0.3/0.45"
     if rep.spec.get("finish") == "hasl_leaded" and rep.spec.get("thickness", 1.6) < 0.8 and rep.spec.get("layers", 2) <= 2:
         rep.warnings.append("JLC doesn't offer leaded HASL on 0.4/0.6 mm 2-layer boards; pick another finish")
-    if rep.spec.get("base_material", "fr4") not in ("fr4",):
-        rep.warnings.append(f"base material {rep.spec['base_material']}: JLC prices this on a different form; "
-                            "the quote below is for FR-4")
     rep.warnings = list(dict.fromkeys(rep.warnings))      # a design and its gerbers can give the same one
     rep.choices = [
         "board outline tolerance (±0.2 mm regular, ±0.1 mm precision)",
@@ -1170,7 +1163,9 @@ def pcb_fields(rep: Report) -> dict:
     if "countersink" in out and out["countersink"]:
         out["countersink"] = int(out["countersink"])
     if "thickness" in out:
-        out["thickness"] = _thickness(float(out["thickness"]))
+        thick, near = float(out["thickness"]), _thickness(float(out["thickness"]))
+        if abs(near - thick) <= 0.105 or out.get("base_material") != "fr4":         # those get no price anyway
+            out["thickness"] = near
     if "min_via" in out:
         out["min_via"] = str(out["min_via"]).split("/")[0]
     return out

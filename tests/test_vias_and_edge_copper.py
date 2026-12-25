@@ -5,6 +5,7 @@ import pytest
 
 from gerber_text import board, flash, gerber, rect, region  # noqa: F401 (board is a fixture)
 from jlcq.detect import detect, pcb_fields
+from jlcq.jobs import replace_unsold
 
 
 def excellon(tools, head="METRIC", fmt=lambda x, y: f"X{x:.3f}Y{y:.3f}"):
@@ -125,25 +126,21 @@ def stackup(tmp_path, finish="ENIG", thickness=1.6, material="FR4"):
         (thickness 1.5) (material "{material}")) (copper_finish "{finish}")))""")
 
 
-def test_unmatched_stackup_values_warn(board, tmp_path):
-    plain = stackup(tmp_path).warnings
-    extra = lambda **kw: [w for w in stackup(tmp_path, **kw).warnings if w not in plain]
-    w, = extra(finish="Immersion silver")
-    assert "'Immersion silver'" in w and "set pcb.finish" in w
-    w, = extra(finish="Hard gold")
-    assert "'Hard gold'" in w and "enig" in w
-    w, = extra(thickness=3.2)
-    assert "3.2 mm" in w and "quoted as 2 mm" in w
+def test_unmatched_stackup_values(board, tmp_path, p):
+    """What JLC doesn't sell stays as the files say it, and leaves the board without a price"""
+    def unsold(fields):
+        return {k: why.split(". Choose")[0] for k, why in replace_unsold(dict(fields), p)[1].items()}
+    for finish in ("Immersion silver", "Immersion tin", "Hard gold", "ENEPIG"):
+        assert unsold(stackup(tmp_path, finish=finish).fields) == {"finish": f"JLC has no finish {finish}"}
+    assert unsold(stackup(tmp_path, thickness=3.2).fields) == {"thickness": "JLC has no thickness 3.2"}
+    assert unsold(stackup(tmp_path, thickness=0.11, material="Polyimide").fields) == {}         # refused as a flexible board
     for name in ("Al", "Ceramic", "Polyolefin"):
-        w, = extra(material=name)
-        assert "the quote below is for FR-4" in w
+        assert stackup(tmp_path, material=name).fields["base_material"] != "fr4"        # so it gets no price
     for kw in (dict(finish="None"), dict(finish="HAL lead-free"), dict(thickness=1.61), dict(thickness=1.5),
                dict(material="FR408-HR"), dict(material="7628"), dict(material="IS400")):
-        assert not extra(**kw), kw
-    note = {f.key: f.note for f in stackup(tmp_path, finish="Immersion tin").findings}["finish"]
-    assert "not in the files" not in note
-    job = '{"GeneralSpecs": {"Finish": "Immersion silver", "BoardThickness": 1.6}}'
-    assert sum("'Immersion silver'" in w for w in board({"b.gbrjob": job}).warnings) == 1
+        assert not unsold(stackup(tmp_path, **kw).fields), kw
+    job = '{"GeneralSpecs": {"Finish": "Immersion silver", "BoardThickness": 2.4}}'
+    assert list(unsold(board({"b.gbrjob": job}).fields)) == ["thickness", "finish"]
 
 
 def test_outer_copper_of_the_job_file(board):

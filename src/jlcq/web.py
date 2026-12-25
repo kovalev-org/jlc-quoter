@@ -8,11 +8,13 @@ import traceback
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
+from urllib.parse import parse_qs
 
-from .jobs import _job_quotes
+from .jobs import EXCLUDES, _job_quotes, measure, order_json, quote_order, replace_unsold
 from .detect import detect, pcb_fields
 from .model import PcbSpec, PcbaSpec, assumed_finish
 from .parts import PartDB
+from .printing import catalogue
 
 STATIC = Path(__file__).with_name("web")
 LIMIT = 32 * 1024 * 1024
@@ -65,7 +67,7 @@ class Workspace:
                 if len(z.filelist) > 500 or sum(i.file_size for i in z.filelist) > 4 * LIMIT:
                     raise ValueError("Uncompressed Gerbers exceed 128 MB or 500 entries.")
         paths = [folder / files[k] for k in ("design", "gerbers") if k in files]
-        pcb, warnings, sources = {}, [], {}
+        pcb, warnings, sources, unsold = {}, [], {}, {}
         if paths:
             report = detect(paths)
             self.artwork = report.facts.get("artwork")
@@ -83,14 +85,10 @@ class Workspace:
             defaults = [f.key.replace("_", " ") for f in report.findings if f.source == "default"]
             if defaults:
                 warnings.append("Defaults for missing fields: " + ", ".join(defaults))
-            for key, value in pcb.items():
-                choices = self.schema["choices"].get(key)
-                # Nothing can stand in for a layer count, so validate() still refuses an unknown one.
-                if choices and value not in choices and key not in ("layers", "base_material"):
-                    pcb[key] = self.schema["pcb"][key]
-                    sources[key] = "Assumed"
-                    warnings.append(f"JLC has no {key.replace('_', ' ')} {value}. Assuming "
-                                    f"{str(pcb[key]).lower()} until you choose the option you will order.")
+            found = dict(pcb)
+            colors, unsold = replace_unsold(pcb, self.params)
+            sources.update({key: "Assumed" for key in pcb if pcb[key] != found[key]})
+            warnings.extend(colors)
             if "bom" in files and any(f.key == "finish" and f.source == "default" for f in report.findings):
                 pcb["finish"] = assumed_finish(pcb, self.params)
         elif "bom" in files:
@@ -98,7 +96,7 @@ class Workspace:
             pcb["finish"] = "hasl_lead_free"
         self.root = folder
         self.files, self.cache = files, {}
-        return dict(pcb=pcb, warnings=warnings, bom="bom" in files, sources=sources)
+        return dict(pcb=pcb, warnings=warnings, bom="bom" in files, sources=sources, unsold=unsold)
 
     def validate(self, section, values):
         allowed = self.schema[section]
@@ -122,10 +120,11 @@ class Workspace:
                 raise ValueError(k + " must be positive")
 
     def calculate(self, data):
+        """data: pcb and pcba (their settings), enabled (assembly) and, from an upload, unsold (see replace_unsold)"""
         pcb, assembly = dict(data["pcb"]), dict(data["pcba"])
         self.validate("pcb", pcb)
         self.validate("pcba", assembly)
-        enabled = data["enabled"]
+        enabled, unsold = data["enabled"], data.get("unsold", {})
         if pcb.get("auto_confirm_file") is None:
             pcb.pop("auto_confirm_file", None)
         spec = PcbSpec.from_dict(pcb)
@@ -146,7 +145,7 @@ class Workspace:
         job = {"pcb": pcb, "pcba": assembly if enabled else {}}
         # With the number of boards to assemble, the PCB order is rounded up to a quantity JLC sells.
         spec, pq, aq, stats = _job_quotes(job, self.root, self.params, count if enabled else None,
-                                          self.db, cache=self.cache)
+                                          self.db, cache=self.cache, unsold=unsold)
         total = round(pq.total + (aq.total if aq else 0), 2)
         warnings = pq.warnings + (aq.warnings if aq else []) + (stats.warnings if stats else [])
         ordered = spec.qty * spec.boards_per_panel
@@ -154,12 +153,16 @@ class Workspace:
             warnings.append(f"JLC sells PCBs in fixed quantities. The price covers {ordered} for {count} assembled.")
         if enabled and not stats and not assembly.get("parts_cost"):
             warnings.append("Component cost is $0. Enter the order's parts cost or import a BOM.")
-        return dict(total=total, count=count, pcb=asdict(pq), pcba=asdict(aq) if aq else None,
+        refused = {**pq.refused, **(aq.refused if aq else {})}
+        incomplete = bool(aq and aq.incomplete)
+        return dict(total=total, price=None if refused or incomplete else total, count=count, pcb_qty=spec.qty,
+                    status="refused" if refused else "partial" if incomplete else "estimated",
+                    pcb=asdict(pq), pcba=asdict(aq) if aq else None,
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=aq.tier if aq else None,
-                    incomplete=bool(stats and stats.incomplete),
-                    not_in_library=[line.part for line in stats.lines if not line.in_library] if stats else [],
-                    warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
+                    incomplete=incomplete,
+                    not_in_library=stats.not_in_library if stats else [],
+                    warnings=warnings, refused=refused, unsold=unsold)
 
     def alternatives(self, data, *, allow_partial=False, known=None):
         key = data["key"]
@@ -169,15 +172,16 @@ class Workspace:
         if known is None:       # already true of the current order, whatever this choice is
             known = self.calculate(data)["refused"]
         rows = []
+        unsold = {k: why for k, why in data.get("unsold", {}).items() if k != key}
         for value in choices:
-            variant = {**data, section: {**data[section], key: value}}
+            variant = {**data, section: {**data[section], key: value}, "unsold": unsold}
             try:
                 result = self.calculate(variant)
                 unavailable = next((w for k, w in result["refused"].items() if k not in known), None)
-                rows.append(dict(value=value, tier=result["tier"], warning=unavailable,
+                rows.append(dict(value=value, tier=result["tier"], warning=unavailable, price=result["price"],
                                  total=None if (result["incomplete"] and not allow_partial) or unavailable else result["total"]))
             except ValueError as e:
-                rows.append(dict(value=value, total=None, warning=str(e)))
+                rows.append(dict(value=value, total=None, price=None, warning=str(e)))
         return rows
 
     def quote(self, data):
@@ -203,6 +207,16 @@ class Workspace:
         return result
 
 
+def print_request(method, data, params):
+    """What the page for printed parts asks: the catalogue, or an order's prices."""
+    if method == "materials":
+        return catalogue(params)
+    if any("file" in part for part in data["parts"]):
+        raise ValueError("measure the model file first and pass its volume_cm3, area_cm2 and size")
+    order = order_json(None, quote_order({"print": data["parts"]}, Path(), params, None), data.get("to"), params, compare_prints=True)
+    return dict(order, currency="USD", excludes=EXCLUDES)
+
+
 def serve(params, port=8765):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     reports, sessions = {}, {}
@@ -219,7 +233,8 @@ def serve(params, port=8765):
             self.wfile.write(body)
 
         def do_GET(self):
-            assets = {"/": ("index.html", "text/html; charset=utf-8"),
+            page = "text/html; charset=utf-8"
+            assets = {"/": ("index.html", page), "/prints.html": ("prints.html", page), "/prints.js": ("prints.js", "text/javascript"),
                       "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
             if self.path == "/schema":
                 self.respond(schema(params))
@@ -237,15 +252,26 @@ def serve(params, port=8765):
                 return self.send_error(403)
             if not agent and self.headers.get("Origin") not in local:
                 return self.send_error(403)
-            if self.headers.get_content_type() != "application/json":
+            path, _, query = self.path.partition("?")
+            model = path == "/measure"              # comes as it is, everything else in JSON
+            if self.headers.get_content_type() != ("application/octet-stream" if model else "application/json"):
                 return self.send_error(415)
             try:
                 length = int(self.headers["Content-Length"])
-                if not 0 < length <= LIMIT:
-                    raise ValueError("Upload fewer than 24 MB of files.")
-                data = json.loads(self.rfile.read(length))
+                limit, files = (4 * LIMIT, "128 MB") if model else (LIMIT, "24 MB of files")       # base64 adds a third
+                if not 0 < length <= limit:
+                    # A browser reads the answer only after it has sent everything
+                    while length > 0 and (chunk := self.rfile.read(min(length, LIMIT))):
+                        length -= len(chunk)
+                    raise ValueError(f"Upload less than {files}.")
+                body = self.rfile.read(length)
+                if model:
+                    return self.respond(measure(parse_qs(query)["name"][0], body))
+                data = json.loads(body)
                 if not isinstance(data, dict):
                     raise ValueError("Expected a JSON object.")
+                if self.path in ("/materials", "/print"):
+                    return self.respond(print_request(self.path[1:], data, params))
                 if self.path == "/reprice":
                     from .reports import reprice
                     workspace = sessions.get(data.get("id"))

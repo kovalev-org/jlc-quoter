@@ -9,7 +9,8 @@ import tempfile
 from pathlib import Path
 
 from jlcq.bom import _group_rows, read_bom
-from jlcq.web import Workspace
+from jlcq.jobs import measure
+from jlcq.web import Workspace, print_request
 from jlcq.reports import analyze, reprice, snapshot_data
 
 params = json.loads(Path("rates.json").read_text())
@@ -77,9 +78,9 @@ def available_quote(ws, q, unknown, bare):
             for i, row in enumerate(source):
                 writer.writerow(row if i in active else dict(row, dnp="1"))
         alt.cache = {k: v for k, v in ws.cache.items() if k == "geometry" or k[0] == "pads"}
-        result = alt.calculate(dict(pcb=q["settings"], pcba=q["assembly"], enabled=True))
+        result = alt.calculate(dict(pcb=q["settings"], pcba=q["assembly"], enabled=True, unsold=q["unsold"]))
         unknown = stock(ws, result)
-    return dict(total=result["total"], assembly_tier=result["tier"], incomplete=result["incomplete"],
+    return dict(total=result["price"], assembly_tier=result["tier"], incomplete=result["incomplete"],
                 unknown_stock=unknown, hand_solder=hand, pcb=result["pcb"], pcba=result["pcba"],
                 warnings=result["warnings"], parts=result["parts"])
 
@@ -95,9 +96,10 @@ def enrich(ws, q):
     if unknown:
         q["warnings"].append("Stock unverified for " + ", ".join(unknown))
     if ws.alternates:
-        bare = ws.calculate(dict(pcb=q["settings"], pcba=dict(q["assembly"], edge_rails=False), enabled=False))
-        q["bare_pcb"] = dict(total=bare["total"], pcb=bare["pcb"], warnings=bare["warnings"])
-        q["full_assembly"] = dict(total=None if q["incomplete"] else q["total"], subtotal=q["total"],
+        bare = ws.calculate(dict(pcb=dict(q["settings"], qty=q["pcb_qty"]), pcba=dict(q["assembly"], edge_rails=False),
+                                 enabled=False, unsold=q["unsold"]))
+        q["bare_pcb"] = dict(total=bare["price"], quantity=bare["count"], pcb=bare["pcb"], warnings=bare["warnings"])
+        q["full_assembly"] = dict(total=q["price"], subtotal=q["total"],
                                   incomplete=q["incomplete"], missing_prices=q["missing_prices"],
                                   assembly_tier=q["tier"], out_of_stock=short)
         q["available_assembly"] = available_quote(ws, q, unknown, bare)
@@ -107,6 +109,8 @@ def enrich(ws, q):
 def call(method, payload):
     global workspace
     data = json.loads(payload)
+    if method in ("materials", "print"):
+        return json.dumps(print_request(method, data, params), allow_nan=False)
     if method == "codes":
         return json.dumps(codes(data["bom"]))
     if method == "snapshot":
@@ -124,6 +128,8 @@ def call(method, payload):
         packed = base64.urlsafe_b64encode(gzip.compress(raw, compresslevel=5)).decode().rstrip("=")
         return json.dumps(dict(packed=packed, name=q["name"], total=q["total"]))
     if method == "reprice":
+        if workspace is None:
+            raise ValueError("Create a quote first.")
         return json.dumps(enrich(workspace, reprice(workspace, data["changes"])))
     if method != "report":
         raise ValueError("Unsupported request")
@@ -143,3 +149,9 @@ def call(method, payload):
         workspace.temp.cleanup()
     workspace = ws
     return result
+
+
+def call_measure(name, data, step_meshes=None):
+    """Both straight from JavaScript: the bytes of the model file and, for STEP, the triangles of each mesh in it"""
+    data, step_meshes = (v.to_py() if hasattr(v, "to_py") else v for v in (data, step_meshes))
+    return json.dumps(measure(name, bytes(data), step_meshes))

@@ -1,11 +1,8 @@
 """Notes on a bare-board quote. Its prices are checked in test_observations.py."""
-from jlcq import params as P
 from jlcq.model import PcbSpec, quote_pcb
 
 
-def test_options_jlc_lacks_and_thin_tracks():
-    p = P.plain(P.load())
-
+def test_options_jlc_lacks_and_thin_tracks(p):
     def notes(**k):
         return " ".join(quote_pcb(PcbSpec(**k), p).warnings)
     assert "doesn't offer inner_copper_oz 1 on 2-layer" in notes(inner_copper_oz=1) and not notes(layers=4, inner_copper_oz=1)
