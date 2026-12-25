@@ -289,7 +289,7 @@ async function change(key,value){
    }
    const option=original.simulations.find(s=>s.key===key&&s.value===value);
    if(!option)throw Error("Reset the report before starting a new comparison.");
-   next={...original,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
+   next={...original,price:undefined,...option.result,parts:original.purchases[option.result.purchaseIndex],changes:{[key]:value},switches:[]};
    const base=original.switches.find(s=>s.key===key);
    if(base){
     const choices=[...(original.unsold?.[key]?[]:[{value:base.current,total:original.total,tier:original.tier}]),...base.options];
@@ -337,14 +337,15 @@ function render(data,update=false){
  $("status").textContent=window.savedReport?"Shared estimate · One change at a time":data.example?"Example report":data.incomplete?"Partial estimate":"Design report";
  $("spec").textContent=`${p.width_mm} × ${p.height_mm} mm · ${p.layers} layers · ${data.tier?pretty(data.tier)+" assembly":"PCB only"}`;
  const refused=Object.values(data.refused||{});
+ data.price??=data.incomplete||refused.length?null:data.total;      // reports shared before 2026-12-25 don't have it
  $("total").textContent=amount(data);
  $("caption").textContent=refused.length?"JLCPCB doesn't take this order":data.incomplete?"Priced items only":"Estimated total";
  $("each").textContent=`${data.count} ${unit()}${data.count===1?"":"s"} · ${refused.length?"the fees below add up to "+money(data.total):money(data.total/data.count)+" each"}`;
- const saving=data.switches.filter(s=>!s.optional&&s.delta>0&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
+ const saving=!refused.length&&data.switches.filter(s=>!s.optional&&s.delta>0&&typeof s.current!=="boolean").sort((a,b)=>b.delta-a.delta)[0];
  let text;
  if(data.incomplete)text=`Missing prices for ${esc(data.missing_prices.join(", "))}. The full subtotal still includes placement fees. ${data.available_assembly?"Cost breakdown also shows the price without those placements.":"Add unit_price to the BOM to complete the estimate."}`;
  else if(window.savedReport&&edits.length){text="Saved report · One change at a time. Reset to try a different feature."}
- else if(saving&&!refused.length){
+ else if(saving){
   const alt=saving.options[0];
   const feature=saving.key==="finish"?display(saving.key,saving.current):label(saving.key)+" ("+display(saving.key,saving.current)+")";
   text=`<b>${esc(feature)} adds ${money(saving.delta)}</b> vs. ${esc(display(saving.key,alt.value))} for this order. Alternative total ${money(alt.total)}. <button id="why">Change ↗</button>`;

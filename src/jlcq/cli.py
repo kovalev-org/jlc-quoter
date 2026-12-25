@@ -260,7 +260,8 @@ def cmd_detect(a, p) -> bool | None:
     print(f"{'option':<22} {'value':<16} {'from':<9} based on")
     for f in sorted(rep.findings, key=lambda f: (f.source == "default", f.key)):
         print(f"{f.key:<22} {str(f.value):<16} {f.source:<9} {f.note}")
-    fields_ = pcb_fields(rep)
+    found = pcb_fields(rep)
+    fields_ = dict(found)
     colors, unsold = replace_unsold(fields_, p)
     print_warnings([*colors, *unsold.values(), *rep.warnings])
     if rep.choices:
@@ -274,7 +275,7 @@ def cmd_detect(a, p) -> bool | None:
         if k == "via_in_pad":
             print(f"# via_in_pad = {v}   (vias inside SMD pads; consider via_covering = \"epoxy_filled\")")
             continue
-        print(f"# {k}: {unsold[k]}" if k in unsold else f"{k} = {_toml_val(v)}")
+        print(f"{k} = {_toml_val(found[k])}   # not sold: choose what you will order" if k in unsold else f"{k} = {_toml_val(v)}")
     if a.qty is not None:
         if "size" not in fields_:
             raise ValueError("No board dimensions detected. Set pcb.size or include the outline.")

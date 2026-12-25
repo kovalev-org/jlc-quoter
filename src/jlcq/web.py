@@ -124,7 +124,7 @@ class Workspace:
         pcb, assembly = dict(data["pcb"]), dict(data["pcba"])
         self.validate("pcb", pcb)
         self.validate("pcba", assembly)
-        enabled = data["enabled"]
+        enabled, unsold = data["enabled"], data.get("unsold", {})
         if pcb.get("auto_confirm_file") is None:
             pcb.pop("auto_confirm_file", None)
         spec = PcbSpec.from_dict(pcb)
@@ -145,10 +145,7 @@ class Workspace:
         job = {"pcb": pcb, "pcba": assembly if enabled else {}}
         # With the number of boards to assemble, the PCB order is rounded up to a quantity JLC sells.
         spec, pq, aq, stats = _job_quotes(job, self.root, self.params, count if enabled else None,
-                                          self.db, cache=self.cache)
-        unsold = data.get("unsold", {})
-        for key, why in unsold.items():
-            pq.refuse(why, key)
+                                          self.db, cache=self.cache, unsold=unsold)
         total = round(pq.total + (aq.total if aq else 0), 2)
         warnings = pq.warnings + (aq.warnings if aq else []) + (stats.warnings if stats else [])
         ordered = spec.qty * spec.boards_per_panel

@@ -125,7 +125,8 @@ def _add_rails(pcb: PcbSpec, notes: list[str]) -> PcbSpec:
     return replace(pcb, width_mm=round(w, 4), height_mm=round(h, 4))
 
 
-def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB | None = None, *, cache=None):
+def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB | None = None, *, cache=None, unsold=None):
+    """unsold: what `replace_unsold` said about the options, if they weren't detected here"""
     # Cache only for one invocation, so edited production files take effect on the next quote.
     if cache is None:
         cache = {}
@@ -138,7 +139,7 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     design = a_d.get("design") or pcb_d.get("design")
     gerbers = a_d.get("gerbers") or pcb_d.get("gerbers")
     panel_auto = not ("panel_x" in pcb_d or "panel_y" in pcb_d)
-    pcb_d, detect_notes, unsold = _detected_pcb(pcb_d, a_d, job_dir, p, cache)
+    pcb_d, detect_notes, detected = _detected_pcb(pcb_d, a_d, job_dir, p, cache)
     if a_d.get("bom") and panel_auto and pcb_d.get("panel") == "customer" and pcb_d.get("panel_x", 1) > 1:
         detect_notes.append("Assuming the BOM and CPL cover the full customer panel. Quantity counts panels. "
                             "For a single-board BOM set pcb.panel_x and pcb.panel_y.")
@@ -226,8 +227,9 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
                                "and bills the larger board: set pcba.edge_rails = true (false hides this note).")
     pq = quote_pcb(pcb, p)
     pq.warnings[:0] = detect_notes
-    for key, why in unsold.items():
-        pq.refuse(why, key)
+    for key, why in (unsold or detected).items():
+        if key != "inner_copper_oz" or pcb.layers >= 4:
+            pq.refuse(why, key)
     return pcb, pq, aq, stats
 
 

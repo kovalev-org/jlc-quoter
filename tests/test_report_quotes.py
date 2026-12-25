@@ -1,5 +1,6 @@
 """What a report quotes: ordered quantities, options JLC lacks and saved warnings."""
 import json
+import tomllib
 from base64 import b64encode
 from pathlib import Path
 
@@ -63,6 +64,8 @@ def test_detected_values_jlc_lacks(ws, run, unsold):
     assert any(w.startswith("JLC has no color") and w.endswith("until you choose the option you will order.") for w in q["warnings"])
     q = reprice(ws, {"material": "tg135", "inner_copper_oz": 0.5})
     assert q["status"] == "estimated" and q["price"] == q["total"]
+    q = reprice(ws, {"material": "tg135", "layers": 2})                 # no inner layers, so no inner copper
+    assert "inner_copper_oz" not in q["refused"] and not any(s["key"] == "inner_copper_oz" for s in q["switches"])
     with pytest.raises(ValueError, match="Unsupported color"):
         ws.calculate(dict(ws.baseline, pcb=dict(q["settings"], color="#2d3e50ff")))
 
@@ -74,7 +77,10 @@ def test_the_command_line_treats_them_the_same_way(ws, run, unsold):
     assert (spec.color, spec.silk_color, spec.inner_copper_oz, spec.material) == ("green", "white", 0.5, "tg135")
     assert sum(w.startswith("JLC has no ") for w in pq.warnings) == 4 and list(pq.refused) == ["inner_copper_oz", "material"]
     out = run("detect", board, "-q", 5, code=NO_PRICE)
-    assert "# material: JLC has no material tg130. Choose" in out and 'color = "green"' in out and "PARTIAL TOTAL" in out
+    assert "! JLC has no material tg130. Choose" in out and "PARTIAL TOTAL" in out
+    pcb = tomllib.loads(out[out.index("[pcb]"):out.index("== PCB")])["pcb"]
+    assert (pcb["material"], pcb["inner_copper_oz"], pcb["color"]) == ("tg130", 3.5, "green")
+    assert _job_quotes({"pcb": pcb}, ws.root, ws.params, None)[1].price is None         # as refused as the board itself
     job = {"pcb": {"design": board.name, "material": "tg135", "inner_copper_oz": 1}}
     assert _job_quotes(job, ws.root, ws.params, None)[1].price
 
