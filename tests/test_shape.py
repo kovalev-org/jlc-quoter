@@ -78,6 +78,12 @@ def test_a_body_that_is_inside_out():
     assert (near.bodies, far.bodies) == (1, 2) and "1 of the 2 bodies in the mesh are inside out" in near.problems[-1]
 
 
+def test_a_mesh_in_thousands_of_pieces():
+    shape = measure(((n / 1e4, 0, 9), (20, n / 1e4, 9), (0, 20, n / 1e4)) for n in range(3000))
+    assert shape.bodies == 1 and not shape.closed
+    assert [w[:25] for w in shape.problems] == ["The file holds 3000 bodie", "The mesh isn't closed: 90"]
+
+
 def ascii_stl(tris):
     facet = "facet normal 0 0 0\nouter loop\n" + "vertex %g %g %g\n" * 3 + "endloop\nendfacet\n"
     return ("solid x\n" + "".join(facet % tuple(c for p in t for c in p) for t in tris) + "endsolid x\n").encode()
@@ -174,6 +180,21 @@ def test_3mf_units_scale_and_nested_parts(tmp_path):
     assert not mirrored.problems
     # The form took these for an assembly at 0.5 mm already, but not when they touched (2026-12-25)
     assert read_shape(threemf(f, BLOCK + block(20.5))).bodies == 2 and read_shape(threemf(f, BLOCK + block(20))).bodies == 1
+
+
+def test_3mf_that_grows_without_end(tmp_path):
+    f = tmp_path / "a.3mf"
+    copies = "".join(f'<object id="{n}"><components>{f"""<component objectid="{n + 1}"/>""" * 10}</components></object>' for n in range(18))
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("3D/3dmodel.model", '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'
+                                       f'{copies}<object id="18"/></resources><build><item objectid="0"/></build></model>')
+    with pytest.raises(ValueError, match="a.3mf: .* too many triangles or copies"):
+        read_shape(f)
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("3D/3dmodel.model", "")
+        z.infolist()[0].file_size = 2 ** 30
+    with pytest.raises(ValueError, match="more than 512 MB"):
+        read_shape(f)
 
 
 def test_step(tmp_path):

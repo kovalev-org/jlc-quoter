@@ -153,8 +153,6 @@ def agent_report(args, params):
         result = analyze(ws, dict(files=files, name=board.stem, qty=args.qty))
         ws.db.save()
     dest = Path(args.output or board.with_suffix(".quote.html")).resolve()
-    if dest.suffix.lower() != ".html":
-        raise ValueError("Use an .html report destination.")
     dest.write_text(snapshot(ws, result))
     print(json.dumps(dict(result, report_path=str(dest)), allow_nan=False))
     return result

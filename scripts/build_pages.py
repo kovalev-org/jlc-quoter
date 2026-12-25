@@ -119,4 +119,6 @@ if __name__ == "__main__":
     args.output.mkdir(exist_ok=True, parents=True)
     (args.output / ".nojekyll").touch()
     documentation(args.output)
+    # The app was at the root once, and links to reports are still around
+    (args.output / "review.html").write_text('<!doctype html><script>location.replace("app/review.html" + location.hash)</script>\n')
     browser_app(args.output / "app", args.packages)

@@ -56,6 +56,12 @@ def _numbers(text: str) -> list[int]:
         raise argparse.ArgumentTypeError(f"expected whole numbers, like 5 or 5,10,50, not {text!r}") from None
 
 
+def _html(name: str) -> Path:
+    if not name.lower().endswith(".html"):      # it could be a model that this would overwrite
+        raise argparse.ArgumentTypeError(f"the page needs a name that ends in .html, not {name!r}")
+    return Path(name)
+
+
 def print_quote(title: str, q: Quote, per: int | None = None, unit: str = "board", facts: Iterable[str] = ()) -> None:
     print(f"== {title}")
     for l in q.lines:
@@ -151,7 +157,7 @@ def show_order(job: dict, folder: Path, a, p: dict, db: PartDB | None = None) ->
         raise errors[0]
     if a.html:
         from .reports import page
-        Path(a.html).write_text(page("prints", "savedOrder", orders[0][1]))
+        a.html.write_text(page("prints", "savedOrder", orders[0][1]))
     if a.json:
         print(json.dumps(dict(currency="USD", excludes=EXCLUDES, orders=[order for _, order in orders])))
     elif len(orders) == 1:
@@ -404,7 +410,7 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--cpl")
     s.add_argument("--lookup", action="store_true", help="look up uncached component codes online")
     s.add_argument("-q", "--qty", type=int, default=5)
-    s.add_argument("-o", "--output", help="HTML destination, default <board>.quote.html")
+    s.add_argument("-o", "--output", type=_html, help="HTML destination, default <board>.quote.html")
 
     s = sub.add_parser("web", help="local interactive quote workspace")
     s.add_argument("--port", type=int, default=8765)
@@ -466,7 +472,7 @@ def main(argv: list[str] | None = None) -> None:
     for name in ("pcb", "quote", "print"):
         sp = sub.choices[name]
         sp.add_argument("--json", action="store_true", help="print the result as JSON")
-        sp.add_argument("--html", metavar="FILE", help="also write the result as a web page that needs no server")
+        sp.add_argument("--html", type=_html, metavar="FILE", help="also write the result as a web page that needs no server")
         if name != "print":
             sp.set_defaults(to=None, compare=False)
         if name != "pcb":

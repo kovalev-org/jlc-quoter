@@ -11,6 +11,7 @@ import re
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from itertools import chain, islice
 from pathlib import Path
@@ -26,6 +27,7 @@ Box = tuple[Point, Point]
 # Closer ones passed at 0.5 mm (STL) and when they were touching or enclosed, but not always.
 APART_MM = {".stl": 2.0, ".3mf": 0.5, ".obj": None}
 FORMATS = (".stl", ".step", ".stp", ".obj", ".3mf")
+MANY = 3_000_000        # pairs of bodies to compare, a second of work. Triangles that share no corners are bodies of their own
 FLAT = 1e-9             # cm3: no more than rounding makes of a surface without a volume
 UNITS = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0, "inch": 25.4, "foot": 304.8, "meter": 1000.0}
 
@@ -101,9 +103,9 @@ def measure(triangles: Iterable[Triangle], apart_mm: float | None = APART_MM[".s
     bodies = 1
     if apart_mm and len(boxes) > 1:
         bodies = _apart(boxes, apart_mm)
-        if bodies == 1:
-            problems.append(f"The file holds {len(boxes)} bodies close to or inside each other. If JLC3DP's form calls that an "
-                            "assembly, it gives no price until the file is split")
+        if bodies < 2:
+            problems.append(f"The file holds {len(boxes)} bodies{' close to or inside each other' if bodies else ''}. If JLC3DP's "
+                            "form calls that an assembly, it gives no price until the file is split")
     if flipped:
         problems.append(f"{flipped} of the {len(boxes)} bodies in the mesh are inside out. Their volume is subtracted, as JLC3DP's "
                         "form does, so the price is too low. Repair the file before you order")
@@ -112,7 +114,7 @@ def measure(triangles: Iterable[Triangle], apart_mm: float | None = APART_MM[".s
                         "that point different ways. Its volume, and so the price, can be wrong. Repair it before you order")
     elif volume < 0:
         problems.append("The mesh is inside out (all faces point inwards)")
-    return Shape(abs(volume) / 6e3, area / 200, size, problems, bodies, closed=not loose)
+    return Shape(abs(volume) / 6e3, area / 200, size, problems, max(bodies, 1), closed=not loose)
 
 
 def joined(count: int, pairs: Iterable[tuple[int, int]]) -> list[int]:
@@ -132,10 +134,11 @@ def joined(count: int, pairs: Iterable[tuple[int, int]]) -> list[int]:
     return first
 
 
-def _bodies(points: list[Point], edges: Iterable[tuple[int, int]], volumes: dict[int, float]) -> tuple[list[Box], int]:
+def _bodies(points: list[Point], edges: dict[tuple[int, int], int], volumes: dict[int, float]) -> tuple[list[Box], int]:
     """The boxes around the bodies of a mesh, and how many of these are inside out. The skin of a hollow space faces the
-    other way too, but inside another body."""
+    other way too, but inside another body. An open mesh has no inside."""
     body = joined(len(points), edges)
+    is_open = {body[i] for (i, _), n in edges.items() if n}
     corners: dict[int, list[Point]] = {}
     for b, point in zip(body, points):
         corners.setdefault(b, []).append(point)
@@ -143,8 +146,8 @@ def _bodies(points: list[Point], edges: Iterable[tuple[int, int]], volumes: dict
     for n, v in volumes.items():
         volume[body[n]] += v
     outwards = sum(volumes.values())
-    boxes = [_box(corners[b]) for b, v in volume.items() if v * outwards > 0]
-    inwards = [_box(corners[b]) for b, v in volume.items() if v * outwards < 0]
+    boxes = [_box(corners[b]) for b, v in volume.items() if v * outwards > 0 or v and b in is_open]
+    inwards = [_box(corners[b]) for b, v in volume.items() if v * outwards < 0 and b not in is_open]
     flipped = [(low, high) for low, high in inwards
                if not any(a[0] <= low[0] and a[1] <= low[1] and a[2] <= low[2]
                           and high[0] <= b[0] and high[1] <= b[1] and high[2] <= b[2] for a, b in boxes)]
@@ -211,18 +214,20 @@ def _box(points: list[Point]) -> Box:
 
 
 def _apart(boxes: list[Box], gap: float) -> int:
-    """How many bodies, or groups of them, have at least `gap` mm between their boxes."""
+    """How many bodies, or groups of them, have at least `gap` mm between their boxes. 0: too many to find out."""
     spread = [max(high[a] for _, high in boxes) - min(low[a] for low, _ in boxes) for a in range(3)]
     x = spread.index(max(spread))
     y, z = (x + 1) % 3, (x + 2) % 3
     boxes = sorted(boxes, key=lambda box: box[0][x])
+    starts = [low[x] for low, _ in boxes]
+    ends = [bisect_left(starts, high[x] + gap) for _, high in boxes]        # the first box that is far enough along x
+    if sum(ends) - len(boxes) * (len(boxes) + 1) // 2 > MANY:
+        return 0
 
     def near():
         for i, (low, high) in enumerate(boxes):
-            for j in range(i + 1, len(boxes)):
+            for j in range(i + 1, ends[i]):
                 low2, high2 = boxes[j]
-                if low2[x] - high[x] >= gap:
-                    break
                 if low2[y] - high[y] < gap and low[y] - high2[y] < gap and low2[z] - high[z] < gap and low[z] - high2[z] < gap:
                     yield i, j
     return len(set(joined(len(boxes), near())))
@@ -326,7 +331,10 @@ class _Model:
 
 def _3mf(data: bytes) -> Iterable[Triangle]:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        parts = {"/" + n: ET.fromstring(z.read(n), ET.XMLParser(target=_Model())) for n in z.namelist() if n.lower().endswith(".model")}
+        models = [i for i in z.infolist() if i.filename.lower().endswith(".model")]
+        if sum(i.file_size for i in models) > 2 ** 29:
+            raise ValueError("the 3MF file unpacks to more than 512 MB")
+        parts = {"/" + i.filename: ET.fromstring(z.read(i), ET.XMLParser(target=_Model())) for i in models}
     main = next((n for n, model in parts.items() if model.build), None)
     if main is None:
         raise ValueError("the 3MF file has nothing on its build plate")
@@ -349,9 +357,13 @@ def _3mf(data: bytes) -> Iterable[Triangle]:
         for points, faces in chain([(points, faces)], *(walk(name, c, depth + 1) for c in components)):
             yield place(points, faces, a.get("transform"))
 
+    size = 0
     for item in parts[main].build:
         for points, faces in walk(main, item):
-            points = [tuple(scale * c for c in p) for p in points]
+            size += 100 + len(faces)            # copies of copies add up quickly, even of nothing
+            if size > 5_000_000:
+                raise ValueError("the 3MF file has too many triangles or copies of its parts")
+            points =[tuple(scale * c for c in p) for p in points]
             for a, b, c in faces:
                 yield points[a], points[b], points[c]
 

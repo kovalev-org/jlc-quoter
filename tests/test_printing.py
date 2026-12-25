@@ -210,6 +210,9 @@ def test_order_as_a_web_page(run, tmp_path):
     saved = json.loads(html.split("window.savedOrder=")[1].split(";\n")[0])
     assert [i["kind"] for i in saved["items"]] == ["pcb", "print"] and len(saved["items"][1]["materials"]) >= 38
     run("quote", job, "--html", page, "-q", "5,10", code="error: --html takes one quantity")
+    order = job.read_text()
+    run("quote", job, "--html", job, code=2)             # like `jlcq print --html *.stl`, it would overwrite the user's file
+    assert job.read_text() == order
 
 
 def test_model_files_in_an_order(run, tmp_path):
