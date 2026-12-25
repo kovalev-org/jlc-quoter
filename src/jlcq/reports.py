@@ -72,7 +72,7 @@ def reprice(ws, changes):
         data[section][key] = value
         data["unsold"].pop(key, None)
     quote = ws.calculate(data)
-    known = quote["refused"]
+    known = {**data["unsold"], **quote["refused"]}
     quote["breaks"] = {}
     for n in ws.quantities:
         try:

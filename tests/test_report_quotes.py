@@ -65,7 +65,8 @@ def test_detected_values_jlc_lacks(ws, run, unsold):
     q = reprice(ws, {"material": "tg135", "inner_copper_oz": 0.5})
     assert q["status"] == "estimated" and q["price"] == q["total"]
     q = reprice(ws, {"material": "tg135", "layers": 2})                 # no inner layers, so no inner copper
-    assert "inner_copper_oz" not in q["refused"] and not any(s["key"] == "inner_copper_oz" for s in q["switches"])
+    offered = {s["key"]: [o["value"] for o in s["options"]] for s in q["switches"]}
+    assert "inner_copper_oz" not in q["refused"] and "inner_copper_oz" not in offered and 4 in offered["layers"]
     with pytest.raises(ValueError, match="Unsupported color"):
         ws.calculate(dict(ws.baseline, pcb=dict(q["settings"], color="#2d3e50ff")))
 
