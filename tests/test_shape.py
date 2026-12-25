@@ -71,13 +71,15 @@ def flipped(tris):
     return [t[::-1] for t in tris]
 
 
-def test_a_body_that_is_inside_out():
+def test_a_body_that_is_inside_out(monkeypatch):
     # The form measured both as 4.625 cm3, the difference, and called the second one an assembly (2026-12-25)
     near, far = measure(BLOCK + flipped(block(20.5, size=15))), measure(BLOCK + flipped(block(60, size=15)))
     assert near.volume_cm3 == far.volume_cm3 == pytest.approx(4.625)
     assert (near.bodies, far.bodies) == (1, 2) and "1 of the 2 bodies in the mesh are inside out" in near.problems[-1]
     row = [t for n in range(8) for t in block(n * 30) + flipped(block(n * 30 + (5 if n % 2 else 15), 5, 5, size=10))]
     assert "4 of the 12 bodies" in measure(row).problems[-1]          # every other one is a hollow space
+    monkeypatch.setattr("jlcq.shape.MANY", 3)
+    assert "too many bodies to tell" in measure(row).problems[-1]
 
 
 def test_a_mesh_in_thousands_of_pieces():
@@ -111,6 +113,7 @@ def test_ascii_stl_and_obj():
     approx(read_shape("a.obj", obj(CUBE, quads=True)), 27, 54, (30, 30, 30))
     with pytest.raises(ValueError, match="a point or a part that isn't in it"):
         read_shape("a.obj", obj_file([(0, 0, 0), (30, 0, 0), (0, 30, 0), (0, 0, 30)], [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]))
+    assert read_shape("a.obj", b"# made by hand\n" + obj(CUBE).replace(b"\nf ", b" # corner\r\nf \\\r\n ")) == read_shape("a.obj", obj(CUBE))
     with pytest.raises(ValueError, match="in capitals"):       # "Failed to parse", says the form
         read_shape("a.stl", ascii_stl(CUBE).upper())
 
@@ -186,7 +189,17 @@ def test_3mf_units_scale_and_nested_parts(tmp_path):
     assert read_shape(threemf(f, BLOCK + block(20.5))).bodies == 2 and read_shape(threemf(f, BLOCK + block(20))).bodies == 1
 
 
-def test_3mf_that_grows_without_end(tmp_path):
+def test_3mf_with_a_point_outside_every_object(tmp_path):
+    f = threemf(tmp_path / "a.3mf", CUBE)
+    with zipfile.ZipFile(f) as z:
+        parts = {name: z.read(name) for name in z.namelist()}
+    with zipfile.ZipFile(f, "w") as z:
+        for name, part in parts.items():
+            z.writestr(name, part.replace(b"<resources>", b'<resources><vertex x="1" y="1" z="1"/><component objectid="1"/>'))
+    approx(read_shape(f), 27, 54, (30, 30, 30))
+
+
+def test_3mf_that_grows_without_end(tmp_path, monkeypatch):
     f = tmp_path / "a.3mf"
     copies = "".join(f'<object id="{n}"><components>{f"""<component objectid="{n + 1}"/>""" * 10}</components></object>' for n in range(18))
     with zipfile.ZipFile(f, "w") as z:
@@ -194,6 +207,9 @@ def test_3mf_that_grows_without_end(tmp_path):
                                        f'{copies}<object id="18"/></resources><build><item objectid="0"/></build></model>')
     with pytest.raises(ValueError, match="a.3mf: .* too many triangles or copies"):
         read_shape(f)
+    monkeypatch.setattr("jlcq.shape.LARGE", 1000)
+    with pytest.raises(ValueError, match="a.3mf: .* too many triangles or copies"):         # points count as well
+        read_shape(threemf(f, [((n, 0, 0), (n, 1, 0), (n, 0, 1)) for n in range(300)]))
     with zipfile.ZipFile(f, "w") as z:
         z.writestr("3D/3dmodel.model", "")
         z.infolist()[0].file_size = 2 ** 30

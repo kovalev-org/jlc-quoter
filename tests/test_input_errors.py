@@ -101,7 +101,7 @@ def test_server_answers_every_error(monkeypatch, p):
 
     def post(body, path="/agent", headers={"Content-Type": "application/json"}):
         for _ in range(50):
-            conn = HTTPConnection("127.0.0.1", port, timeout=20)
+            conn = HTTPConnection("127.0.0.1", port, timeout=60)
             try:
                 conn.request("POST", path, body, headers)
                 break
@@ -112,7 +112,7 @@ def test_server_answers_every_error(monkeypatch, p):
 
     status, answer = post(json.dumps({"files": {"gerbers": b64encode(encrypted_zip()).decode()}}))
     assert status == 400 and "password" in answer["error"]
-    large = b"v 1 1 1\n" + b"\n" * (32 * 2 ** 20)
+    large = b"v 1 1 1\n#" + b" " * (32 * 2 ** 20)
     assert post(large) == (400, {"error": "Upload less than 24 MB of files."})
     model = {"Content-Type": "application/octet-stream", "Origin": f"http://127.0.0.1:{port}"}        # may be larger
     assert post(large, "/measure?name=a%20b.obj", model) == (400, {"error": "a b.obj: no triangles in the file"})

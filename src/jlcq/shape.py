@@ -11,8 +11,9 @@ import re
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
+from heapq import heappop, heappush
 from itertools import chain, islice
 from pathlib import Path
 from typing import Iterable
@@ -28,6 +29,7 @@ Box = tuple[Point, Point]
 APART_MM = {".stl": 2.0, ".3mf": 0.5, ".obj": None}
 FORMATS = (".stl", ".step", ".stp", ".obj", ".3mf")
 MANY = 3_000_000        # pairs of bodies to compare, a second of work. Triangles that share no corners are bodies of their own
+LARGE = 7_500_000       # points and triangles in a 3MF file with every copy counted, for some 5 million triangles
 FLAT = 1e-9             # cm3: no more than rounding makes of a surface without a volume
 UNITS = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0, "inch": 25.4, "foot": 304.8, "meter": 1000.0}
 
@@ -106,7 +108,10 @@ def measure(triangles: Iterable[Triangle], apart_mm: float | None = APART_MM[".s
         if bodies < 2:
             problems.append(f"The file holds {len(boxes)} bodies{' close to or inside each other' if bodies else ''}. If JLC3DP's "
                             "form calls that an assembly, it gives no price until the file is split")
-    if flipped:
+    if flipped is None:
+        problems.append("The mesh has too many bodies to tell its hollow spaces from bodies that are inside out. JLC3DP's form "
+                        "subtracts the volume of both, so the price is too low if there are any of the second kind")
+    elif flipped:
         problems.append(f"{flipped} of the {len(boxes)} bodies in the mesh are inside out. Their volume is subtracted, as JLC3DP's "
                         "form does, so the price is too low. Repair the file before you order")
     if loose := sum(n != 0 for n in edges.values()):
@@ -134,9 +139,9 @@ def joined(count: int, pairs: Iterable[tuple[int, int]]) -> list[int]:
     return first
 
 
-def _bodies(points: list[Point], edges: dict[tuple[int, int], int], volumes: dict[int, float]) -> tuple[list[Box], int]:
-    """The boxes around the bodies of a mesh, and how many of these are inside out. The skin of a hollow space faces the
-    other way too, but inside another body. An open mesh has no inside."""
+def _bodies(points: list[Point], edges: dict[tuple[int, int], int], volumes: dict[int, float]) -> tuple[list[Box], int | None]:
+    """The boxes around the bodies of a mesh, and how many of these are inside out (None: too many to find out). The skin of
+    a hollow space faces the other way too, but inside another body. An open mesh has no inside."""
     body = joined(len(points), edges)
     is_open = {body[i] for (i, _), n in edges.items() if n}
     corners: dict[int, list[Point]] = {}
@@ -151,11 +156,14 @@ def _bodies(points: list[Point], edges: dict[tuple[int, int], int], volumes: dic
     if not inwards:
         return boxes, 0
     x = _longest(boxes)
-    ahead, around, flipped = sorted(boxes, key=lambda box: -box[0][x]), [], []
+    ahead, around, flipped, pairs = sorted(boxes, key=lambda box: -box[0][x]), [], [], 0
     for low, high in sorted(inwards, key=lambda box: box[0][x]):        # `around`: the bodies that are there at this x
         while ahead and ahead[-1][0][x] <= low[x]:
             around.append(ahead.pop())
         around = [box for box in around if box[1][x] >= low[x]]
+        pairs += len(around)
+        if pairs > MANY:
+            return boxes, None
         if not any(a[0] <= low[0] and a[1] <= low[1] and a[2] <= low[2]
                    and high[0] <= b[0] and high[1] <= b[1] and high[2] <= b[2] for a, b in around):
             flipped.append((low, high))
@@ -265,8 +273,8 @@ def _stl(data: bytes) -> Iterable[Triangle]:
 
 def _obj(data: bytes) -> Iterable[Triangle]:
     points: list[Point] = []
-    for line in io.BytesIO(data):
-        word, *rest = line.split() or [b""]
+    for line in io.BytesIO(re.sub(rb"\\\r?\n", b" ", data)):         # a backslash continues a line
+        word, *rest = line.split(b"#", 1)[0].split() or [b""]
         if word == b"v":
             points.append(tuple(map(float, rest[:3])))
         elif word == b"f":
@@ -290,26 +298,60 @@ def _cut(corners: list[Point]) -> Iterable[Triangle]:
             yield from halves
             return
     up = tuple(map(sum, zip(*(_normal(corners[0], b, c) for b, c in zip(corners[1:], corners[2:])))))
+    left = len(corners)
+    before, after = [n - 1 for n in range(left)], [n + 1 for n in range(left)]
+    before[0], after[-1], first = left - 1, 0, 0
+    # Along the axis in the face on which the corners spread most, few of them are beside an ear
+    along = max(([_dot(_cross(up, axis), corner) for corner in corners] for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1))),
+                key=lambda values: max(values) - min(values))
+    order = sorted(range(left), key=along.__getitem__)
+    places = [along[n] for n in order]
+    ears: list[tuple[float, int, int, int]] = []        # the corners that point outwards, by the length of the cut
+    inner: dict[int, list] = {}                         # the others, each with the ears that it lies in
 
-    def ear(n: int) -> tuple[Triangle, float]:
-        """Corner n with its neighbours, and which way it points: above 0 is outwards."""
-        triangle = corners[n - 1], corners[n], corners[(n + 1) % len(corners)]
-        return triangle, _dot(up, _normal(*triangle))
-
-    ears = [ear(n) for n in range(len(corners))]
-    while len(corners) > 3:
-        inner = [corner for corner, (_, outwards) in zip(corners, ears) if outwards <= 0]       # only these can lie in an ear
-        for n in sorted(range(len(ears)), key=lambda n: math.dist(ears[n][0][0], ears[n][0][2])):
-            (a, b, c), outwards = ears[n]
-            if outwards > 0 and not any(all(_dot(up, _normal(p, q, r)) > 0 for p, q in ((a, b), (b, c), (c, a))) for r in inner):
-                break
+    def look(n: int) -> None:
+        a, c = before[n], after[n]
+        if _dot(up, _normal(corners[a], corners[n], corners[c])) > 0:
+            heappush(ears, (math.dist(corners[a], corners[c]), n, a, c))
+            free(n)
         else:
-            n = 1               # not a proper outline: any cut will do
-        yield ears[n][0]
-        del corners[n], ears[n]
-        for n in n - 1, n % len(corners):
-            ears[n] = ear(n)
-    yield tuple(corners)
+            inner.setdefault(n, [])
+
+    def free(n: int) -> None:
+        for ear in inner.pop(n, ()):
+            heappush(ears, ear)
+
+    def blocker(*ear: int) -> int | None:
+        a, b, c = (corners[n] for n in ear)
+        low, *_, high = sorted(along[n] for n in ear)
+        for n in order[bisect_left(places, low):bisect_right(places, high)]:
+            if n in inner and all(_dot(up, _normal(p, q, corners[n])) > 0 for p, q in ((a, b), (b, c), (c, a))):
+                return n
+        return None
+
+    for n in range(left):
+        look(n)
+    while left > 3:
+        if ears:
+            _, n, a, c = ear = heappop(ears)
+            if (before[n], after[n]) != (a, c):         # cut off, or a neighbour was
+                continue
+            if (other := blocker(a, n, c)) is not None:
+                inner[other].append(ear)
+                continue
+        else:
+            n = after[first]                # not a proper outline: any cut will do
+            a, c = before[n], after[n]
+            free(n)
+        yield corners[a], corners[n], corners[c]
+        left -= 1
+        after[a], before[c] = c, a
+        before[n] = after[n] = -1
+        if n == first:
+            first = c
+        look(a)
+        look(c)
+    yield tuple(corners[n] for n in (first, after[first], before[first]))
 
 
 CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
@@ -320,6 +362,7 @@ class _Model:
     """Collects one .model part of a 3MF file while it is read. As a tree, a million triangles would take a gigabyte."""
     def __init__(self):
         self.unit, self.build = "millimeter", []
+        self.points, self.faces, self.components = [], [], []       # what stands outside an object is nowhere
         self.objects = {}           # id: (points, faces, components)
 
     def start(self, tag, a):
@@ -354,7 +397,7 @@ def _3mf(data: bytes) -> Iterable[Triangle]:
     main = next((n for n, model in parts.items() if model.build), None)
     if main is None:
         raise ValueError("the 3MF file has nothing on its build plate")
-    scale = UNITS[parts[main].unit]
+    scale, size = UNITS[parts[main].unit], 0
 
     def place(points, faces, transform):
         if not transform:
@@ -366,19 +409,19 @@ def _3mf(data: bytes) -> Iterable[Triangle]:
 
     def walk(name, a, depth=0):
         """The triangles of a build item or component as (points, index triples). `name`: the part of the file it stands in."""
+        nonlocal size
         if depth > 20:
             raise ValueError("the 3MF file nests its parts in a circle")
         name = a.get(ELSEWHERE, name)
         points, faces, components = parts[name].objects[a["objectid"]]
+        size += 100 + len(points) + len(faces)      # copies of copies add up quickly, even of nothing
+        if size > LARGE:
+            raise ValueError("the 3MF file has too many triangles or copies of its parts")
         for points, faces in chain([(points, faces)], *(walk(name, c, depth + 1) for c in components)):
             yield place(points, faces, a.get("transform"))
 
-    size = 0
     for item in parts[main].build:
         for points, faces in walk(main, item):
-            size += 100 + len(faces)            # copies of copies add up quickly, even of nothing
-            if size > 5_000_000:
-                raise ValueError("the 3MF file has too many triangles or copies of its parts")
             points = [tuple(scale * c for c in p) for p in points]
             for a, b, c in faces:
                 yield points[a], points[b], points[c]
