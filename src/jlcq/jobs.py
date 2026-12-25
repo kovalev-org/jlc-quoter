@@ -1,13 +1,31 @@
-"""Shared production-file to quote pipeline for CLI and browser."""
+"""From an order (the sections of a job file) to its quotes, for the command line and the browser."""
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import bom as B
-from .model import PcbaSpec, PcbSpec, assumed_finish, economic_refusal, pcba_defaults_from_pcb, quote_pcb, quote_pcba
+from .model import (PcbaSpec, PcbSpec, Quote, assumed_finish, economic_refusal, pcba_defaults_from_pcb, quote_pcb,
+                    quote_pcba)
 from .parts import PartDB
+from .printing import PrintSpec, compare, delivery, quote_print
+from .shape import read_shape
+
+
+EXCLUDES = ["shipping", "taxes", "coupons"]
+
+
+@dataclass
+class Item:
+    """One thing on the order: the bare boards, their assembly, or one kind of printed part."""
+    kind: str            # pcb | assembly | print
+    title: str
+    qty: int
+    unit: str            # board | panel | piece
+    quote: Quote
+    bom: B.BomStats | None = None
+    spec: PrintSpec | None = None
 
 
 def _min_pcb_qty(n: int, p: dict) -> int:
@@ -100,12 +118,10 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     # Cache only for one invocation, so edited production files take effect on the next quote.
     if cache is None:
         cache = {}
-    if qty is not None and qty <= 0:
-        raise ValueError("quantity must be positive")
     if unknown := set(job) - {"pcb", "pcba"}:
-        raise ValueError(f"unknown job keys: {sorted(unknown)} (a job has the sections [pcb] and [pcba])")
+        raise ValueError(f"unknown job keys: {sorted(unknown)} (a job has the sections [pcb], [pcba] and [[print]])")
     if not any(job.values()):
-        raise ValueError("the job is empty: it needs a [pcb] section")
+        raise ValueError("the job is empty: it needs a [pcb] or [[print]] section")
     pcb_d = dict(job.get("pcb", {}))
     a_d = dict(job.get("pcba", {}))
     design = a_d.get("design") or pcb_d.get("design")
@@ -192,6 +208,7 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
             detect_notes.append("edge_rails ignored: Economic assembly needs none")
         spec = PcbaSpec.from_dict(pcba_defaults_from_pcb(a_d, pcb))
         aq = quote_pcba(spec, p)
+        aq.incomplete = bool(stats and stats.incomplete)
         bare = pcb.panel == "none" or (pcb.panel == "jlc" and pcb.rails == "none")
         if spec.tier == "standard" and bare and edge_rails is None:
             aq.warnings.append("Standard assembly needs edge rails and fiducials. If the board has none, JLC adds them "
@@ -199,3 +216,86 @@ def _job_quotes(job: dict, job_dir: Path, p: dict, qty: int | None, db: PartDB |
     pq = quote_pcb(pcb, p)
     pq.warnings[:0] = detect_notes
     return pcb, pq, aq, stats
+
+
+def pcb_title(s: PcbSpec) -> str:
+    if s.panel == "customer" and s.boards_per_panel == 1:
+        return f"PCB {s.layers}L {s.qty} customer panels ({s.unit_w_mm:g}x{s.unit_h_mm:g}mm)"
+    if s.panel == "none":
+        return f"PCB {s.layers}L {s.width_mm:g}x{s.height_mm:g}mm x{s.qty}"
+    return (f"PCB {s.layers}L {s.qty} panels of {s.panel_x}x{s.panel_y} "
+            f"({s.unit_w_mm:g}x{s.unit_h_mm:g}mm, {s.qty * s.boards_per_panel} boards)")
+
+
+def measure(name: str, data: bytes, step_meshes: list[int] | None = None) -> dict:
+    """A model file as the fields of a [[print]] section, `problems` being what is wrong with the mesh. JLC3DP measures in
+    0.001 cm as well."""
+    s = read_shape(name, data, step_meshes)
+    return dict(name=name, volume_cm3=s.volume_cm3, area_cm2=s.area_cm2, size="x".join(f"{round(v, 2):g}" for v in s.size_mm),
+                bodies=s.bodies, problems=s.problems)
+
+
+def quote_order(job: dict, folder: Path, p: dict, qty: int | None, db: PartDB | None = None, *, cache=None) -> list[Item]:
+    """Price every section of a job. `qty` is the number of boards or, in an order without any, of each printed part."""
+    cache = {} if cache is None else cache
+    if qty is not None and qty <= 0:
+        raise ValueError("quantity must be positive")
+    parts = job.get("print", [])
+    if not isinstance(parts, list):
+        raise ValueError("write [[print]] with double brackets: an order can have several printed parts")
+    items, boards = [], None
+    if set(job) != {"print"}:
+        pcb, pq, aq, stats = _job_quotes({k: v for k, v in job.items() if k != "print"}, folder, p, qty, db, cache=cache)
+        unit = "panel" if pcb.panel == "customer" and pcb.boards_per_panel == 1 else "board"
+        boards = pcb.qty * pcb.boards_per_panel
+        items.append(Item("pcb", pcb_title(pcb), boards, unit, pq))
+        if aq:
+            boards = qty or job["pcba"].get("qty") or boards
+            items.append(Item("assembly", f"Assembly ({aq.tier}) x{boards}", boards, unit, aq, stats))
+    several_inserts = sum(bool(part.get("inserts")) for part in parts) > 1
+    for part in parts:
+        part = {"other_inserts": several_inserts, **part}
+        if file := part.pop("file", None):       # keys set in the job win over what the file measures
+            path = folder / file
+            if path not in cache:
+                cache[path] = measure(file, path.read_bytes())
+            part = {**cache[path], **part}
+        name, problems, per_board = part.pop("name", ""), part.pop("problems", []), part.pop("per_board", None)
+        if per_board is not None:
+            if boards is None or "qty" in part:
+                raise ValueError("per_board needs a [pcb] section in the same job, and no qty")
+            part["qty"] = per_board * boards
+        elif boards is None and qty is not None:
+            part["qty"] = qty
+        spec = PrintSpec.from_dict(part)
+        q = quote_print(spec, p)
+        q.warnings[:0] = problems
+        items.append(Item("print", f"{q.title}{f': {name}' if name else ''}", spec.qty, "piece", q, spec=spec))
+    return items
+
+
+def order_json(qty: int | None, items: list[Item], to: str | None, p: dict, compare_prints: bool = False) -> dict:
+    """One order for programs. `total` is null when something in it has no price or can't be ordered that way."""
+    prices = [i.quote.price for i in items]
+    complete = None not in prices
+    out = dict(qty=qty, total=round(sum(prices), 2) if complete else None, complete=complete, items=[])
+    for i in items:
+        row = dict(kind=i.kind, title=i.title, qty=i.qty, unit=i.unit, total=i.quote.price,
+                   lines=[asdict(l) for l in i.quote.lines], warnings=list(dict.fromkeys(i.quote.warnings)),
+                   refused=list(i.quote.refused.values()))
+        if i.kind == "assembly":
+            row["tier"] = i.quote.tier
+        if i.kind == "print":
+            row.update(material=i.quote.material, color=i.quote.color, finish=i.quote.finish, build_hours=i.quote.hours, kg=i.quote.kg)
+            row["spec"] = {k: v for k, v in asdict(i.spec).items() if k not in row}
+            if compare_prints:
+                row["materials"] = compare(i.spec, p)
+        if i.bom:
+            row.update(parts=[asdict(l) for l in i.bom.lines], warnings=row["warnings"] + i.bom.warnings)
+        out["items"].append(row)
+    printed = [i.quote for i in items if i.kind == "print"]
+    if printed:
+        out.update(print_prices_read=p["printing"]["read"], print_build_hours=max(q.hours for q in printed))
+        if to and not any(q.refused for q in printed):
+            out["print_delivery"] = delivery(printed, to, p)
+    return out

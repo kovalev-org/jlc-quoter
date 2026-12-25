@@ -2,9 +2,8 @@
 and the bare-PCB option prices measured on JLC's quote API (observations/pcb-options-2026-12-11.toml)."""
 from pathlib import Path
 
-import pytest
 
-from jlcq import calibrate as C, params as P
+from jlcq import calibrate as C
 from jlcq.cli import main
 from jlcq.detect import detect, pcb_fields
 from jlcq.gerbers import load
@@ -12,11 +11,6 @@ from jlcq.model import PcbSpec, quote_pcb
 
 DATA = Path(__file__).parent / "data"
 ROOT = Path(__file__).parents[1]
-
-
-@pytest.fixture
-def p():
-    return P.plain(P.load())
 
 
 def test_gerber_reader():

@@ -3,15 +3,11 @@ import zipfile
 
 import pytest
 
-from jlcq import bom, cli, params
+from jlcq import bom, cli
+from jlcq.jobs import _job_quotes
 from jlcq.gerber import Gerber, excellon
 from jlcq.parts import PartDB
 from jlcq.placements import infer_pads, read_cpl
-
-
-@pytest.fixture
-def p():
-    return params.plain(params.load())
 
 
 @pytest.fixture
@@ -42,11 +38,10 @@ def production(tmp_path):
     return board, b, c
 
 
-def test_plain_layers_and_direct_quote(production, capsys):
+def test_plain_layers_and_direct_quote(production, run):
     board, b, c = production
     assert infer_pads(board, read_cpl(c)) == {"U1": 7, "TP1": 1}
-    cli.main(["quote", str(board), "--bom", str(b), "--cpl", str(c), "--offline", "-q", "5"])
-    out = capsys.readouterr().out
+    out = run("quote", board, "--bom", b, "--cpl", c, "--offline", "-q", 5)
     assert "7 SMT + 1 THT" in out and "geometry" in out
     assert "ORDER TOTAL" in out and "40x30" in out and "Assembly (economic)" in out
 
@@ -58,14 +53,11 @@ def test_ambiguous_or_offset_placements(production):
     assert infer_pads(board, read_cpl(c)) == {"TP1": 1}
 
 
-def test_unpriced_component(production, capsys):
+def test_unpriced_component(production, run):
     board, b, c = production
     b.write_text("part,Designator\nunknown,U1\n")
-    args = ["quote", str(board), "--bom", str(b), "--cpl", str(c), "--offline"]
-    cli.main(args)
-    assert "PARTIAL TOTAL" in capsys.readouterr().out
-    cli.main(args + ["-q", "5,10"])
-    assert capsys.readouterr().out.count("incomplete:") == 2
+    for more, text in ([], "PARTIAL TOTAL"), (["-q", "5,10"], "incomplete:"):
+        assert text in run("quote", board, "--bom", b, "--cpl", c, "--offline", *more, code=cli.NO_PRICE)
 
 
 def test_pool_before_price_break_and_loss(tmp_path, p):
@@ -75,7 +67,7 @@ def test_pool_before_price_break_and_loss(tmp_path, p):
     db.data["C1"] = dict(lcsc="C1", type="extended", jlc_detail=True, jlc_loss=3,
                          jlc_ladder=[[1, 1], [20, .5]], std_only=True, xray=True)
     job = {"pcba": {"bom": b.name}}
-    _, _, aq, st = cli._job_quotes(job, tmp_path, p, 5, db)
+    _, _, aq, st = _job_quotes(job, tmp_path, p, 5, db)
     assert len(st.lines) == 1 and st.lines[0].buy == 21 and st.parts_cost == 10.5
     assert st.tier == "standard" and st.sides == 2 and aq.items()["xray"] > 0
 
@@ -103,8 +95,8 @@ def test_panel_bom_counted_once(production, monkeypatch, p):
     report = Report(spec=dict(size="40x30", panel="customer", panel_boards=2, layers=2, finish="hasl_lead_free"))
     monkeypatch.setattr("jlcq.jobs._detect_files", lambda paths: report)
     job = {"pcb": {"gerbers": board.name}, "pcba": {"bom": b.name, "cpl": c.name}}
-    pcb, _, _, st = cli._job_quotes(job, board.parent, p, None)
+    pcb, _, _, st = _job_quotes(job, board.parent, p, None)
     assert pcb.qty == 5 and st.lines[0].buy == 5
     job["pcb"]["panel_x"] = 2
-    _, _, _, st = cli._job_quotes(job, board.parent, p, None)
+    _, _, _, st = _job_quotes(job, board.parent, p, None)
     assert st.lines[0].buy == 10

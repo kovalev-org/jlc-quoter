@@ -1,14 +1,7 @@
 """Addressing, fitting and saving single parameters."""
 import copy
 
-import pytest
-
 from jlcq import cli, params as P
-
-
-@pytest.fixture
-def p():
-    return P.plain(P.load())
 
 
 def test_params_with_dots_in_keys(p):
@@ -29,8 +22,16 @@ def test_calibrate_writes_small_rates(tmp_path, monkeypatch):
     assert P.get(P.load(copy), "pcb.designs.per_extra_design") == 3.1e-05
 
 
-def test_calibrate_help_example_matches_params(capsys):
-    with pytest.raises(SystemExit):
-        cli.main(["calibrate", "--help"])
-    example = capsys.readouterr().out.split("e.g. '")[1].split("'")[0]
-    assert P.match(P.plain(P.load()), [example])
+def test_a_params_file_from_before_the_prints(run, tmp_path, p):
+    old = P.load()
+    del old["printing"]
+    text = P.tomlkit.dumps(old).replace("[pcb]\n", "[pcb]\nspare = { a = 1,\n  b = 2 }\n", 1)       # over two lines, as they had
+    assert "b = 2 }" in text
+    (tmp_path / "mine.toml").write_text(text)
+    assert run("--params", tmp_path / "mine.toml", "pcb") == run("pcb")
+    assert P.rates(tmp_path / "mine.toml")["printing"] == p["printing"]
+
+
+def test_calibrate_help_example_matches_params(run, p):
+    example = run("calibrate", "--help").split("e.g. '")[1].split("'")[0]
+    assert P.match(p, [example])

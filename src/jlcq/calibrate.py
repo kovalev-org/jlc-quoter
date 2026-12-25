@@ -5,12 +5,12 @@ Observation files (observations/*.toml) hold any number of quotes:
     [[quote]]
     name = "2L 100x100 q30"
     date = "2026-12-07"
-    kind = "pcb"                 # pcb | pcba
-    [quote.spec]                 # PcbSpec fields (pcb) or {pcb = {...}, pcba = {...}} (pcba)
+    kind = "pcb"                 # pcb | pcba | print
+    [quote.spec]                 # PcbSpec fields (pcb), {pcb = {...}, pcba = {...}} (pcba) or PrintSpec fields (print)
     layers = 2
     size = "100x100"
     qty = 30
-    [quote.observed]             # JLC's numbers; total and/or any line-item keys
+    [quote.observed]             # JLC's numbers: total and/or any line-item keys, for prints also the build `hours`
     total = 7.9
     board = 7.9
 
@@ -24,10 +24,10 @@ import math
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from . import params as P
 from .model import PcbaSpec, PcbSpec, Quote, pcba_defaults_from_pcb, quote_pcb, quote_pcba
+from .printing import PrintSpec, quote_print
 
 
 @dataclass
@@ -67,11 +67,19 @@ def predict(o: Obs, p: dict) -> Quote:
         # Assembly lines keep their keys; the board's own quote is added as "pcb.<key>".
         pcb = PcbSpec.from_dict({"flying_probe": True, **o.spec.get("pcb", {})})
         return quote_pcba(PcbaSpec.from_dict(pcba_defaults_from_pcb(o.spec["pcba"], pcb)), p)
+    if o.kind == "print":
+        q = quote_print(PrintSpec.from_dict(o.spec), p)
+        if q.refused:
+            raise ValueError(f"{o.name}: {'; '.join(q.refused.values())}")
+        return q
     raise ValueError(f"unknown kind {o.kind!r}")
 
 
 def predict_items(o: Obs, p: dict) -> dict[str, float]:
-    items = predict(o, p).items()
+    q = predict(o, p)
+    items = q.items()
+    if o.kind == "print":
+        items["hours"] = q.hours
     if o.kind == "pcba" and any(k.startswith("pcb.") for k in o.observed):
         pcb = PcbSpec.from_dict({"flying_probe": True, "auto_confirm_file": False, **o.spec.get("pcb", {})})
         items.update({f"pcb.{k}": v for k, v in quote_pcb(pcb, P.as_of(p, o.date)).items().items()})

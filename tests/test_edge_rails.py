@@ -1,13 +1,6 @@
 """Edge rails that JLC adds to a board for Standard assembly."""
-import pytest
 
-from jlcq import params as P
 from jlcq.jobs import _job_quotes
-
-
-@pytest.fixture
-def p():
-    return P.plain(P.load())
 
 
 def test_board_size_with_rails(p, tmp_path):

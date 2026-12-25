@@ -7,50 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from jlcq import bom, cli, params, parts
+from jlcq import cli, parts
 from jlcq.parts import PartDB
-from jlcq.web import Workspace
 
 BOARD = str(Path(__file__).parent / "data/plain2-gerbers.zip")
 DAY = 86400
-
-
-@pytest.fixture(scope="module")
-def p():
-    return params.plain(params.load())
-
-
-@pytest.fixture
-def analyze(tmp_path, p):
-    """analyze(BOM text, boards, part data)"""
-    def run(text, boards=5, db=None):
-        f = tmp_path / "bom.csv"
-        f.write_text(text)
-        return bom.analyze(f, boards, p, db)
-    return run
-
-
-@pytest.fixture
-def db(tmp_path):
-    """db({code: fields}, **PartDB options) with a cache file"""
-    def make(data, **kw):
-        f = tmp_path / "parts.json"
-        f.write_text(json.dumps({c: dict(dict(lcsc=c, fetched_at=time.time()), **r) for c, r in data.items()}))
-        return PartDB(f, **kw)
-    return make
-
-
-@pytest.fixture
-def run(capsys):
-    def run(*args):
-        cli.main([str(a) for a in args])
-        return capsys.readouterr().out
-    return run
-
-
-@pytest.fixture
-def ws(tmp_path, p):
-    return Workspace(tmp_path, p)
 
 
 def test_part_not_in_assembly_library(analyze, db):

@@ -7,11 +7,6 @@ from jlcq import bom, calibrate as C, model as M, params as P, probe
 from jlcq.model import PcbaSpec, PcbSpec, quote_pcb, quote_pcba
 
 
-@pytest.fixture
-def p():
-    return P.plain(P.load())
-
-
 def test_promo_2layer(p):
     assert quote_pcb(PcbSpec(layers=2, width_mm=100, height_mm=100, qty=5), p).total == 2.0
     assert quote_pcb(PcbSpec(layers=2, width_mm=102, height_mm=102, qty=10), p).total == 5.0

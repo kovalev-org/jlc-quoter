@@ -10,16 +10,16 @@ from http.client import HTTPConnection
 
 import pytest
 
-from jlcq import cli, params, reports
+from jlcq import cli, reports
 from jlcq.jobs import _job_quotes
 from jlcq.model import PcbSpec
 from jlcq.web import serve
 
 
-def encrypted_zip():
+def encrypted_zip(name="board.gtl"):
     raw = io.BytesIO()
     with zipfile.ZipFile(raw, "w") as z:
-        z.writestr("board.gtl", "x")
+        z.writestr(name, "x")
     raw = bytearray(raw.getvalue())
     raw[6] |= 1                                    # the "encrypted" flag, in both headers
     raw[raw.find(b"PK\x01\x02") + 8] |= 1
@@ -44,6 +44,10 @@ def test_user_mistakes_end_in_one_error_line(tmp_path):
     damaged.write_bytes(raw)
     with pytest.raises(SystemExit, match="error: .*decompressing"):
         cli.main(["quote", str(damaged), "--offline"])
+    model = tmp_path / "part.3mf"
+    model.write_bytes(encrypted_zip("3D/3dmodel.model"))
+    with pytest.raises(SystemExit, match="error: part.3mf: .*password"):
+        cli.main(["print", str(model)])
     text = tmp_path / "text.zip"
     text.write_text("no ZIP")
     for command in ("quote", "report"):
@@ -61,8 +65,7 @@ def test_bad_pcb_values():
     assert PcbSpec.from_dict({"finish": "ENIG"}).finish == "enig"
 
 
-def test_job_sections_are_checked(tmp_path):
-    p = params.plain(params.load())
+def test_job_sections_are_checked(tmp_path, p):
     for bad in ({}, {"pcb": {}}, {"pbc": {"qty": 5}}):
         with pytest.raises(ValueError):
             _job_quotes(bad, tmp_path, p, None)
@@ -77,11 +80,11 @@ def test_detect_without_outline_prints_no_price(tmp_path, capsys):
     assert "TOTAL" not in capsys.readouterr().out
 
 
-def test_server_answers_every_error(monkeypatch):
+def test_server_answers_every_error(monkeypatch, p):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    threading.Thread(target=serve, args=(params.plain(params.load()), port), daemon=True).start()
+    threading.Thread(target=serve, args=(p, port), daemon=True).start()
 
     def post(body):
         for _ in range(50):

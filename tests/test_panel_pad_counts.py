@@ -4,7 +4,6 @@ import zipfile
 import pytest
 
 from gerber_text import gerber, rect, region
-from jlcq import params
 from jlcq.jobs import _job_quotes
 from jlcq.pads import count_pads
 
@@ -48,7 +47,7 @@ def test_pads_of_a_part_repeated_on_a_panel(tmp_path):
     assert count_pads(tmp_path) == {"BT1": 2}                      # one board: two pads of one pin
 
 
-def test_panel_quote_counts_one_board(tmp_path):
+def test_panel_quote_counts_one_board(tmp_path, p):
     (tmp_path / "bom.csv").write_text("part,designator,type,unit_price\nr,R1,basic,0.01\n")
     twice = R1 + [(pin, x, y + 5) for pin, x, y in R1]                     # a switch: pins 1, 1, 2, 2
 
@@ -57,7 +56,7 @@ def test_panel_quote_counts_one_board(tmp_path):
             z.writestr("b.gtl", pinned(pads, "R1"))
         pcb = dict(layers=2, size="100x80", panel=panel, panel_x=2, qty=5, detect=False)
         job = {"pcb": pcb, "pcba": {"bom": "bom.csv", "gerbers": "b.zip"}}
-        stats = _job_quotes(job, tmp_path, params.plain(params.load()), None)[3]
+        stats = _job_quotes(job, tmp_path, p, None)[3]
         assert stats.smt_joints == stats.lines[0].joints
         return stats.smt_joints
     assert joints(R1 + [(pin, x + 50, y) for pin, x, y in R1], "customer") == 2

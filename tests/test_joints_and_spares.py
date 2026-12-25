@@ -1,38 +1,9 @@
 """Joint counts from package names, spare parts, and the assembly probe plan."""
-import json
-import time
 import tomllib
 
 import pytest
 
-from jlcq import bom, params
-from jlcq.parts import PartDB, guess_joints
-
-
-@pytest.fixture(scope="module")
-def p():
-    return params.plain(params.load())
-
-
-@pytest.fixture
-def analyze(tmp_path, p):
-    """analyze(BOM text, boards, part data, cpl=CPL text, **options)"""
-    def run(text, boards=5, db=None, cpl=None, **kw):
-        (tmp_path / "bom.csv").write_text(text)
-        if cpl:
-            (tmp_path / "cpl.csv").write_text(cpl)
-        return bom.analyze(tmp_path / "bom.csv", boards, p, db, tmp_path / "cpl.csv" if cpl else None, **kw)
-    return run
-
-
-@pytest.fixture
-def db(tmp_path):
-    """db({code: fields}, **PartDB options) with a cache file"""
-    def make(data, **kw):
-        f = tmp_path / "parts.json"
-        f.write_text(json.dumps({c: dict(dict(lcsc=c, fetched_at=time.time()), **r) for c, r in data.items()}))
-        return PartDB(f, **kw)
-    return make
+from jlcq.parts import guess_joints
 
 
 @pytest.mark.parametrize("package, joints, guessed", [

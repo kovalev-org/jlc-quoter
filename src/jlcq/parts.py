@@ -20,7 +20,9 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-CACHE = Path(__file__).resolve().parents[2] / ".jlcq-cache" / "parts.json"
+_CHECKOUT = Path(__file__).resolve().parents[2]
+CACHE = (_CHECKOUT / ".jlcq-cache" if (_CHECKOUT / "pyproject.toml").exists() else      # else it is installed as a package
+         Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "jlcq") / "parts.json"
 LCSC_URL = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode={code}"
 JLC_URL = "https://jlcsearch.tscircuit.com/api/search?q={code}&limit=5"
 JLC_DETAIL_URL = "https://cart.jlcpcb.com/shoppingCart/smtGood/getComponentDetail?componentCode={code}"
