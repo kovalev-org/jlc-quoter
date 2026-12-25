@@ -9,7 +9,8 @@ import tempfile
 from pathlib import Path
 
 from jlcq.bom import _group_rows, read_bom
-from jlcq.web import Workspace
+from jlcq.jobs import measure
+from jlcq.web import Workspace, print_request
 from jlcq.reports import analyze, reprice, snapshot_data
 
 params = json.loads(Path("rates.json").read_text())
@@ -107,6 +108,8 @@ def enrich(ws, q):
 def call(method, payload):
     global workspace
     data = json.loads(payload)
+    if method in ("materials", "print"):
+        return json.dumps(print_request(method, data, params), allow_nan=False)
     if method == "codes":
         return json.dumps(codes(data["bom"]))
     if method == "snapshot":
@@ -143,3 +146,9 @@ def call(method, payload):
         workspace.temp.cleanup()
     workspace = ws
     return result
+
+
+def call_measure(name, data, step_meshes=None):
+    """Both straight from JavaScript: the bytes of the model file and, for STEP, the triangles of each mesh in it"""
+    data, step_meshes = (v.to_py() if hasattr(v, "to_py") else v for v in (data, step_meshes))
+    return json.dumps(measure(name, bytes(data), step_meshes))

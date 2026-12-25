@@ -6,15 +6,14 @@ import runpy
 
 import pytest
 
-from jlcq import params
-from jlcq.web import STATIC
+from jlcq.web import STATIC, print_request
+from make_test_parts import blocks, box, write_stl
 
 
 @pytest.fixture
-def browser(tmp_path, monkeypatch):
-    rates = params.plain(params.load())
+def browser(tmp_path, monkeypatch, p):
     monkeypatch.chdir(tmp_path)
-    Path("rates.json").write_text(json.dumps(rates))
+    Path("rates.json").write_text(json.dumps(p))
     call = runpy.run_path(str(STATIC / "browser_engine.py"))["call"]
     return lambda method, **data: json.loads(call(method, json.dumps(data)))
 
@@ -80,6 +79,24 @@ def test_unpriced_unnamed_lines_and_all_omitted(browser):
     assert q["available_assembly"]["total"] == q["bare_pcb"]["total"]
     assert q["available_assembly"]["pcba"] is None
     assert q["available_assembly"]["hand_solder"][0]["reasons"] == ["unpriced", "insufficient_stock"]
+
+
+def test_printed_parts(browser, tmp_path):
+    model = b"v 0 0 0\nv 30 0 0\nv 0 30 0\nv 0 0 30\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n"
+    measure = runpy.run_path(str(STATIC / "browser_engine.py"))["call_measure"]
+    part = json.loads(measure("corner.obj", model))
+    assert part == print_request("measure", dict(name="corner.obj", data=base64.b64encode(model).decode()), {})   # local server
+    assert (part["volume_cm3"], part["size"], part["problems"]) == (4.5, "30x30x30", [])
+    order = browser("print", parts=[{**part, "qty": 2, "problems": ["The mesh isn't closed"]},dict(volume_cm3=5, size="20x20x20", material="x-resin", qty=9)], to="US")
+    cube, refused = order["items"]
+    assert cube["title"].endswith("x2: corner.obj") and cube["material"] == "9600-resin" and cube["finish"] == ["sanding"]
+    assert len(cube["materials"]) == len(browser("materials")["materials"]) and cube["warnings"] == ["The mesh isn't closed"]
+    assert order["total"] is None and refused["refused"] and "print_delivery" not in order
+    write_stl(blocks([box(20, 20, 20)]), tmp_path / "a.stl")          # what the page's CAD library makes of a STEP file
+    solid = json.loads(measure("block.step", (tmp_path / "a.stl").read_bytes(), [12]))
+    assert solid["bodies"] == 1 and browser("print", parts=[solid])["complete"]
+    with pytest.raises(ValueError, match="measure the model file first"):
+        browser("print", parts=[{"file": "corner.obj"}])
 
 
 def test_shared_report_freezes_selected_design_and_reprices(browser):

@@ -496,7 +496,7 @@ if(window.jlcqReview){
  };
 }
 if(window.savedReport){
- $("import").hidden=true;
+ $("import").hidden=$("prints").hidden=true;
  render(window.savedReport);
 }else{
  $("notice").textContent="Loading the pricing engine…";

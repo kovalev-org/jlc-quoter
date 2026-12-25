@@ -5,28 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from jlcq import cli, params
 from jlcq.jobs import _job_quotes
 from jlcq.reports import analyze, reprice, snapshot_data
-from jlcq.web import Workspace
 
 DATA = Path(__file__).parent / "data"
 
 
-@pytest.fixture
-def ws(tmp_path):
-    return Workspace(tmp_path, params.plain(params.load()))
-
-
-def order(ws):
-    return dict(pcb=dict(ws.schema["pcb"], layers=4, width_mm=80, height_mm=60, finish="enig", qty=10),
-                pcba=dict(ws.schema["pcba"], **ws.schema["sample"], parts_cost=3.65), enabled=True)
-
-
-def test_report_total_equals_quote(tmp_path, capsys):
-    def run(*args):
-        cli.main([str(a) for a in args])
-        return capsys.readouterr().out
+def test_report_total_equals_quote(tmp_path, run):
     board, bom = DATA / "plain2-gerbers.zip", tmp_path / "bom.csv"
     bom.write_text('part,designator,type,joints,unit_price\nC1,"R1,R2",basic,2,0.01\nC2,U1,extended,8,1.5\n')
     for qty in (3, 55, 60, 100):
@@ -37,8 +22,8 @@ def test_report_total_equals_quote(tmp_path, capsys):
         assert any("fixed quantities" in w for w in report["warnings"]) == (qty != 100)
 
 
-def test_assembly_order_rounds_up_to_sold_quantity(ws):
-    data = order(ws)
+def test_assembly_order_rounds_up_to_sold_quantity(ws, order):
+    data = order
     data["pcb"].update(qty=60, panel="jlc", panel_x=2)
     q = ws.calculate(data)
     pcba = {**data["pcba"], "tier": q["tier"], "parts_cost": 3.65 * 120}

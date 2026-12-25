@@ -120,13 +120,22 @@ def reprice(ws, changes):
     return quote
 
 
-def standalone(report):
-    """No uploads, links to local paths, or executable strings from board data."""
-    html = (STATIC / "index.html").read_text()
+def inline(name, script, tag):
+    """A page of the app in one file: its style, and `tag` in place of the tag that loads its script."""
+    html = (STATIC / f"{name}.html").read_text()
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + (STATIC / "style.css").read_text() + '</style>')
-    payload = json.dumps(report, allow_nan=False).replace("<", r"\u003c")
-    script = 'window.savedReport=' + payload + ';\n' + (STATIC / "app.js").read_text()
-    return html.replace('<script src="app.js"></script>', '<script>' + script + '</script>')
+    return html.replace(f'<script src="{script}.js"></script>', tag)
+
+
+def page(name, variable, data, script=None):
+    """A page that shows `data` without a server. No uploads, links to local paths, or executable strings from board data."""
+    script = script or name
+    payload = json.dumps(data, allow_nan=False).replace("<", r"\u003c")
+    return inline(name, script, f"<script>window.{variable}={payload};\n{(STATIC / f'{script}.js').read_text()}</script>")
+
+
+def standalone(report):
+    return page("index", "savedReport", report, script="app")
 
 
 def agent_report(args, params):

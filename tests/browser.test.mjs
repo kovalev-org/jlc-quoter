@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 
-const script = readFileSync(new URL("../src/jlcq/web/browser.js",import.meta.url),"utf8");
+const script = ["engine.js","browser.js"].map(f=>readFileSync(new URL("../src/jlcq/web/"+f,import.meta.url),"utf8")).join("\n");
 
 function browser(fetch) {
   class Worker {
@@ -16,6 +16,65 @@ function browser(fetch) {
   vm.runInNewContext(script,{window,Worker,fetch,AbortSignal});
   return window.jlcq;
 }
+
+function printPage() {
+  const asked=[], on={};
+  const invoke=async(method,data)=>{
+    asked.push(method);
+    if(method==="materials")return {technologies:{sla:"SLA"},countries:["US"],
+      materials:{m:{name:"Resin <1>",technology:"sla",colors:{White:{finishes:{sanding:[]},required:[]}}}}};
+    if(method==="measure"){
+      if(data.file.name==="broken.stl")throw Error("broken.stl: not a complete STL file");
+      return {name:data.file.name,volume_cm3:1,area_cm2:6,size:"10x10x10",problems:["The mesh isn't closed"]};
+    }
+    if(data.parts.some(part=>part.size==="10x10"))throw Error("size must look like 40x30x20");
+    return {total:data.parts.length,complete:true,items:data.parts.map(part=>({kind:"print",title:part.name,qty:1,unit:"piece",total:1,
+      lines:[],warnings:part.problems??[],material:"m",color:"White",finish:[],spec:{size:[10,10,10],volume_cm3:1,area_cm2:6},sent:part,
+      materials:[{material:"m",name:"Resin",technology:"sla",colors:["White"],standard:{total:1,hours:24},expedited:{total:null,why:"no"}}]}))};
+  };
+  const elements={}, element=()=>({textContent:"",innerHTML:"",hidden:false});
+  const listen=(name,f)=>{on[name]=f};
+  const document={getElementById:id=>elements[id]??=element(),addEventListener:listen};
+  const window={addEventListener:listen}, location={href:"https://example.com/prints.html",pathname:"/prints.html",hash:"",reload(){asked.push("reload")}};
+  const page=readFileSync(new URL("../src/jlcq/web/prints.js",import.meta.url),"utf8");
+  vm.runInNewContext(page,{window,document,location,history:{replaceState(){}},invoke});
+  return {window,elements,asked,on,settled:()=>new Promise(done=>setTimeout(done,5))};
+}
+
+test("printed parts: a model file is measured once and leaves the page as numbers only",async()=>{
+  const {window,elements,asked}=printPage();
+  const file={name:"a.stl"};
+  const order=await window.jlcq.print([{file},{file,material:"m",qty:2}],{to:"US"});
+  assert.deepEqual(asked.toSorted(),["materials","measure","print"]);
+  assert.deepEqual({...order.items[1].sent},{name:"a.stl",volume_cm3:1,area_cm2:6,size:"10x10x10",problems:["The mesh isn't closed"],material:"m",qty:2});
+  assert.ok(elements.parts.innerHTML.includes("The mesh isn&#39;t closed")&&elements.parts.innerHTML.includes("10 × 10 × 10 mm"));
+  const link=JSON.parse(decodeURIComponent(order.url.split("#")[1]));
+  assert.equal(link.to,"US");
+  assert.deepEqual(link.parts[0].problems,["The mesh isn't closed"]);
+  assert.equal(elements.total.textContent,"$2.00");
+  assert.ok(elements.parts.innerHTML.includes("Resin &lt;1&gt;")&&!elements.parts.innerHTML.includes("Resin <1>"));
+  await assert.rejects(window.jlcq.print([{file:{name:"broken.stl"}}]),/not a complete STL/);
+});
+
+test("printed parts: clicks on cards that are about to change, and parts without a price",async()=>{
+  const {window,elements,asked,on,settled}=printPage();
+  const names=()=>[...elements.parts.innerHTML.matchAll(/<h2>(.*?)<\/h2>/g)].map(m=>m[1]).join();
+  const id=name=>elements.parts.innerHTML.split(`<h2>${name}</h2>`)[1].match(/data-remove="(\d+)"/)[1];
+  await window.jlcq.print(["a","b","c"].map(name=>({name,size:"10x10x10",volume_cm3:1})));
+  assert.equal(names(),"a,b,c");
+  const first={target:{dataset:{remove:id("a")}}}, last={target:{dataset:{part:id("c"),material:"m"}}};
+  on.click(first); on.click(first); on.click(last);
+  await settled();
+  assert.equal(names(),"b,c");
+  await assert.rejects(window.jlcq.print([{name:"bad",size:"10x10",volume_cm3:1}]),/must look like/);
+  assert.match(elements.notice.textContent,/must look like/);
+  on.click({target:{dataset:{remove:id("b")}}});
+  await settled();
+  assert.equal(names(),"c");
+  assert.equal(elements.notice.textContent,"");
+  on.hashchange();
+  assert.equal(asked.at(-1),"reload");
+});
 
 test("only exact component IDs go to JLCSearch, with in-page caching",async()=>{
   const calls=[];

@@ -9,10 +9,11 @@ import zipfile
 from dataclasses import asdict
 from pathlib import Path
 
-from .jobs import _job_quotes
+from .jobs import EXCLUDES, _job_quotes, measure, order_json, quote_order
 from .detect import detect, pcb_fields
 from .model import PcbSpec, PcbaSpec, assumed_finish
 from .parts import PartDB
+from .printing import catalogue
 
 STATIC = Path(__file__).with_name("web")
 LIMIT = 32 * 1024 * 1024
@@ -157,7 +158,7 @@ class Workspace:
         return dict(total=total, count=count, pcb=asdict(pq), pcba=asdict(aq) if aq else None,
                     parts=[asdict(line) for line in stats.lines] if stats else [],
                     tier=aq.tier if aq else None,
-                    incomplete=bool(stats and stats.incomplete),
+                    incomplete=bool(aq and aq.incomplete),
                     not_in_library=[line.part for line in stats.lines if not line.in_library] if stats else [],
                     warnings=warnings, refused={**pq.refused, **(aq.refused if aq else {})})
 
@@ -203,6 +204,18 @@ class Workspace:
         return result
 
 
+def print_request(method, data, params):
+    """What the page for printed parts asks: the catalogue, the measures of a model file, or an order's prices."""
+    if method == "materials":
+        return catalogue(params)
+    if method == "measure":
+        return measure(data["name"], base64.b64decode(data["data"], validate=True))
+    if any("file" in part for part in data["parts"]):
+        raise ValueError("measure the model file first and pass its volume_cm3, area_cm2 and size")
+    order = order_json(None, quote_order({"print": data["parts"]}, Path(), params, None), data.get("to"), params, compare_prints=True)
+    return dict(order, currency="USD", excludes=EXCLUDES)
+
+
 def serve(params, port=8765):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     reports, sessions = {}, {}
@@ -219,7 +232,8 @@ def serve(params, port=8765):
             self.wfile.write(body)
 
         def do_GET(self):
-            assets = {"/": ("index.html", "text/html; charset=utf-8"),
+            page = "text/html; charset=utf-8"
+            assets = {"/": ("index.html", page), "/prints.html": ("prints.html", page), "/prints.js": ("prints.js", "text/javascript"),
                       "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
             if self.path == "/schema":
                 self.respond(schema(params))
@@ -246,6 +260,8 @@ def serve(params, port=8765):
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError("Expected a JSON object.")
+                if self.path in ("/materials", "/measure", "/print"):
+                    return self.respond(print_request(self.path[1:], data, params))
                 if self.path == "/reprice":
                     from .reports import reprice
                     workspace = sessions.get(data.get("id"))
