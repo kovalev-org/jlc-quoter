@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from .jobs import EXCLUDES, _job_quotes, measure, order_json, quote_order
+from .jobs import EXCLUDES, _job_quotes, measure, order_json, quote_order, replace_unsold
 from .detect import detect, pcb_fields
 from .model import PcbSpec, PcbaSpec, assumed_finish
 from .parts import PartDB
@@ -85,14 +85,9 @@ class Workspace:
             defaults = [f.key.replace("_", " ") for f in report.findings if f.source == "default"]
             if defaults:
                 warnings.append("Defaults for missing fields: " + ", ".join(defaults))
-            for key, value in pcb.items():
-                choices = self.schema["choices"].get(key)
-                # Nothing can stand in for a layer count, so validate() still refuses an unknown one.
-                if choices and value not in choices and key not in ("layers", "base_material"):
-                    pcb[key] = self.schema["pcb"][key]
-                    sources[key] = "Assumed"
-                    warnings.append(f"JLC has no {key.replace('_', ' ')} {value}. Assuming "
-                                    f"{str(pcb[key]).lower()} until you choose the option you will order.")
+            unsold = replace_unsold(pcb, self.params)
+            sources.update(dict.fromkeys(unsold, "Assumed"))
+            warnings.extend(unsold.values())
             if "bom" in files and any(f.key == "finish" and f.source == "default" for f in report.findings):
                 pcb["finish"] = assumed_finish(pcb, self.params)
         elif "bom" in files:

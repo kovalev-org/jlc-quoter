@@ -141,8 +141,9 @@ Files can be `File` or `Blob` objects, or base64 text without a prefix.
 - Read `settings` and `sources` (what was found, and where), `pcb.lines`, `pcba.lines`, `parts`, `warnings`, `out_of_stock`,
   `unknown_stock` and `not_in_library` (JLCPCB may refuse to place those).
 - `switches` has every other choice with its new total and the difference.
-- Three estimates are made at once: `full_assembly`, whose `total` is `null` if a price is missing; `bare_pcb`; and
-  `available_assembly` without the parts that are short or have no price, with `hand_solder` listing them.
+- Three estimates are made at once: `full_assembly`; `available_assembly` without the parts that are short or have no price,
+  with `hand_solder` listing them; and `bare_pcb` for as many bare boards as that order buys (`quantity`). A `total` is `null`
+  if a price is missing or JLCPCB doesn't take the order.
 - For a panel made by the customer, one unit is one panel. Check `settings.panel` and `count`.
 - `share()` puts the report into the link itself, after the `#`. Pass it on whole, and not through a link shortener. If
   `url` is `null` or the link is too long, use `share({ download: true })` and send the file. Whoever has it can read the

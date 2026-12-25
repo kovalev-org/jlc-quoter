@@ -59,7 +59,11 @@ def test_no_stock_and_no_prices_are_distinct(browser):
 def test_a_board_jlc_does_not_sell_says_so(browser):
     q = browser("report", files={"gerbers": files()["gerbers"]}, qty=7)
     assert q["status"] == "refused" and q["full_assembly"]["total"] is None and "not 7, but 10" in str(q["refused"])
-    assert browser("reprice", changes={"qty": 10})["status"] == "estimated"
+    assert q["bare_pcb"]["total"] is None and q["available_assembly"]["total"] is None
+    ten = browser("reprice", changes={"qty": 10})
+    assert ten["status"] == "estimated" and ten["bare_pcb"]["total"] == ten["total"]
+    q = browser("report", files=files(), qty=7)             # with assembly the order buys ten
+    assert not q["refused"] and (q["bare_pcb"]["quantity"], q["bare_pcb"]["total"]) == (10, ten["total"])
 
 
 def test_automatic_unpriced_fallback_and_bare_board(browser):

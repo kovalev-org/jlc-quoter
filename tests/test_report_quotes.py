@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from jlcq.cli import NO_PRICE
 from jlcq.jobs import _job_quotes
 from jlcq.reports import analyze, reprice, snapshot_data
 
@@ -34,17 +35,17 @@ def test_assembly_order_rounds_up_to_sold_quantity(ws, order):
     assert ws.calculate(dict(data, enabled=False))["count"] == 120
 
 
-def test_detected_values_jlc_lacks_are_priced_as_default(ws):
+def test_detected_values_jlc_lacks_are_priced_as_default(ws, run):
     board = (DATA / "feat4.kicad_pcb").read_text()
     q = analyze(ws, dict(files={"design": b64encode(board.encode())}))
     assert not any(w.startswith("Defaults for missing fields") for w in q["warnings"])
     for old, new in (('(color "Black")', '(color "#2D3E50FF")'), ('(color "White")', '(color "Yellow")'),
-                     ('(thickness 0.035)', '(thickness 0.105)')):
+                     ('(thickness 0.035)', '(thickness 0.105)'), ('(material "FR4")', '(material "FR4 TG130")')):
         assert old in board
         board = board.replace(old, new)
     q = analyze(ws, dict(files={"design": b64encode(board.encode())}))
     for key, value, default in (("color", "#2d3e50ff", "green"), ("silk_color", "yellow", "white"),
-                                ("inner_copper_oz", 3.5, 0.5)):
+                                ("inner_copper_oz", 3.5, 0.5), ("material", "tg130", "tg135")):
         assert q["settings"][key] == default and q["sources"][key] == "Assumed"
         assert any(w.startswith(f"JLC has no {key.replace('_', ' ')} {value}") for w in q["warnings"])
     chosen = reprice(ws, {"color": "black"})["warnings"]    # the note stays, so it must stay true
@@ -53,8 +54,11 @@ def test_detected_values_jlc_lacks_are_priced_as_default(ws):
         ws.calculate(dict(ws.baseline, pcb=dict(q["settings"], color="#2d3e50ff")))
     (ws.root / "b.kicad_pcb").write_text(board)                                       # the command line does the same
     spec, pq, *_ = _job_quotes({"pcb": {"design": "b.kicad_pcb"}}, ws.root, ws.params, None)
-    assert (spec.color, spec.silk_color) == ("green", "white")
-    assert sum(w.startswith(("JLC has no color #2d3e50ff", "JLC has no silk color yellow")) for w in pq.warnings) == 2
+    assert (spec.color, spec.silk_color, spec.inner_copper_oz, spec.material) == ("green", "white", 0.5, "tg135")
+    assert sum(w.startswith("JLC has no ") for w in pq.warnings) == 4
+    assert len(pq.refused) == 1 and "base material hdi" in str(pq.refused)
+    out = run("detect", ws.root / "b.kicad_pcb", "-q", 5, code=NO_PRICE)
+    assert 'material = "tg135"' in out and "JLC has no material tg130. Assuming tg135" in out and "unknown" not in out
 
 
 def test_saved_report_keeps_design_warnings(ws):

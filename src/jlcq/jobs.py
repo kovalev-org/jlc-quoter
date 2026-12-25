@@ -49,6 +49,19 @@ def _detect_files(paths: list[Path]):
     return detect(paths)
 
 
+def replace_unsold(found: dict, p: dict) -> dict[str, str]:
+    """Put the form's default in place of every detected option that JLC doesn't sell, and give a note for each. Nothing can
+    stand in for a layer count or a base material: `quote_pcb` refuses those."""
+    notes = {}
+    for key, value in found.items():
+        sold = p["pcb"]["options"].get(key)
+        if sold and str(value) not in sold and not (isinstance(value, (int, float)) and f"{value:g}" in sold):
+            found[key] = getattr(PcbSpec, key)
+            notes[key] = (f"JLC has no {key.replace('_', ' ')} {value}. Assuming {str(found[key]).lower()} until you choose the "
+                          "option you will order.")
+    return notes
+
+
 def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, p: dict, cache) -> tuple[dict, list[str]]:
     """Fill [pcb] keys the job doesn't set from pcb.design / pcb.gerbers (or the pcba ones).
     Keys set in the job win."""
@@ -67,19 +80,12 @@ def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, p: dict, cache) -> tupl
     if paths not in cache:
         cache[paths] = _detect_files(paths)
     rep = cache[paths]
-    found = pcb_fields(rep)
-    if "size" not in found and "size" not in pcb_d and not {"width_mm", "height_mm"} <= pcb_d.keys():
+    filled = {k: v for k, v in pcb_fields(rep).items() if k not in pcb_d}
+    if "size" not in filled and "size" not in pcb_d and not {"width_mm", "height_mm"} <= pcb_d.keys():
         raise ValueError("No board dimensions detected. Set pcb.size or include the outline.")
-    other = []
-    for key in ("color", "silk_color"):
-        default = getattr(PcbSpec, key)
-        if key not in pcb_d and found.get(key, default) not in p["pcb"]["options"][key]:
-            other.append(f"JLC has no {key.replace('_', ' ')} {found[key]}. Assuming {default}. Set pcb.{key} to the one you "
-                         "will order.")
-            found[key] = default
-    if a_d.get("bom") and any(f.key == "finish" and f.source == "default" for f in rep.findings):
-        found["finish"] = assumed_finish({**found, **pcb_d}, p)
-    filled = {k: v for k, v in found.items() if k not in pcb_d}
+    unsold = replace_unsold(filled, p)
+    if "finish" in filled and a_d.get("bom") and any(f.key == "finish" and f.source == "default" for f in rep.findings):
+        filled["finish"] = assumed_finish({**filled, **pcb_d}, p)
     if "min_hole_mm" in pcb_d:
         filled.pop("min_via", None)
     if "size" in filled and ("width_mm" in pcb_d or "height_mm" in pcb_d):
@@ -93,7 +99,7 @@ def _detected_pcb(pcb_d: dict, a_d: dict, job_dir: Path, p: dict, cache) -> tupl
         notes.append("Assumed defaults (absent from files): " + ", ".join(defaults))
     if "min_via" in filled and float(filled["min_via"]) < .3:
         notes.append("Pricing the detected via tier. A quote left at the form default may omit this surcharge.")
-    notes += other + rep.warnings
+    notes += [*unsold.values(), *rep.warnings]
     return {**filled, **pcb_d}, notes
 
 

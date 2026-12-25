@@ -218,11 +218,11 @@ function availability(){
   const why=p.reasons.map(reason=>reason==="unpriced"?"No price":p.stock+" in stock, "+p.required+" needed").join(" · ");
   return `<li><b>${esc(p.part)}</b> · ${esc(p.quantity)} placements · ${esc(why)}<br>${esc(p.refs.join(", "))}</li>`;
  }).join("");
- const card=(title,total,note)=>`<div><span>${title}</span><strong>${money(total)}</strong><small>${esc(note)}</small></div>`;
+ const card=(title,total,note)=>`<div><span>${title}</span><strong>${total===null?"No price":money(total)}</strong><small>${esc(note)}</small></div>`;
  const tier=alt.assembly_tier?pretty(alt.assembly_tier)+" assembly":"Bare boards only";
  return `<section class="stock" aria-label="Order estimates">
  <div class="estimates">
- ${card("Full assembly"+(report.incomplete?" · partial":""),report.total,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
+ ${card("Full assembly"+(report.incomplete?" · partial":""),report.incomplete?report.total:report.full_assembly.total,report.incomplete?"Subtotal · "+report.missing_prices.length+" unpriced":pretty(report.tier)+" assembly")}
  ${card("Excluding shortages & unpriced",alt.total,tier+" · "+alt.hand_solder.length+" lines removed")}
  ${card("Bare PCB",bare.total,"Fabrication only")}
  </div>
@@ -364,8 +364,8 @@ $("export").onclick=()=>{
  rows.push(["Component","Description","References","Per board","Extra","Bought","Unit price","Cost","Source"]);
  for(const l of report.parts)rows.push([l.part,l.desc,l.refs.join(" "),l.per_board,l.buy-l.per_board*report.count,l.buy,l.price_from==="none"?"":l.unit,l.price_from==="none"?"Unpriced":l.cost,l.price_from]);
  if(report.available_assembly){
-  rows.push(["Order option","USD"],["Full assembly",report.full_assembly.total??"Incomplete"],
-   ["Excluding shortages and unpriced parts",report.available_assembly.total],["Bare PCB",report.bare_pcb.total],
+  rows.push(["Order option","USD"],["Full assembly",report.full_assembly.total??"No price"],
+   ["Excluding shortages and unpriced parts",report.available_assembly.total??"No price"],["Bare PCB",report.bare_pcb.total??"No price"],
    ["Hand solder","References","Quantity","Reasons"]);
   for(const p of report.available_assembly.hand_solder)rows.push([p.part,p.refs.join(" "),p.quantity,p.reasons.join(", ")]);
  }

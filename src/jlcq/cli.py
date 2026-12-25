@@ -16,7 +16,7 @@ from . import params as P
 from . import probe
 from .parts import PartDB
 from .model import PcbSpec, Quote, quote_pcb
-from .jobs import EXCLUDES, Item, _detect_files, _pads, order_json, pcb_title, quote_order
+from .jobs import EXCLUDES, Item, _detect_files, _pads, order_json, pcb_title, quote_order, replace_unsold
 from .printing import catalogue, mm
 from .shape import FORMATS
 
@@ -261,13 +261,13 @@ def cmd_detect(a, p) -> bool | None:
     print(f"{'option':<22} {'value':<16} {'from':<9} based on")
     for f in sorted(rep.findings, key=lambda f: (f.source == "default", f.key)):
         print(f"{f.key:<22} {str(f.value):<16} {f.source:<9} {f.note}")
-    for w in rep.warnings:
+    fields_ = pcb_fields(rep)
+    for w in [*replace_unsold(fields_, p).values(), *rep.warnings]:
         print(f"  ! {w}")
     if rep.choices:
         print("\nNot in the files (JLC defaults; set them in the job if you want them):")
         for c in rep.choices:
             print(f"  - {c}")
-    fields_ = pcb_fields(rep)
     if a.qty is not None:
         fields_["qty"] = a.qty
     print("\n[pcb]")
